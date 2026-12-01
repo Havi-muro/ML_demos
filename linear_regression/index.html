@@ -110,7 +110,7 @@ canvas{width:100%;display:block;touch-action:manipulation}
 .ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .ctl label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .ctl .v{font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand);background:var(--surface-3);padding:1px 7px;border-radius:5px;font-size:13px}
-.ctl .hint{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.hint{font-size:12.5px;color:var(--ink-3);line-height:1.45}
 input[type=range]{width:100%;accent-color:var(--accent);min-height:24px}
 .btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
 button.b{appearance:none;font-family:var(--ui);font-size:13px;font-weight:800;letter-spacing:.02em;padding:10px 14px;min-height:40px;
@@ -138,6 +138,10 @@ button.b:disabled{opacity:.5;cursor:progress}
 .task li+li{margin-top:5px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink-2);margin-top:8px;align-items:center}
 .legend span{display:inline-flex;align-items:center;gap:6px}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin:4px 0 20px}
+.why div{border-top:2px solid var(--s2);padding-top:9px;min-width:0}
+.why h4{font-size:13.5px;color:var(--brand);margin-bottom:3px}
+.why p{font-size:14px;line-height:1.5;color:var(--ink-2)}
 .key{width:14px;height:3px;border-radius:2px;flex:0 0 auto}
 .key.dot{width:9px;height:9px;border-radius:50%}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -275,6 +279,20 @@ td.num{text-align:right}
     <h2>Taking logarithms to linearise</h2>
     <p class="lede">The data below really come from y = A·x<sup>β</sup>·u, the Cobb–Douglas shape from the slides. Nothing you do changes the data. The two switches only change the axes you look at it on.</p>
   </div>
+  <div class="why">
+    <div>
+      <h4>Multiplication becomes addition</h4>
+      <p>In A·x<sup>β</sup>·u the parts multiply, so no straight line can fit. Taking logs turns the product into a sum, and a sum is exactly what OLS knows how to fit.</p>
+    </div>
+    <div>
+      <h4>The spread stops growing</h4>
+      <p>Multiplicative noise means a big observation is wrong by a big amount and a small one by a small amount. In levels that is the fan from Lab 3. In logs the error is a percentage, so the band is even.</p>
+    </div>
+    <div>
+      <h4>The coefficient becomes an elasticity</h4>
+      <p>In log–log, b₂ reads as "% change in y per % change in x". It carries no units, so it survives a change of currency, decade or country. A slope in euros per month does not.</p>
+    </div>
+  </div>
   <div class="cols">
     <div>
       <div class="plotcard">
@@ -311,14 +329,17 @@ td.num{text-align:right}
         <div class="stat"><span class="k">Fitted b₂</span><span class="v" id="o2b">—</span></div>
         <div class="stat"><span class="k">R²</span><span class="v" id="o2r2">—</span></div>
         <div class="stat"><span class="k">Residual skew</span><span class="v" id="o2sk">—</span></div>
-        <div class="stat"><span class="k">Fan score</span><span class="v" id="o2fan">—</span></div>
+        <div class="stat" id="st2fan"><span class="k">Fan score</span><span class="v" id="o2fan">—</span></div>
+        <div class="stat" id="st2cv"><span class="k">Curve score</span><span class="v" id="o2cv">—</span></div>
       </div>
+      <p class="hint" style="margin-top:8px">Fan below 1.45 means the band is even end to end. Curve below 0.35 means it is straight. Logs have to fix both.</p>
       <div class="verdict wa" id="o2v">—</div>
       <div class="task">
         <h4>Your turn</h4>
         <ol>
-          <li>Find the pair of switches that straightens the cloud <em>and</em> flattens the residual band. Fan score below 1.3 is the target.</li>
+          <li>Try all four combinations. Only one turns both scores green. Which, and why do the other three each fail?</li>
           <li>On those axes, compare the fitted b₂ with the true β. Read the interpretation sentence out loud.</li>
+          <li>Logging y alone evens the band but leaves a bow. Logging x alone fixes neither. Work out which log is doing which job, and why the order cannot be reversed.</li>
           <li>Push β above 1. What changes in the level–level picture, and what stays the same in log–log?</li>
         </ol>
       </div>
@@ -782,8 +803,12 @@ on("b1sq","click",function(e){L1.squares=!L1.squares;e.target.textContent=(L1.sq
 
 /* ============ LAB 2 ============ */
 const L2={seed:11,b:0.7,n:0.25,ly:false,lx:false,data:null};
-function l2data(){const r=rngFrom(L2.seed),xs=[],ys=[];
-  for(let i=0;i<110;i++){const x=1+Math.pow(r(),0.75)*39;xs.push(x);ys.push(12*Math.pow(x,L2.b)*Math.exp(gauss(r)*L2.n));}
+/* x is log-uniform over [1,100]: a predictor that spans two orders of magnitude is
+   what makes a power law visible, and it is how size-like variables (income, firm
+   size, city population) actually come. On these data only log-log passes both
+   diagnostics; every other pair of switches fails at least one. */
+function l2data(){const r=rngFrom(L2.seed),xs=[],ys=[],LN100=Math.log(100);
+  for(let i=0;i<220;i++){const x=Math.exp(r()*LN100);xs.push(x);ys.push(12*Math.pow(x,L2.b)*Math.exp(gauss(r)*L2.n));}
   L2.data={xs:xs,ys:ys};}
 function l2(){
   if(!L2.data)l2data();
@@ -794,7 +819,7 @@ function l2(){
   o.xd=qrange(X,0.005);o.yd=qrange(Y,0.01);
   axes(o,L2.lx?"log(x)":"x",L2.ly?"log(y)":"y");
   seg(o,o.xd[0],f.beta[0]+f.beta[1]*o.xd[0],o.xd[1],f.beta[0]+f.beta[1]*o.xd[1],css("--s2"),2.5);
-  pts(o,X,Y,css("--s1"),3.6,.68);
+  pts(o,X,Y,css("--s1"),3.0,.55);
   const name=(L2.ly?"Log":"Level")+" – "+(L2.lx?"log":"level");
   $("h2a").textContent=name;
 
@@ -803,24 +828,37 @@ function l2(){
   const ra=qrange(f.res.map(Math.abs),0.01)[1]||1;o2.yd=[-ra,ra];
   axes(o2,"fitted","residual",{ny:3});
   seg(o2,o2.xd[0],0,o2.xd[1],0,css("--ink-3"),1.5,[4,4]);
-  pts(o2,f.fit,f.res,css("--s3"),3.4,.62);
+  pts(o2,f.fit,f.res,css("--s3"),3.0,.5);
 
-  // fan score: sd of residuals in top third of fitted / bottom third
+  /* Two separate diagnostics, because logs fix two separate problems.
+     fan   = how many times wider the residual band is at one end than the other
+             (symmetric, so a band that NARROWS scores just as badly as one that widens)
+     curve = how far the middle third of residuals sits off the line joining the
+             outer two, in residual SDs. Catches the smile left by a wrong form. */
   const idx=f.fit.map((v,i)=>i).sort((a,b)=>f.fit[a]-f.fit[b]);
   const t=Math.max(5,Math.floor(idx.length/3));
-  const lowR=idx.slice(0,t).map(i=>f.res[i]),hiR=idx.slice(-t).map(i=>f.res[i]);
-  const fan=sd(lowR)>0?sd(hiR)/sd(lowR):1;
+  const sLo=sd(idx.slice(0,t).map(i=>f.res[i])),sHi=sd(idx.slice(-t).map(i=>f.res[i]));
+  const fan=(sLo>0&&sHi>0)?Math.max(sLo,sHi)/Math.min(sLo,sHi):99;
+  const mLo=mean(idx.slice(0,t).map(i=>f.res[i])),
+        mMid=mean(idx.slice(t,2*t).map(i=>f.res[i])),
+        mHi=mean(idx.slice(2*t,3*t).map(i=>f.res[i])),rsd=sd(f.res);
+  const curv=rsd>0?Math.abs(mMid-(mLo+mHi)/2)/rsd:99;
+  const okFan=fan<1.45,okCur=curv<0.35,good=okFan&&okCur;
   setV("o2b",fmt(f.beta[1],3));setV("o2r2",fmt(f.r2,3));
-  setV("o2sk",fmt(skew(f.res),2));setV("o2fan",fmt(fan,2));
+  setV("o2sk",fmt(skew(f.res),2));
+  setV("o2fan",fmt(fan,2));setV("o2cv",fmt(curv,2));
+  $("st2fan").className="stat "+(okFan?"ok":"no");
+  $("st2cv").className="stat "+(okCur?"ok":"no");
   const interp=L2.ly&&L2.lx?"1% more x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
     :L2.ly?"1 more unit of x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
     :L2.lx?"1% more x → <b>"+fmt(f.beta[1]/100,2)+"</b> more units of y"
     :"1 more unit of x → <b>"+fmt(f.beta[1],2)+"</b> more units of y";
-  const good=L2.ly&&L2.lx;
-  verdict("o2v",good?"ok":(fan>1.6?"no":"wa"),
-    interp+"<br>"+(good?"On these axes b₂ estimates the true elasticity of "+fmt(L2.b,2)+" directly, and the residual band is even."
-      :fan>1.6?"The residual band widens by a factor of "+fmt(fan,1)+" across the fitted range. This specification is fighting the data."
-      :"Better, but the cloud is not straight yet. Try the other switch too."));
+  let why;
+  if(good) why="Both diagnostics pass. b₂ estimates the true elasticity of "+fmt(L2.b,2)+" directly, and the residual band is even across the range.";
+  else if(!okFan&&!okCur) why="Both fail. The band is "+fmt(fan,1)+"× wider at one end than the other, and the middle of the residuals sits "+fmt(curv,2)+" SDs off the ends, so the cloud is still bent.";
+  else if(!okFan) why="The cloud is straight enough, but the residual band is "+fmt(fan,1)+"× wider at one end than the other. The spread still depends on the level.";
+  else why="The band is even, but the residuals bow by "+fmt(curv,2)+" SDs: a straight line is still the wrong shape for these axes.";
+  verdict("o2v",good?"ok":"no",interp+"<br>"+why);
 }
 on("s2b","input",function(e){L2.b=+e.target.value;setV("v2b",fmt(L2.b,2));l2data();l2();});
 on("s2n","input",function(e){L2.n=+e.target.value;setV("v2n",fmt(L2.n,2));l2data();l2();});
