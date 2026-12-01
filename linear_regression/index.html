@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive simulations for teaching OLS residuals, log transforms, heteroscedasticity, multicollinearity and autocorrelation. Machine Learning I, IE University.">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+body{margin:0;font:14px system-ui,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Regression Diagnostics Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: masthead, horizontal lab switcher, then each lab as plot-left / controls-right,
+   stacking to one column at phone width. IE University tokens throughout. */
+:root{
+  --ink:#0F0F0F; --ink-2:#434445; --ink-3:#6E7072; --line:#D6D8DA; --line-2:#BFC1C3;
+  --surface:#FFFFFF; --surface-2:#F8F8F8; --surface-3:#F1F2F4;
+  --brand:#000066; --brand-2:#0032A0; --accent:#0000DB; --accent-soft:#E6F7FF;
+  --s1:#0057D9; --s2:#FF5C00; --s3:#921AD4;
+  --good:#146B3A; --bad:#A80D22; --warn:#8A5A00;
+  --good-bg:#E6F6EC; --bad-bg:#FDECEE; --warn-bg:#FDF6E3;
+  --mast-bg:#000066; --on-brand:#FFFFFF;
+  --ui:"Montserrat",Arial,Helvetica,sans-serif;
+  --ed:"PT Serif",Georgia,"Times New Roman",serif;
+  --r:10px; --shadow:0 1px 2px rgba(15,15,15,.06), 0 8px 24px rgba(15,15,15,.05);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#A867DE;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#A867DE;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--surface);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(21px,3vw,30px);line-height:1.2;font-weight:600;color:var(--brand)}
+h3{font-size:19px;font-weight:700;line-height:1.3}
+h4{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+
+/* masthead */
+.mast{background:var(--mast-bg);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px))}
+.mast .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:26px;display:flex;flex-direction:column;gap:16px}
+.mast img{height:60px;width:auto}
+.mast h1{color:#fff}
+.mast p{color:#D9E0FF;max-width:62ch;font-family:var(--ed);font-size:18px;line-height:1.5}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;font-weight:600;color:#BDE8FF}
+
+/* run sheet */
+.runsheet{background:var(--surface-2);border-bottom:1px solid var(--line)}
+.runsheet .wrap{padding-block:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.block{border-left:3px solid var(--s1);padding-left:12px;min-width:0}
+.block:nth-child(2){border-color:var(--s2)}.block:nth-child(3){border-color:var(--s3)}.block:nth-child(4){border-color:var(--brand-2)}
+.block .t{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.block .n{display:block;font-weight:700;font-size:15px;margin-top:3px;line-height:1.3}
+.block .d{display:block;font-size:14px;color:var(--ink-2);margin-top:3px}
+
+/* tabs */
+.tabsbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:11;background:var(--surface)}
+.tabsbar .wrap{padding-block:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+[role=tab]{flex:0 0 auto;appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--ink-2);
+  font-family:var(--ui);font-size:13px;font-weight:700;padding:14px 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+[role=tab]:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+[role=tab] .num{font-size:11px;font-weight:800;color:var(--ink-3);margin-right:6px}
+[role=tab][aria-selected=true] .num{color:var(--brand-2)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* lab layout */
+.lab{padding-block:28px 48px}
+.labhead{max-width:70ch;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.labhead .lede{font-family:var(--ed);font-size:19px;line-height:1.5;color:var(--ink-2)}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
+.plotcard + .plotcard{margin-top:14px}
+.plotcard h4{font-size:13px;letter-spacing:.02em;color:var(--ink-2);margin-bottom:8px}
+canvas{width:100%;display:block;touch-action:manipulation}
+.cap{font-size:13px;color:var(--ink-2);margin-top:8px}
+
+/* controls */
+.ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.ctl label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ctl .v{font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand);background:var(--surface-3);padding:1px 7px;border-radius:5px;font-size:13px}
+.ctl .hint{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:24px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+button.b{appearance:none;font-family:var(--ui);font-size:13px;font-weight:800;letter-spacing:.02em;padding:10px 14px;min-height:40px;
+  border-radius:7px;border:1.5px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer}
+button.b.alt{background:transparent;color:var(--brand);border-color:var(--line-2)}
+button.b:hover{filter:brightness(1.12)}
+button.b:disabled{opacity:.5;cursor:progress}
+
+/* readouts */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);display:block}
+.stat .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;display:block;overflow-wrap:anywhere}
+.stat.hi .v{color:var(--s2)}
+.stat.ok .v{color:var(--good)}
+.stat.no .v{color:var(--bad)}
+.verdict{margin-top:14px;border-radius:8px;padding:11px 13px;font-size:14px;line-height:1.5;border:1px solid}
+.verdict.ok{background:var(--good-bg);border-color:var(--good);color:var(--ink)}
+.verdict.no{background:var(--bad-bg);border-color:var(--bad);color:var(--ink)}
+.verdict.wa{background:var(--warn-bg);border-color:var(--warn);color:var(--ink)}
+.verdict b{display:inline-flex;gap:6px;align-items:center}
+.task{background:var(--accent-soft);border:1px solid var(--line);border-left:4px solid var(--brand-2);border-radius:8px;padding:13px 15px;margin-top:16px}
+.task h4{color:var(--brand);margin-bottom:5px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.task ol,.task ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6}
+.task li+li{margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink-2);margin-top:8px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:14px;height:3px;border-radius:2px;flex:0 0 auto}
+.key.dot{width:9px;height:9px;border-radius:50%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* quiz */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.qcard .qn{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{appearance:none;text-align:left;font-family:var(--ui);font-size:13.5px;font-weight:600;padding:8px 10px;min-height:38px;
+  border:1.5px solid var(--line-2);background:var(--surface-2);color:var(--ink);border-radius:6px;cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--brand-2)}
+.opts button:disabled{cursor:default}
+.opts button.right{border-color:var(--good);background:var(--good-bg)}
+.opts button.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.fb{font-size:13.5px;line-height:1.5;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px}
+.score{font-size:15px;font-weight:700}
+
+/* challenge */
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:16px}
+.round{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.round .rn{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.round .rn .tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-brand);background:var(--brand-2);padding:3px 7px;border-radius:4px}
+.round .mins{font-size:12px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.round ol{margin:0;padding-left:19px;font-size:14.5px;line-height:1.6}
+.round li+li{margin-top:4px}
+code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.92em;background:var(--surface-3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.note{border:1px dashed var(--warn);background:var(--warn-bg);border-radius:8px;padding:11px 13px;font-size:14px;line-height:1.55}
+.note .nt{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);display:block;margin-bottom:4px}
+.tblwrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+td.num{text-align:right}
+.foot{border-top:1px solid var(--line);background:var(--surface-2)}
+.foot .wrap{padding-block:22px;font-size:13.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University">
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning I · Session 12–15 · Double session</p>
+      <h1>Regression Diagnostics Lab</h1>
+    </div>
+    <p>Five sandboxes where you break a regression on purpose, watch what the coefficients do, and learn to read the damage off a residual plot. Then a diagnosis round, then the real wage data.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>Pairs with <code style="background:#001a80;color:#BDE8FF">wage.xlsx</code></span></div>
+  </div>
+</header>
+
+<section class="runsheet" aria-label="Session run sheet">
+  <div class="wrap">
+    <div class="block"><span class="t">Block 1 · 40 min</span><span class="n">Residuals &amp; coefficients</span><span class="d">Theory, then Labs 1 and 2. Students find the log form themselves.</span></div>
+    <div class="block"><span class="t">Block 2 · 45 min</span><span class="n">The three hypotheses</span><span class="d">Theory, then Labs 3, 4 and 5. One slider each.</span></div>
+    <div class="block"><span class="t">Block 3 · 15 min</span><span class="n">Diagnosis round</span><span class="d">Six residual plots, teams call the pathology. Scored.</span></div>
+    <div class="block"><span class="t">Block 4 · 60 min</span><span class="n">The wage challenge</span><span class="d">Teams of 3–4 on the real data. Four rounds, one slide each.</span></div>
+  </div>
+</section>
+
+<nav class="tabsbar"><div class="wrap" role="tablist" aria-label="Labs">
+  <button role="tab" id="t-1" aria-controls="p-1" aria-selected="true"><span class="num">01</span>Residuals</button>
+  <button role="tab" id="t-2" aria-controls="p-2" aria-selected="false"><span class="num">02</span>Taking logs</button>
+  <button role="tab" id="t-3" aria-controls="p-3" aria-selected="false"><span class="num">03</span>Heteroscedasticity</button>
+  <button role="tab" id="t-4" aria-controls="p-4" aria-selected="false"><span class="num">04</span>Multicollinearity</button>
+  <button role="tab" id="t-5" aria-controls="p-5" aria-selected="false"><span class="num">05</span>Autocorrelation</button>
+  <button role="tab" id="t-6" aria-controls="p-6" aria-selected="false"><span class="num">06</span>Diagnose it</button>
+  <button role="tab" id="t-7" aria-controls="p-7" aria-selected="false"><span class="num">07</span>Wage challenge</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============ LAB 1 ============ -->
+<section class="lab" role="tabpanel" id="p-1" aria-labelledby="t-1">
+  <div class="labhead">
+    <h2>Why squared residuals?</h2>
+    <p class="lede">Move the line by hand and try to beat least squares. The grey squares are the squared residuals: their total area is what OLS minimises.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4>Your line against the data</h4>
+        <canvas id="c1a" height="330" aria-label="Scatter plot with a movable straight line and squared residuals drawn as squares"></canvas>
+        <div class="legend">
+          <span><i class="key dot" style="background:var(--s1)"></i>Observations</span>
+          <span><i class="key" style="background:var(--s2)"></i>Your line</span>
+          <span><i class="key" style="background:var(--ink-3);height:2px"></i>Residual</span>
+        </div>
+      </div>
+      <div class="plotcard">
+        <h4>Total squared residual as you move the slope</h4>
+        <canvas id="c1b" height="170" aria-label="Curve of the sum of squared residuals against the slope, with a marker at the current slope"></canvas>
+        <p class="cap">The curve is a parabola with one bottom. That is the whole reason OLS has a formula instead of a search.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ctl">
+        <label for="s1slope">Slope b₂ <span class="v" id="v1slope">2.00</span></label>
+        <input type="range" id="s1slope" min="-1" max="7" step="0.05" value="2">
+        <span class="hint">Change in y for a one-unit change in x.</span>
+      </div>
+      <div class="ctl">
+        <label for="s1int">Intercept b₁ <span class="v" id="v1int">10.0</span></label>
+        <input type="range" id="s1int" min="-15" max="40" step="0.5" value="10">
+      </div>
+      <div class="btnrow">
+        <button class="b" id="b1fit">Snap to OLS</button>
+        <button class="b alt" id="b1new">New sample</button>
+        <button class="b alt" id="b1sq" aria-pressed="true">Hide squares</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="k">Your SSR</span><span class="v" id="o1ssr">—</span></div>
+        <div class="stat ok"><span class="k">Best possible</span><span class="v" id="o1best">—</span></div>
+        <div class="stat"><span class="k">Your R²</span><span class="v" id="o1r2">—</span></div>
+        <div class="stat"><span class="k">Σ residuals</span><span class="v" id="o1sum">—</span></div>
+      </div>
+      <div class="verdict wa" id="o1v">Drag the sliders and watch the squares.</div>
+      <div class="task">
+        <h4>Your turn</h4>
+        <ol>
+          <li>Get the residuals to sum to zero without touching the slope. Is the line now the best one?</li>
+          <li>Find a line with a <em>lower</em> total residual than OLS but a higher squared total. Why does OLS not want it?</li>
+          <li>Drag one point far from the rest. How much does the OLS line move, and which residual grew most?</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 2 ============ -->
+<section class="lab" role="tabpanel" id="p-2" aria-labelledby="t-2" hidden>
+  <div class="labhead">
+    <h2>Taking logarithms to linearise</h2>
+    <p class="lede">The data below really come from y = A·x<sup>β</sup>·u, the Cobb–Douglas shape from the slides. Nothing you do changes the data. The two switches only change the axes you look at it on.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4 id="h2a">Level – level</h4>
+        <canvas id="c2a" height="300" aria-label="Scatter plot of y against x on selectable linear or logarithmic axes, with the fitted line"></canvas>
+        <div class="legend">
+          <span><i class="key dot" style="background:var(--s1)"></i>Observations</span>
+          <span><i class="key" style="background:var(--s2)"></i>OLS fit on these axes</span>
+        </div>
+      </div>
+      <div class="plotcard">
+        <h4>Residuals against fitted values</h4>
+        <canvas id="c2b" height="190" aria-label="Residuals plotted against fitted values for the current specification"></canvas>
+        <p class="cap">On the right axes this should look like a shapeless band around zero. Any curve or any widening is the specification telling you it is wrong.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ctl">
+        <label for="s2b">True elasticity β <span class="v" id="v2b">0.70</span></label>
+        <input type="range" id="s2b" min="0.2" max="1.6" step="0.05" value="0.7">
+        <span class="hint">The exponent that generated the data. Diminishing returns below 1.</span>
+      </div>
+      <div class="ctl">
+        <label for="s2n">Noise <span class="v" id="v2n">0.25</span></label>
+        <input type="range" id="s2n" min="0.05" max="0.6" step="0.01" value="0.25">
+        <span class="hint">Multiplicative, as in the slides: u enters as a factor, not an addition.</span>
+      </div>
+      <div class="btnrow">
+        <button class="b" id="b2y" aria-pressed="false">log of y: off</button>
+        <button class="b" id="b2x" aria-pressed="false">log of x: off</button>
+        <button class="b alt" id="b2new">New sample</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="k">Fitted b₂</span><span class="v" id="o2b">—</span></div>
+        <div class="stat"><span class="k">R²</span><span class="v" id="o2r2">—</span></div>
+        <div class="stat"><span class="k">Residual skew</span><span class="v" id="o2sk">—</span></div>
+        <div class="stat"><span class="k">Fan score</span><span class="v" id="o2fan">—</span></div>
+      </div>
+      <div class="verdict wa" id="o2v">—</div>
+      <div class="task">
+        <h4>Your turn</h4>
+        <ol>
+          <li>Find the pair of switches that straightens the cloud <em>and</em> flattens the residual band. Fan score below 1.3 is the target.</li>
+          <li>On those axes, compare the fitted b₂ with the true β. Read the interpretation sentence out loud.</li>
+          <li>Push β above 1. What changes in the level–level picture, and what stays the same in log–log?</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 3 ============ -->
+<section class="lab" role="tabpanel" id="p-3" aria-labelledby="t-3" hidden>
+  <div class="labhead">
+    <h2>Hypothesis 1: homoscedasticity</h2>
+    <p class="lede">Heteroscedasticity does not bend your coefficients. It breaks the standard errors underneath them, which is worse, because nothing in the output looks wrong.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4>One sample, with the fitted line</h4>
+        <canvas id="c3a" height="250" aria-label="Scatter plot where the spread of points around the fitted line grows with x"></canvas>
+      </div>
+      <div class="plotcard">
+        <h4>Residuals against fitted values</h4>
+        <canvas id="c3b" height="170" aria-label="Residuals against fitted values, showing a widening fan as severity increases"></canvas>
+      </div>
+      <div class="plotcard">
+        <h4>What 600 repeated samples say about the slope</h4>
+        <canvas id="c3c" height="185" aria-label="Histogram of the estimated slope across repeated samples, with the true value marked"></canvas>
+        <div class="legend">
+          <span><i class="key" style="background:var(--ink)"></i>True slope 1.50</span>
+          <span><i class="key dot" style="background:var(--s1)"></i>Estimates across samples</span>
+          <span><i class="key" style="background:var(--s2)"></i>What the reported standard error promises</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ctl">
+        <label for="s3l">Severity λ <span class="v" id="v3l">0.00</span></label>
+        <input type="range" id="s3l" min="0" max="3" step="0.05" value="0">
+        <span class="hint">Spread grows as x<sup>λ</sup>. At 0 the textbook assumption holds exactly.</span>
+      </div>
+      <div class="btnrow">
+        <button class="b" id="b3run">Run 600 samples</button>
+        <button class="b alt" id="b3new">New sample</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="k">Mean estimate</span><span class="v" id="o3mean">—</span></div>
+        <div class="stat"><span class="k">Real spread</span><span class="v" id="o3sd">—</span></div>
+        <div class="stat"><span class="k">Reported SE</span><span class="v" id="o3se">—</span></div>
+        <div class="stat"><span class="k">95% CI hit rate</span><span class="v" id="o3cov">—</span></div>
+      </div>
+      <div class="verdict wa" id="o3v">Press <b>Run 600 samples</b> with λ at 0, then slide it up and run again.</div>
+      <div class="task">
+        <h4>Your turn</h4>
+        <ol>
+          <li>At λ = 0, check that the hit rate is about 95%. That is the promise a confidence interval makes.</li>
+          <li>Raise λ to 1.5 and run again. The mean estimate barely moves but the hit rate collapses. Say in one sentence what OLS lost and what it kept.</li>
+          <li>Which part of the x range contributes the damage, and why does the fan point that way?</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 4 ============ -->
+<section class="lab" role="tabpanel" id="p-4" aria-labelledby="t-4" hidden>
+  <div class="labhead">
+    <h2>Hypothesis 2: no correlation between the explanatories</h2>
+    <p class="lede">Two predictors, both with a true coefficient of exactly 1. As they become more alike, the model keeps predicting beautifully and the coefficients turn to mush.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4>The two predictors against each other</h4>
+        <canvas id="c4a" height="215" aria-label="Scatter plot of the second predictor against the first, tightening into a line as their correlation rises"></canvas>
+      </div>
+      <div class="plotcard">
+        <h4>Where the estimated coefficients land, sample after sample</h4>
+        <canvas id="c4b" height="275" aria-label="Scatter plot of the estimated coefficient on x1 against the estimated coefficient on x2 across repeated samples, with the true point marked"></canvas>
+        <div class="legend">
+          <span><i class="key dot" style="background:var(--s3)"></i>One sample's pair of estimates</span>
+          <span><i class="key" style="background:var(--ink)"></i>The truth: both equal 1</span>
+        </div>
+        <p class="cap">Each dot is one honest regression on fresh data from the same true model. The cloud should sit on the cross.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ctl">
+        <label for="s4r">Correlation between x₁ and x₂ <span class="v" id="v4r">0.00</span></label>
+        <input type="range" id="s4r" min="0" max="0.99" step="0.01" value="0">
+      </div>
+      <div class="btnrow">
+        <button class="b" id="b4one">Draw one sample</button>
+        <button class="b" id="b4run">Draw 300</button>
+        <button class="b alt" id="b4clr">Clear</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="k">VIF</span><span class="v" id="o4vif">—</span></div>
+        <div class="stat"><span class="k">SE of b₁</span><span class="v" id="o4se">—</span></div>
+        <div class="stat"><span class="k">Corr of b₁,b₂</span><span class="v" id="o4cor">—</span></div>
+        <div class="stat ok"><span class="k">R²</span><span class="v" id="o4r2">—</span></div>
+      </div>
+      <div class="verdict wa" id="o4v">Set the correlation, then draw 300 samples.</div>
+      <div class="task">
+        <h4>Your turn</h4>
+        <ol>
+          <li>At correlation 0 the cloud is a blob. At 0.95 it is a thin diagonal bar. Explain the slope of that bar in words.</li>
+          <li>Watch R² while you do this. Does the model get worse at predicting? Then what exactly got worse?</li>
+          <li>You find VIF = 30 on a predictor you care about. Give two defensible responses, and one case where doing nothing is right.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 5 ============ -->
+<section class="lab" role="tabpanel" id="p-5" aria-labelledby="t-5" hidden>
+  <div class="labhead">
+    <h2>Hypothesis 3: no correlation between residuals</h2>
+    <p class="lede">Here the true slope is <strong>zero</strong>: x is just a date counter and y has nothing to do with it. Every time the model reports a significant trend, it is a false alarm. Count them.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4>One series over time, with the fitted trend</h4>
+        <canvas id="c5a" height="215" aria-label="Time series of y with an OLS trend line fitted through it"></canvas>
+      </div>
+      <div class="plotcard">
+        <h4>Each residual against the one before it</h4>
+        <canvas id="c5b" height="215" aria-label="Scatter plot of each residual against the previous residual, the lagged residual plot"></canvas>
+        <p class="cap">The axes from the slides: e<sub>i</sub> against e<sub>i−1</sub>. A tilt here is the whole diagnosis.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ctl">
+        <label for="s5r">Residual persistence ρ <span class="v" id="v5r">0.00</span></label>
+        <input type="range" id="s5r" min="-0.9" max="0.95" step="0.05" value="0">
+        <span class="hint">How much of this period's error carries into the next.</span>
+      </div>
+      <div class="btnrow">
+        <button class="b" id="b5run">Run 600 series</button>
+        <button class="b alt" id="b5new">New series</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="k">Durbin–Watson</span><span class="v" id="o5dw">—</span></div>
+        <div class="stat"><span class="k">True spread</span><span class="v" id="o5sd">—</span></div>
+        <div class="stat"><span class="k">Reported SE</span><span class="v" id="o5se">—</span></div>
+        <div class="stat no"><span class="k">False alarms</span><span class="v" id="o5fp">—</span></div>
+      </div>
+      <div class="verdict wa" id="o5v">Run it at ρ = 0 first. You should get about 5% false alarms, which is what 5% significance means.</div>
+      <div class="task">
+        <h4>Your turn</h4>
+        <ol>
+          <li>Record the false-alarm rate at ρ = 0, 0.5, 0.8 and 0.95. At what point would you stop trusting a p-value?</li>
+          <li>Durbin–Watson is roughly 2(1 − ρ). Check that against the readout at three settings.</li>
+          <li>Slide ρ negative. DW goes above 2 and the series zig-zags. Name a real series that would behave like this.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 6 ============ -->
+<section class="lab" role="tabpanel" id="p-6" aria-labelledby="t-6" hidden>
+  <div class="labhead">
+    <h2>Diagnose it</h2>
+    <p class="lede">Six residual plots from six different regressions. One pathology each. Teams write down all six answers before anyone clicks, then reveal together.</p>
+    <p class="score" id="o6score">Score: 0 of 6 answered</p>
+  </div>
+  <div class="qgrid" id="quiz"></div>
+  <div class="task" style="max-width:70ch">
+    <h4>Follow-up, out loud</h4>
+    <ul>
+      <li>Which two of these are fixed by the same move?</li>
+      <li>Which one leaves the coefficients trustworthy and only damages the standard errors?</li>
+      <li>Which one cannot occur in the wage data, and why?</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ LAB 7 ============ -->
+<section class="lab" role="tabpanel" id="p-7" aria-labelledby="t-7" hidden>
+  <div class="labhead">
+    <h2>The wage challenge</h2>
+    <p class="lede">935 US men, their schooling, their test scores and their monthly wage. Teams of 3–4, four rounds, one slide at the end: what is a year of education worth, and how sure are you?</p>
+    <p style="font-size:14.5px;color:var(--ink-2)">File: <code>wage.xlsx</code> · target <code>wage</code> (monthly, USD) · <code>EDUC</code> years of schooling · <code>EXPER</code> years of work · <code>TENURE</code> years with this employer · <code>IQ</code> and <code>KWW</code> test scores · <code>AGE</code>, <code>SIBS</code>, <code>MEDUC</code>, <code>FEDUC</code> and more.</p>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="b alt" id="b7notes" aria-pressed="false">Show instructor notes</button>
+    </div>
+  </div>
+  <div class="rounds">
+    <div class="round">
+      <div class="rn"><span class="tag">Round 1</span><span class="mins">15 min</span></div>
+      <h3>What is a year of school worth?</h3>
+      <ol>
+        <li>Regress <code>wage</code> on <code>EDUC</code>, <code>EXPER</code>, <code>TENURE</code>. Write the education coefficient as a sentence a journalist could print.</li>
+        <li>Now regress <code>log(wage)</code> on the same three. Write that coefficient as a sentence too.</li>
+        <li>Decide which sentence goes in your slide. Defend it.</li>
+      </ol>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>Level–level gives 74.4, so "one more year of school is worth about 74 dollars a month". Log–level gives 0.0749, so "about 7.5% more per year of school". R² is almost identical (0.146 against 0.155), so fit does not decide it. The percentage travels across countries, currencies and decades; the dollar figure does not.</div>
+    </div>
+    <div class="round">
+      <div class="rn"><span class="tag">Round 2</span><span class="mins">15 min</span></div>
+      <h3>Read the residuals</h3>
+      <ol>
+        <li>For both models, plot residuals against fitted values and draw a histogram of the residuals.</li>
+        <li>Which assumption from the lecture is visibly violated in the first model?</li>
+        <li>Run a Breusch–Pagan test on both. Did logging actually fix it, or just make it prettier?</li>
+      </ol>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>Residual skew falls from 1.22 to −0.21, so the histogram becomes usable. But Breusch–Pagan rejects in <em>both</em> (p = 1.6×10⁻⁵ and 7.6×10⁻⁷). This is the honest lesson: logs fixed the skew, not the heteroscedasticity. Follow with robust standard errors (HC3) and let them discover the SEs barely move — detectable is not the same as consequential.</div>
+    </div>
+    <div class="round">
+      <div class="rn"><span class="tag">Round 3</span><span class="mins">20 min</span></div>
+      <h3>Is it school, or is it ability?</h3>
+      <ol>
+        <li>Regress <code>log(wage)</code> on <code>EDUC</code> alone. Note the coefficient.</li>
+        <li>Add <code>IQ</code>. Then add <code>KWW</code> as well. Track what happens to education.</li>
+        <li>Check the correlation matrix and the VIFs. Is this a multicollinearity problem? Be careful.</li>
+      </ol>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>Education goes 0.0598 → 0.0391 → 0.0310, so roughly half the apparent return is ability. The trap: <code>corr(EDUC, IQ) = 0.52</code> looks alarming but every VIF stays under 1.9 and the standard errors hardly move. This is omitted-variable bias, not multicollinearity. Multicollinearity moves standard errors; an omitted variable moves the estimate. Lab 4 is the contrast.</div>
+    </div>
+    <div class="round">
+      <div class="rn"><span class="tag">Round 4</span><span class="mins">15 min</span></div>
+      <h3>Break it on purpose</h3>
+      <ol>
+        <li>Build <code>POTEXP = AGE − EDUC − 6</code>, the standard proxy for potential experience.</li>
+        <li>Put <code>EDUC</code>, <code>EXPER</code>, <code>AGE</code>, <code>POTEXP</code> and <code>TENURE</code> in one model. Look at the coefficients, the VIFs and the R².</li>
+        <li>Compute Durbin–Watson on your best model. Explain the number you get.</li>
+      </ol>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>The new variable is an exact linear function of two others, so VIF explodes past 10¹⁴ and education flips to −0.74, which would read as "school makes you poorer". R² moves 0.155 → 0.158, so the fit notices nothing. Durbin–Watson comes out at 1.95: no autocorrelation, because the rows are 935 separate men and there is no order to them. Autocorrelation is a property of ordered data, not of messy data. Ask them to sort the file by IQ and recompute: still about 1.87.</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:22px">
+    <h3 style="color:var(--brand)">What each team hands in</h3>
+    <p style="font-size:14.5px;color:var(--ink-2);margin-top:6px;max-width:72ch">One slide. The headline number with its unit, the specification you chose, one residual plot, and one sentence on the biggest threat to your estimate. Marks are for the sentence, not the R².</p>
+    <div class="tblwrap">
+      <table>
+        <caption class="sr">Reference results for the wage data</caption>
+        <thead><tr><th>Model</th><th class="num">EDUC coef.</th><th class="num">R²</th><th>Reading</th></tr></thead>
+        <tbody>
+          <tr><td>wage ~ EDUC+EXPER+TENURE</td><td class="num">74.41</td><td class="num">0.146</td><td>USD per month, per year of school</td></tr>
+          <tr><td>log(wage) ~ EDUC+EXPER+TENURE</td><td class="num">0.0749</td><td class="num">0.155</td><td>7.5% per year of school</td></tr>
+          <tr><td>log(wage) ~ EDUC</td><td class="num">0.0598</td><td class="num">0.097</td><td>Before controlling for ability</td></tr>
+          <tr><td>log(wage) ~ EDUC+IQ+KWW</td><td class="num">0.0310</td><td class="num">0.161</td><td>After: about half the return was ability</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <span>Machine Learning I · IE University · Javier Muro</span>
+  <span>Simulated data throughout the labs. Wage figures computed from wage.xlsx (935 observations).</span>
+</div></footer>
+
+<script>
+(function(){
+"use strict";
+/* ---------- maths ---------- */
+function rngFrom(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307179586*v);}
+function inv(A){const n=A.length,M=A.map((row,i)=>row.concat(Array.from({length:n},(_,j)=>i===j?1:0)));
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    const tmp=M[c];M[c]=M[p];M[p]=tmp;const pv=M[c][c];if(!isFinite(pv)||Math.abs(pv)<1e-12)return null;
+    for(let j=0;j<2*n;j++)M[c][j]/=pv;
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c];if(!f)continue;for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j];}}
+  return M.map(r=>r.slice(n));}
+function ols(X,y){const n=X.length,k=X[0].length;
+  const A=Array.from({length:k},()=>new Array(k).fill(0)),b=new Array(k).fill(0);
+  for(let r=0;r<n;r++){const xr=X[r],yr=y[r];for(let i=0;i<k;i++){b[i]+=xr[i]*yr;for(let j=0;j<k;j++)A[i][j]+=xr[i]*xr[j];}}
+  const Ai=inv(A);if(!Ai)return null;
+  const beta=Ai.map(row=>{let s=0;for(let j=0;j<k;j++)s+=row[j]*b[j];return s;});
+  let ssr=0,sst=0,mean=0;for(let r=0;r<n;r++)mean+=y[r];mean/=n;
+  const fit=new Array(n),res=new Array(n);
+  for(let r=0;r<n;r++){let f=0;for(let i=0;i<k;i++)f+=X[r][i]*beta[i];fit[r]=f;res[r]=y[r]-f;ssr+=res[r]*res[r];sst+=(y[r]-mean)*(y[r]-mean);}
+  const s2=ssr/Math.max(1,n-k);
+  return {beta:beta,se:beta.map((_,i)=>Math.sqrt(Math.max(0,s2*Ai[i][i]))),fit:fit,res:res,ssr:ssr,r2:sst>0?1-ssr/sst:0};}
+function simple(xs,ys){const X=xs.map(x=>[1,x]);return ols(X,ys);}
+function mean(a){let s=0;for(let i=0;i<a.length;i++)s+=a[i];return s/a.length;}
+function sd(a){const m=mean(a);let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-m)*(a[i]-m);return Math.sqrt(s/a.length);}
+function skew(a){const m=mean(a),s=sd(a);if(s===0)return 0;let t=0;for(let i=0;i<a.length;i++)t+=Math.pow((a[i]-m)/s,3);return t/a.length;}
+function corr(a,b){const ma=mean(a),mb=mean(b);let n=0,da=0,db=0;
+  for(let i=0;i<a.length;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)*(a[i]-ma);db+=(b[i]-mb)*(b[i]-mb);}
+  return da&&db?n/Math.sqrt(da*db):0;}
+function fmt(v,d){return (v===null||v===undefined||!isFinite(v))?"—":v.toFixed(d===undefined?2:d);}
+
+/* ---------- drawing ---------- */
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function P(id){
+  const cv=document.getElementById(id);const rect=cv.getBoundingClientRect();
+  const w=Math.max(220,rect.width||cv.clientWidth||300),h=cv.height;
+  const dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+"px";
+  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const o={g:g,w:w,h:h,cv:cv,m:{l:46,r:14,t:22,b:34},xd:[0,1],yd:[0,1]};
+  o.px=function(x){const m=o.m;return m.l+(x-o.xd[0])/(o.xd[1]-o.xd[0]||1)*(o.w-m.l-m.r);};
+  o.py=function(y){const m=o.m;return o.h-m.b-(y-o.yd[0])/(o.yd[1]-o.yd[0]||1)*(o.h-m.t-m.b);};
+  o.clip=function(){g.save();g.beginPath();g.rect(o.m.l,o.m.t,o.w-o.m.l-o.m.r,o.h-o.m.t-o.m.b);g.clip();};
+  o.unclip=function(){g.restore();};
+  return o;
+}
+function nice(lo,hi){if(!isFinite(lo)||!isFinite(hi)||lo===hi){lo=lo-1;hi=hi+1;}
+  const pad=(hi-lo)*0.08;return [lo-pad,hi+pad];}
+/* range that ignores a handful of extreme points so a heavy tail cannot flatten the picture */
+function qrange(arr,p){const s=arr.slice().sort(function(a,b){return a-b;});
+  const lo=s[Math.floor((s.length-1)*p)],hi=s[Math.ceil((s.length-1)*(1-p))];return nice(lo,hi);}
+function axes(o,xlab,ylab,opt){
+  const g=o.g,ink=css("--ink-3"),line=css("--line");
+  g.save();g.strokeStyle=line;g.lineWidth=1;g.fillStyle=ink;
+  g.font="500 10px "+css("--ui");g.textAlign="center";g.textBaseline="top";
+  const nx=(opt&&opt.nx)||5,ny=(opt&&opt.ny)||4;
+  for(let i=0;i<=nx;i++){const v=o.xd[0]+(o.xd[1]-o.xd[0])*i/nx,X=o.px(v);
+    g.globalAlpha=.5;g.beginPath();g.moveTo(X,o.m.t);g.lineTo(X,o.h-o.m.b);g.stroke();g.globalAlpha=1;
+    g.fillText(fmtTick(v),X,o.h-o.m.b+6);}
+  g.textAlign="right";g.textBaseline="middle";
+  for(let i=0;i<=ny;i++){const v=o.yd[0]+(o.yd[1]-o.yd[0])*i/ny,Y=o.py(v);
+    g.globalAlpha=.5;g.beginPath();g.moveTo(o.m.l,Y);g.lineTo(o.w-o.m.r,Y);g.stroke();g.globalAlpha=1;
+    g.fillText(fmtTick(v),o.m.l-6,Y);}
+  g.globalAlpha=1;g.strokeStyle=css("--line-2");g.beginPath();
+  g.moveTo(o.m.l,o.m.t);g.lineTo(o.m.l,o.h-o.m.b);g.lineTo(o.w-o.m.r,o.h-o.m.b);g.stroke();
+  g.font="700 10px "+css("--ui");g.fillStyle=ink;
+  g.textAlign="center";g.textBaseline="bottom";g.fillText(xlab,(o.m.l+o.w-o.m.r)/2,o.h-1);
+  g.textAlign="left";g.textBaseline="top";g.fillText(ylab,1,3);
+  g.restore();
+}
+function fmtTick(v){const a=Math.abs(v);
+  if(a>=10000)return (v/1000).toFixed(0)+"k";
+  if(a>=100)return v.toFixed(0);
+  if(a>=10)return v.toFixed(1);
+  if(a>=1)return v.toFixed(1);
+  if(a===0)return "0";
+  return v.toFixed(2);}
+function pts(o,xs,ys,color,r,alpha){const g=o.g;o.clip();g.fillStyle=color;g.globalAlpha=alpha===undefined?.78:alpha;
+  for(let i=0;i<xs.length;i++){g.beginPath();g.arc(o.px(xs[i]),o.py(ys[i]),r||4,0,6.283185307179586);g.fill();}
+  g.globalAlpha=1;o.unclip();}
+function seg(o,x1,y1,x2,y2,color,w,dash){const g=o.g;o.clip();g.save();g.strokeStyle=color;g.lineWidth=w||2;
+  if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(o.px(x1),o.py(y1));g.lineTo(o.px(x2),o.py(y2));g.stroke();g.restore();o.unclip();}
+function poly(o,xs,ys,color,w){const g=o.g;o.clip();g.strokeStyle=color;g.lineWidth=w||2;g.lineJoin="round";
+  g.beginPath();for(let i=0;i<xs.length;i++){const X=o.px(xs[i]),Y=o.py(ys[i]);i?g.lineTo(X,Y):g.moveTo(X,Y);}g.stroke();o.unclip();}
+function histCount(vals,bins,lo,hi){const cnt=new Array(bins).fill(0);
+  for(let i=0;i<vals.length;i++){let b=Math.floor((vals[i]-lo)/(hi-lo)*bins);if(b<0)b=0;if(b>=bins)b=bins-1;cnt[b]++;}
+  return cnt;}
+function histBars(o,cnt,color){
+  const bins=cnt.length,lo=o.xd[0],hi=o.xd[1];
+  const g=o.g;o.clip();g.fillStyle=color;
+  const bw=(o.px(hi)-o.px(lo))/bins;
+  for(let b=0;b<bins;b++){if(!cnt[b])continue;const X=o.px(lo)+b*bw,H=o.py(0)-o.py(cnt[b]);
+    g.beginPath();if(g.roundRect)g.roundRect(X+1,o.py(cnt[b]),Math.max(1,bw-2),H,[3,3,0,0]);else g.rect(X+1,o.py(cnt[b]),Math.max(1,bw-2),H);g.fill();}
+  o.unclip();return cnt;}
+function note(o,text,color){const g=o.g;g.save();g.font="700 11px "+css("--ui");g.fillStyle=color||css("--ink-2");
+  g.textAlign="left";g.textBaseline="top";g.fillText(text,o.m.l+7,o.m.t+4);g.restore();}
+
+/* ---------- tabs ---------- */
+const tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+function show(idx){
+  tabs.forEach(function(t,i){const sel=i===idx;t.setAttribute("aria-selected",sel?"true":"false");t.tabIndex=sel?0:-1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden=!sel;});
+  draw();
+}
+tabs.forEach(function(t,i){
+  t.tabIndex=i===0?0:-1;
+  t.addEventListener("click",function(){show(i);});
+  t.addEventListener("keydown",function(e){
+    let n=null;
+    if(e.key==="ArrowRight")n=(i+1)%tabs.length;
+    if(e.key==="ArrowLeft")n=(i-1+tabs.length)%tabs.length;
+    if(e.key==="Home")n=0;
+    if(e.key==="End")n=tabs.length-1;
+    if(n!==null){e.preventDefault();show(n);tabs[n].focus();}});
+});
+function active(){let k=0;tabs.forEach(function(t,i){if(t.getAttribute("aria-selected")==="true")k=i;});return k;}
+function $(id){return document.getElementById(id);}
+function on(id,ev,fn){const e=$(id);if(e)e.addEventListener(ev,fn);}
+function setV(id,txt){const e=$(id);if(e)e.textContent=txt;}
+function verdict(id,cls,html){const e=$(id);if(!e)return;e.className="verdict "+cls;e.innerHTML=html;}
+
+/* ============ LAB 1 ============ */
+const L1={seed:4,slope:2,int:10,squares:true,data:null,drag:-1};
+function l1data(){const r=rngFrom(L1.seed),xs=[],ys=[];
+  for(let i=0;i<11;i++){const x=1+i*0.9+r()*0.35;xs.push(x);ys.push(8+3.1*x+gauss(r)*6);}
+  L1.data={xs:xs,ys:ys};}
+function l1(){
+  if(!L1.data)l1data();
+  const d=L1.data,f=simple(d.xs,d.ys);
+  const o=P("c1a");
+  o.xd=nice(Math.min.apply(null,d.xs),Math.max.apply(null,d.xs));
+  const all=d.ys.concat(d.xs.map(x=>L1.int+L1.slope*x));
+  o.yd=nice(Math.min.apply(null,all),Math.max.apply(null,all));
+  axes(o,"x","y");
+  const g=o.g;
+  let ssr=0,sum=0;
+  // squares, drawn in data->pixel space using the vertical residual for both sides
+  o.clip();
+  for(let i=0;i<d.xs.length;i++){
+    const yh=L1.int+L1.slope*d.xs[i],e=d.ys[i]-yh;ssr+=e*e;sum+=e;
+    const X=o.px(d.xs[i]),Y1=o.py(d.ys[i]),Y2=o.py(yh);
+    if(L1.squares){const s=Math.abs(Y1-Y2);
+      g.fillStyle=css("--s2");g.globalAlpha=.11;g.fillRect(X,Math.min(Y1,Y2),e>0?s:-s,Math.abs(Y1-Y2));
+      g.globalAlpha=.30;g.strokeStyle=css("--s2");g.lineWidth=1;g.strokeRect(X,Math.min(Y1,Y2),e>0?s:-s,Math.abs(Y1-Y2));g.globalAlpha=1;}
+    g.strokeStyle=css("--ink-3");g.lineWidth=1.6;g.beginPath();g.moveTo(X,Y1);g.lineTo(X,Y2);g.stroke();
+  }
+  o.unclip();
+  seg(o,o.xd[0],L1.int+L1.slope*o.xd[0],o.xd[1],L1.int+L1.slope*o.xd[1],css("--s2"),2.5);
+  if(f)seg(o,o.xd[0],f.beta[0]+f.beta[1]*o.xd[0],o.xd[1],f.beta[0]+f.beta[1]*o.xd[1],css("--ink-3"),1.5,[5,4]);
+  pts(o,d.xs,d.ys,css("--s1"),5,.9);
+  note(o,"dashed grey = the OLS line");
+
+  // SSR curve against slope
+  const o2=P("c1b");const sl=[],ss=[];
+  for(let s=-1;s<=7.001;s+=0.1){let t=0;for(let i=0;i<d.xs.length;i++){const e=d.ys[i]-(L1.int+s*d.xs[i]);t+=e*e;}sl.push(s);ss.push(t);}
+  o2.m.l=52;o2.xd=[-1,7];o2.yd=[0,Math.max.apply(null,ss)*1.08];
+  axes(o2,"slope b₂","SSR",{nx:8,ny:3});
+  poly(o2,sl,ss,css("--s1"),2.5);
+  if(f){seg(o2,f.beta[1],o2.yd[0],f.beta[1],o2.yd[1],css("--ink-3"),1.5,[4,4]);}
+  o2.clip();o2.g.fillStyle=css("--s2");o2.g.beginPath();o2.g.arc(o2.px(L1.slope),o2.py(ssr),5.5,0,6.283185307179586);o2.g.fill();o2.unclip();
+
+  setV("o1ssr",Math.round(ssr).toLocaleString());
+  setV("o1best",f?Math.round(f.ssr).toLocaleString():"—");
+  let sst=0;const my=mean(d.ys);for(let i=0;i<d.ys.length;i++)sst+=(d.ys[i]-my)*(d.ys[i]-my);
+  setV("o1r2",fmt(1-ssr/sst,3));
+  setV("o1sum",fmt(sum,1));
+  const gap=f?ssr/f.ssr:1;
+  if(gap<1.001)verdict("o1v","ok","<b>This is the least-squares line.</b> No other straight line makes the squares smaller.");
+  else if(gap<1.1)verdict("o1v","wa","Close. Your squares cover "+fmt((gap-1)*100,1)+"% more area than the best line.");
+  else verdict("o1v","no","Your squares cover "+fmt((gap-1)*100,0)+"% more area than the best line. Keep going.");
+}
+on("s1slope","input",function(e){L1.slope=+e.target.value;setV("v1slope",fmt(L1.slope,2));l1();});
+on("s1int","input",function(e){L1.int=+e.target.value;setV("v1int",fmt(L1.int,1));l1();});
+on("b1fit","click",function(){const f=simple(L1.data.xs,L1.data.ys);
+  L1.slope=Math.round(f.beta[1]*20)/20;L1.int=Math.round(f.beta[0]*2)/2;
+  $("s1slope").value=L1.slope;$("s1int").value=L1.int;
+  setV("v1slope",fmt(L1.slope,2));setV("v1int",fmt(L1.int,1));l1();});
+on("b1new","click",function(){L1.seed=(L1.seed*7+13)%99991;l1data();l1();});
+on("b1sq","click",function(e){L1.squares=!L1.squares;e.target.textContent=(L1.squares?"Hide":"Show")+" squares";
+  e.target.setAttribute("aria-pressed",L1.squares?"true":"false");l1();});
+// drag points
+(function(){const cv=$("c1a");if(!cv)return;
+  function pos(ev){const r=cv.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;return {x:t.clientX-r.left,y:t.clientY-r.top};}
+  function near(p){const d=L1.data;const o={m:{l:46,r:12,t:12,b:30},w:cv.getBoundingClientRect().width,h:cv.height,
+      xd:nice(Math.min.apply(null,d.xs),Math.max.apply(null,d.xs))};
+    const all=d.ys.concat(d.xs.map(x=>L1.int+L1.slope*x));o.yd=nice(Math.min.apply(null,all),Math.max.apply(null,all));
+    const px=x=>o.m.l+(x-o.xd[0])/(o.xd[1]-o.xd[0])*(o.w-o.m.l-o.m.r);
+    const py=y=>o.h-o.m.b-(y-o.yd[0])/(o.yd[1]-o.yd[0])*(o.h-o.m.t-o.m.b);
+    let best=-1,bd=18;
+    for(let i=0;i<d.xs.length;i++){const dx=px(d.xs[i])-p.x,dy=py(d.ys[i])-p.y,dd=Math.sqrt(dx*dx+dy*dy);if(dd<bd){bd=dd;best=i;}}
+    return {i:best,o:o,py:py};}
+  function start(ev){const n=near(pos(ev));if(n.i>=0){L1.drag=n.i;ev.preventDefault();}}
+  function move(ev){if(L1.drag<0)return;const p=pos(ev);const n=near(p);const o=n.o;
+    const y=o.yd[0]+(o.h-o.m.b-p.y)/(o.h-o.m.t-o.m.b)*(o.yd[1]-o.yd[0]);
+    L1.data.ys[L1.drag]=y;l1();ev.preventDefault();}
+  function end(){L1.drag=-1;}
+  cv.addEventListener("mousedown",start);window.addEventListener("mousemove",move);window.addEventListener("mouseup",end);
+  cv.addEventListener("touchstart",start,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",end);
+  cv.style.cursor="ns-resize";
+})();
+
+/* ============ LAB 2 ============ */
+const L2={seed:11,b:0.7,n:0.25,ly:false,lx:false,data:null};
+function l2data(){const r=rngFrom(L2.seed),xs=[],ys=[];
+  for(let i=0;i<110;i++){const x=1+Math.pow(r(),0.75)*39;xs.push(x);ys.push(12*Math.pow(x,L2.b)*Math.exp(gauss(r)*L2.n));}
+  L2.data={xs:xs,ys:ys};}
+function l2(){
+  if(!L2.data)l2data();
+  const X=L2.lx?L2.data.xs.map(Math.log):L2.data.xs;
+  const Y=L2.ly?L2.data.ys.map(Math.log):L2.data.ys;
+  const f=simple(X,Y);
+  const o=P("c2a");
+  o.xd=qrange(X,0.005);o.yd=qrange(Y,0.01);
+  axes(o,L2.lx?"log(x)":"x",L2.ly?"log(y)":"y");
+  seg(o,o.xd[0],f.beta[0]+f.beta[1]*o.xd[0],o.xd[1],f.beta[0]+f.beta[1]*o.xd[1],css("--s2"),2.5);
+  pts(o,X,Y,css("--s1"),3.6,.68);
+  const name=(L2.ly?"Log":"Level")+" – "+(L2.lx?"log":"level");
+  $("h2a").textContent=name;
+
+  const o2=P("c2b");
+  o2.xd=qrange(f.fit,0.005);
+  const ra=qrange(f.res.map(Math.abs),0.01)[1]||1;o2.yd=[-ra,ra];
+  axes(o2,"fitted","residual",{ny:3});
+  seg(o2,o2.xd[0],0,o2.xd[1],0,css("--ink-3"),1.5,[4,4]);
+  pts(o2,f.fit,f.res,css("--s3"),3.4,.62);
+
+  // fan score: sd of residuals in top third of fitted / bottom third
+  const idx=f.fit.map((v,i)=>i).sort((a,b)=>f.fit[a]-f.fit[b]);
+  const t=Math.max(5,Math.floor(idx.length/3));
+  const lowR=idx.slice(0,t).map(i=>f.res[i]),hiR=idx.slice(-t).map(i=>f.res[i]);
+  const fan=sd(lowR)>0?sd(hiR)/sd(lowR):1;
+  setV("o2b",fmt(f.beta[1],3));setV("o2r2",fmt(f.r2,3));
+  setV("o2sk",fmt(skew(f.res),2));setV("o2fan",fmt(fan,2));
+  const interp=L2.ly&&L2.lx?"1% more x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
+    :L2.ly?"1 more unit of x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
+    :L2.lx?"1% more x → <b>"+fmt(f.beta[1]/100,2)+"</b> more units of y"
+    :"1 more unit of x → <b>"+fmt(f.beta[1],2)+"</b> more units of y";
+  const good=L2.ly&&L2.lx;
+  verdict("o2v",good?"ok":(fan>1.6?"no":"wa"),
+    interp+"<br>"+(good?"On these axes b₂ estimates the true elasticity of "+fmt(L2.b,2)+" directly, and the residual band is even."
+      :fan>1.6?"The residual band widens by a factor of "+fmt(fan,1)+" across the fitted range. This specification is fighting the data."
+      :"Better, but the cloud is not straight yet. Try the other switch too."));
+}
+on("s2b","input",function(e){L2.b=+e.target.value;setV("v2b",fmt(L2.b,2));l2data();l2();});
+on("s2n","input",function(e){L2.n=+e.target.value;setV("v2n",fmt(L2.n,2));l2data();l2();});
+on("b2y","click",function(e){L2.ly=!L2.ly;e.target.textContent="log of y: "+(L2.ly?"on":"off");e.target.setAttribute("aria-pressed",L2.ly?"true":"false");
+  e.target.classList.toggle("alt",!L2.ly);l2();});
+on("b2x","click",function(e){L2.lx=!L2.lx;e.target.textContent="log of x: "+(L2.lx?"on":"off");e.target.setAttribute("aria-pressed",L2.lx?"true":"false");
+  e.target.classList.toggle("alt",!L2.lx);l2();});
+on("b2new","click",function(){L2.seed=(L2.seed*7+13)%99991;l2data();l2();});
+
+/* ============ LAB 3 ============ */
+const L3={seed:21,lam:0,sim:null};
+const TRUE3=1.5;
+function l3sample(seed){const r=rngFrom(seed),n=70,xs=[],ys=[];
+  for(let i=0;i<n;i++){const x=1+10*Math.pow(r(),2.5);xs.push(x);ys.push(2+TRUE3*x+gauss(r)*0.6*Math.pow(x/3,L3.lam));}
+  return {xs:xs,ys:ys};}
+function l3(){
+  const d=l3sample(L3.seed),f=simple(d.xs,d.ys);
+  const o=P("c3a");
+  o.xd=[0,11.5];o.yd=qrange(d.ys,0.015);
+  axes(o,"x","y");
+  seg(o,o.xd[0],f.beta[0]+f.beta[1]*o.xd[0],o.xd[1],f.beta[0]+f.beta[1]*o.xd[1],css("--s2"),2.5);
+  pts(o,d.xs,d.ys,css("--s1"),4,.75);
+  const off=d.ys.filter(function(v){return v<o.yd[0]||v>o.yd[1];}).length;
+  if(off)note(o,off+" point"+(off>1?"s":"")+" beyond the scale",css("--s2"));
+
+  const o2=P("c3b");
+  o2.xd=qrange(f.fit,0.01);
+  const ra=qrange(f.res.map(Math.abs),0.02)[1]||1;o2.yd=[-ra,ra];
+  axes(o2,"fitted","residual",{ny:3});
+  seg(o2,o2.xd[0],0,o2.xd[1],0,css("--ink-3"),1.5,[4,4]);
+  pts(o2,f.fit,f.res,css("--s3"),3.6,.68);
+  note(o2,L3.lam<0.1?"even band — the assumption holds":"the fan is the diagnosis",L3.lam<0.1?css("--good"):css("--s2"));
+
+  const o3=P("c3c");
+  if(L3.sim){
+    const s=L3.sim;
+    o3.xd=nice(Math.min(TRUE3-3.2*s.se,s.lo),Math.max(TRUE3+3.2*s.se,s.hi));
+    const cnt=histCount(s.bs,34,o3.xd[0],o3.xd[1]);
+    o3.yd=[0,(Math.max.apply(null,cnt)||1)*1.14];
+    axes(o3,"estimated slope","samples",{ny:3});
+    histBars(o3,cnt,css("--s1"));
+    seg(o3,TRUE3,o3.yd[0],TRUE3,o3.yd[1],css("--ink"),2);
+    seg(o3,TRUE3-1.96*s.se,o3.yd[0],TRUE3-1.96*s.se,o3.yd[1]*0.92,css("--s2"),2,[5,4]);
+    seg(o3,TRUE3+1.96*s.se,o3.yd[0],TRUE3+1.96*s.se,o3.yd[1]*0.92,css("--s2"),2,[5,4]);
+    note(o3,"orange = where 95% of estimates should fall",css("--s2"));
+  }else{
+    o3.xd=[0,1];o3.yd=[0,1];axes(o3,"estimated slope","samples",{ny:3});
+    note(o3,"press Run 600 samples");
+  }
+  if(L3.sim){const s=L3.sim;
+    setV("o3mean",fmt(s.mean,3));setV("o3sd",fmt(s.sd,3));setV("o3se",fmt(s.se,3));setV("o3cov",fmt(s.cov*100,1)+"%");
+    const bias=Math.abs(s.mean-TRUE3)/TRUE3;
+    if(s.cov>0.93)verdict("o3v","ok","Reported standard error "+fmt(s.se,3)+" against a real spread of "+fmt(s.sd,3)+". The interval does what it says.");
+    else verdict("o3v","no","The estimate is still centred on the truth (bias "+fmt(bias*100,1)+"%), but the reported standard error is "+fmt(s.sd/s.se,1)+"× too small. Only "+fmt(s.cov*100,0)+" intervals in 100 contain the true slope instead of 95. Every p-value in that output is too optimistic.");
+  }else{
+    setV("o3mean","—");setV("o3sd","—");setV("o3se","—");setV("o3cov","—");
+  }
+}
+on("s3l","input",function(e){L3.lam=+e.target.value;setV("v3l",fmt(L3.lam,2));L3.sim=null;l3();});
+on("b3new","click",function(){L3.seed=(L3.seed*7+13)%99991;L3.sim=null;l3();});
+on("b3run","click",function(e){
+  e.target.disabled=true;e.target.textContent="Running…";
+  setTimeout(function(){
+    const N=600,bs=[],ses=[];let cov=0;
+    for(let k=0;k<N;k++){const d=l3sample(900000+k*37+Math.floor(L3.lam*1000));const f=simple(d.xs,d.ys);
+      bs.push(f.beta[1]);ses.push(f.se[1]);if(Math.abs(f.beta[1]-TRUE3)<1.96*f.se[1])cov++;}
+    bs.sort(function(a,b){return a-b;});
+    const trim=bs.slice(Math.floor(N*0.01),Math.ceil(N*0.99));
+    L3.sim={bs:trim,mean:mean(bs),sd:sd(bs),se:mean(ses),cov:cov/N,
+      lo:trim[0],hi:trim[trim.length-1]};
+    e.target.disabled=false;e.target.textContent="Run 600 samples";l3();
+  },16);
+});
+
+/* ============ LAB 4 ============ */
+const L4={rho:0,pairs:[],seed:31,last:null};
+function l4sample(seed,rho){const r=rngFrom(seed),n=60,x1=[],x2=[],y=[];
+  for(let i=0;i<n;i++){const z1=gauss(r),z2=gauss(r);
+    const a=z1,b=rho*z1+Math.sqrt(Math.max(0,1-rho*rho))*z2;
+    x1.push(a);x2.push(b);y.push(1*a+1*b+gauss(r));}
+  return {x1:x1,x2:x2,y:y};}
+function l4fit(d){return ols(d.x1.map(function(v,i){return [1,v,d.x2[i]];}),d.y);}
+function l4(){
+  const d=L4.last||l4sample(L4.seed,L4.rho);L4.last=d;
+  const f=l4fit(d);
+  const o=P("c4a");
+  o.xd=[-3.2,3.2];o.yd=[-3.2,3.2];
+  axes(o,"x₁","x₂",{nx:4,ny:4});
+  pts(o,d.x1,d.x2,css("--s1"),3.6,.6);
+  note(o,"correlation "+fmt(L4.rho,2));
+
+  const o2=P("c4b");
+  const span=L4.rho>0.9?4.2:(L4.rho>0.7?2.6:1.7);
+  o2.xd=[1-span,1+span];o2.yd=[1-span,1+span];
+  axes(o2,"estimated b₁","estimated b₂",{nx:4,ny:4});
+  seg(o2,1,o2.yd[0],1,o2.yd[1],css("--ink"),1.2);
+  seg(o2,o2.xd[0],1,o2.xd[1],1,css("--ink"),1.2);
+  if(L4.pairs.length)pts(o2,L4.pairs.map(p=>p[0]),L4.pairs.map(p=>p[1]),css("--s3"),3.4,.5);
+  if(f)pts(o2,[f.beta[1]],[f.beta[2]],css("--s2"),6,1);
+  note(o2,L4.pairs.length?L4.pairs.length+" samples drawn":"draw some samples");
+
+  const vif=1/Math.max(1e-6,1-L4.rho*L4.rho);
+  setV("o4vif",fmt(vif,1));
+  setV("o4se",f?fmt(f.se[1],3):"—");
+  setV("o4r2",f?fmt(f.r2,3):"—");
+  setV("o4cor",L4.pairs.length>8?fmt(corr(L4.pairs.map(p=>p[0]),L4.pairs.map(p=>p[1])),2):"—");
+  if(L4.pairs.length>8){
+    const s1=sd(L4.pairs.map(p=>p[0]));
+    verdict("o4v",vif>10?"no":(vif>4?"wa":"ok"),
+      "VIF "+fmt(vif,1)+". Across "+L4.pairs.length+" honest samples, the estimate of b₁ wanders with a spread of ±"+fmt(s1,2)+
+      " around its true value of 1, and b₁ and b₂ move against each other with correlation "+fmt(corr(L4.pairs.map(p=>p[0]),L4.pairs.map(p=>p[1])),2)+
+      ". R² stayed at "+fmt(f.r2,2)+": the model predicts fine. It just cannot tell you which of the two predictors deserves the credit.");
+  }else verdict("o4v","wa","Set the correlation, then draw 300 samples.");
+}
+on("s4r","input",function(e){L4.rho=+e.target.value;setV("v4r",fmt(L4.rho,2));L4.pairs=[];L4.seed=(L4.seed*7+13)%99991;L4.last=l4sample(L4.seed,L4.rho);l4();});
+on("b4one","click",function(){L4.seed=(L4.seed*7+13)%99991;L4.last=l4sample(L4.seed,L4.rho);
+  const f=l4fit(L4.last);if(f)L4.pairs.push([f.beta[1],f.beta[2]]);l4();});
+on("b4run","click",function(){for(let k=0;k<300;k++){L4.seed=(L4.seed*7+13)%99991;const d=l4sample(L4.seed,L4.rho);const f=l4fit(d);
+  if(f)L4.pairs.push([f.beta[1],f.beta[2]]);L4.last=d;}l4();});
+on("b4clr","click",function(){L4.pairs=[];l4();});
+
+/* ============ LAB 5 ============ */
+const L5={rho:0,seed:41,sim:null};
+function l5sample(seed,rho){const r=rngFrom(seed),n=60,e=new Array(n),y=new Array(n),x=new Array(n);
+  e[0]=gauss(r)/Math.sqrt(Math.max(0.05,1-rho*rho));
+  for(let t=1;t<n;t++)e[t]=rho*e[t-1]+gauss(r);
+  for(let t=0;t<n;t++){x[t]=t;y[t]=5+0*t+e[t];}
+  return {x:x,y:y};}
+function dw(res){let a=0,b=0;for(let i=1;i<res.length;i++)a+=(res[i]-res[i-1])*(res[i]-res[i-1]);
+  for(let i=0;i<res.length;i++)b+=res[i]*res[i];return b?a/b:0;}
+function l5(){
+  const d=l5sample(L5.seed,L5.rho),f=simple(d.x,d.y);
+  const o=P("c5a");
+  o.xd=[0,59];o.yd=nice(Math.min.apply(null,d.y),Math.max.apply(null,d.y));
+  axes(o,"time","y",{nx:6,ny:3});
+  poly(o,d.x,d.y,css("--s1"),1.8);
+  seg(o,0,f.beta[0],59,f.beta[0]+f.beta[1]*59,css("--s2"),2.5);
+  note(o,"true slope is 0; fitted "+fmt(f.beta[1],4)+(Math.abs(f.beta[1]/f.se[1])>1.96?"  ← reported significant":""),
+    Math.abs(f.beta[1]/f.se[1])>1.96?css("--s2"):css("--ink-2"));
+
+  const o2=P("c5b");
+  const lag=f.res.slice(0,-1),cur=f.res.slice(1);
+  const m=Math.max.apply(null,f.res.map(Math.abs))||1;
+  o2.xd=[-m*1.1,m*1.1];o2.yd=[-m*1.1,m*1.1];
+  axes(o2,"eᵢ₋₁","eᵢ",{nx:4,ny:4});
+  seg(o2,o2.xd[0],0,o2.xd[1],0,css("--ink-3"),1,[4,4]);
+  seg(o2,0,o2.yd[0],0,o2.yd[1],css("--ink-3"),1,[4,4]);
+  pts(o2,lag,cur,css("--s3"),4,.65);
+  const rr=corr(lag,cur);
+  note(o2,"tilt = "+fmt(rr,2),Math.abs(rr)>0.35?css("--s2"):css("--good"));
+
+  setV("o5dw",fmt(dw(f.res),2));
+  if(L5.sim){setV("o5sd",fmt(L5.sim.sd,4));setV("o5se",fmt(L5.sim.se,4));setV("o5fp",fmt(L5.sim.fp*100,1)+"%");
+    if(L5.sim.fp<0.08)verdict("o5v","ok","About 1 in 20 series shows a 'significant' trend. That is exactly what a 5% test promises when the assumptions hold.");
+    else verdict("o5v","no","There is no trend in this data at all, yet "+fmt(L5.sim.fp*100,0)+"% of samples report a significant one. The reported standard error is "+fmt(L5.sim.sd/L5.sim.se,1)+"× too small, so the t-statistic is inflated by the same factor. This is how people discover relationships that are not there.");
+  }else{setV("o5sd","—");setV("o5se","—");setV("o5fp","—");}
+}
+on("s5r","input",function(e){L5.rho=+e.target.value;setV("v5r",fmt(L5.rho,2));L5.sim=null;l5();});
+on("b5new","click",function(){L5.seed=(L5.seed*7+13)%99991;L5.sim=null;l5();});
+on("b5run","click",function(e){
+  e.target.disabled=true;e.target.textContent="Running…";
+  setTimeout(function(){
+    const N=600,bs=[],ses=[];let sig=0;
+    for(let k=0;k<N;k++){const d=l5sample(500000+k*53+Math.floor((L5.rho+1)*1000),L5.rho);const f=simple(d.x,d.y);
+      bs.push(f.beta[1]);ses.push(f.se[1]);if(Math.abs(f.beta[1]/f.se[1])>1.96)sig++;}
+    L5.sim={sd:sd(bs),se:mean(ses),fp:sig/N};
+    e.target.disabled=false;e.target.textContent="Run 600 series";l5();
+  },16);
+});
+
+/* ============ LAB 6 ============ */
+const QD=[
+ {k:"hetero",lab:"Clean",seed:7,fb:"Nothing wrong. An even band of residuals across the whole fitted range, centred on zero. This is what the other five should be compared against.",ans:"clean"},
+ {k:"hetero",lab:"Fan",seed:12,fb:"Heteroscedasticity. The spread grows with the fitted value. The coefficients are still unbiased; the standard errors and every p-value built on them are not.",ans:"hetero"},
+ {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. A smile in the residuals means the relationship is curved and you fitted a straight line. Log the variable, or add a squared term.",ans:"curve"},
+ {k:"auto",lab:"Snake",seed:23,fb:"Autocorrelation. Residuals arrive in runs: positive for a while, then negative. Only meaningful when the rows have an order, such as time.",ans:"auto"},
+ {k:"outlier",lab:"Outlier",seed:29,fb:"An influential outlier. One point sits far from everything and drags the line towards itself. Check whether it is a data error before you delete it.",ans:"outlier"},
+ {k:"hetero2",lab:"Funnel",seed:33,fb:"Heteroscedasticity again, pointing the other way: the spread shrinks as the fitted value grows. Same disease, mirrored. Averaged data often looks like this.",ans:"hetero"}
+];
+const QOPTS=[["clean","Assumptions look fine"],["hetero","Heteroscedasticity"],["curve","Wrong functional form"],["auto","Autocorrelation"],["outlier","Influential outlier"]];
+function qdata(q){
+  const r=rngFrom(q.seed),n=90,fit=[],res=[];
+  if(q.k==="auto"){let e=0;for(let i=0;i<n;i++){e=0.87*e+gauss(r);fit.push(i);res.push(e);}
+    const f=simple(fit,res);return {fit:fit,res:f.res,x:"observation order"};}
+  for(let i=0;i<n;i++){const x=1+r()*9;fit.push(x);}
+  fit.sort(function(a,b){return a-b;});
+  for(let i=0;i<n;i++){const x=fit[i];
+    if(q.k==="hetero")res.push(gauss(r)*(0.25+0.33*x));
+    else if(q.k==="hetero2")res.push(gauss(r)*(4.4-0.44*x));
+    else if(q.k==="curve")res.push(1.6*(Math.pow(x-5.2,2)/7-1.5)+gauss(r)*0.7);
+    else res.push(gauss(r)*1.1);}
+  if(q.k==="outlier"){res[Math.floor(n*0.72)]=10.5;res[Math.floor(n*0.73)]=-1.2;}
+  return {fit:fit,res:res,x:"fitted value"};
+}
+(function buildQuiz(){
+  const host=$("quiz");if(!host)return;
+  QD.forEach(function(q,i){
+    const card=document.createElement("div");card.className="qcard";
+    card.innerHTML='<span class="qn">Plot '+(i+1)+'</span><canvas id="q'+i+'" height="150" aria-label="Residual plot number '+(i+1)+' to be diagnosed"></canvas><div class="opts" role="group" aria-label="Diagnosis for plot '+(i+1)+'"></div>';
+    host.appendChild(card);
+    const opts=card.querySelector(".opts");
+    QOPTS.forEach(function(op){
+      const b=document.createElement("button");b.type="button";b.textContent=op[1];
+      b.addEventListener("click",function(){
+        if(card.dataset.done)return;card.dataset.done="1";
+        [].forEach.call(opts.children,function(c){c.disabled=true;});
+        const ok=op[0]===q.ans;b.classList.add(ok?"right":"wrong");
+        if(!ok){[].forEach.call(opts.children,function(c){if(c.textContent===(QOPTS.filter(z=>z[0]===q.ans)[0][1]))c.classList.add("right");});}
+        const fb=document.createElement("p");fb.className="fb";fb.textContent=(ok?"Correct. ":"Not this one. ")+q.fb;
+        card.appendChild(fb);scoreQuiz();
+      });
+      opts.appendChild(b);
+    });
+  });
+})();
+function scoreQuiz(){
+  const cards=[].slice.call(document.querySelectorAll(".qcard"));
+  let done=0,right=0;
+  cards.forEach(function(c){if(c.dataset.done){done++;if(!c.querySelector("button.wrong"))right++;}});
+  setV("o6score","Score: "+right+" correct of "+done+" answered"+(done===cards.length?" — all six done":""));
+}
+function q6(){QD.forEach(function(q,i){
+  const cv=document.getElementById("q"+i);if(!cv)return;
+  const d=qdata(q);const o=P("q"+i);o.m.l=36;o.m.b=30;o.m.t=16;
+  o.xd=nice(Math.min.apply(null,d.fit),Math.max.apply(null,d.fit));
+  const m=Math.max.apply(null,d.res.map(Math.abs))||1;o.yd=[-m*1.15,m*1.15];
+  axes(o,d.x,"residual",{nx:4,ny:2});
+  seg(o,o.xd[0],0,o.xd[1],0,css("--ink-3"),1.5,[4,4]);
+  if(q.k==="auto")poly(o,d.fit,d.res,css("--s1"),1.4);
+  pts(o,d.fit,d.res,css("--s1"),3.2,.68);
+});}
+
+/* instructor notes */
+on("b7notes","click",function(e){
+  const on_=e.target.getAttribute("aria-pressed")!=="true";
+  e.target.setAttribute("aria-pressed",on_?"true":"false");
+  e.target.textContent=on_?"Hide instructor notes":"Show instructor notes";
+  e.target.classList.toggle("alt",!on_);
+  [].forEach.call(document.querySelectorAll(".ikeep"),function(n){n.hidden=!on_;});
+});
+
+/* ---------- orchestration ---------- */
+function draw(){
+  const i=active();
+  try{
+    if(i===0)l1();
+    else if(i===1)l2();
+    else if(i===2)l3();
+    else if(i===3)l4();
+    else if(i===4)l5();
+    else if(i===5)q6();
+  }catch(err){/* keep the page usable if one panel fails */}
+}
+let rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,140);});
+const mq=window.matchMedia("(prefers-color-scheme: dark)");
+if(mq.addEventListener)mq.addEventListener("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+draw();
+})();
+</script>
+
+</body>
+</html>
