@@ -1053,18 +1053,23 @@ on("b5run","click",function(e){
 
 /* ============ LAB 6 ============ */
 const QD=[
- {k:"hetero",lab:"Clean",seed:7,fb:"Nothing wrong. An even band of residuals across the whole fitted range, centred on zero. This is what the other five should be compared against.",ans:"clean"},
+ {k:"clean",lab:"Clean",seed:7,fb:"Nothing wrong. Read it left to right: the residuals flip sign constantly, keep an even width and drift nowhere. Plot 4 has these same axes and does not behave like this.",ans:"clean"},
  {k:"hetero",lab:"Fan",seed:12,fb:"Heteroscedasticity. The spread grows with the fitted value. The coefficients are still unbiased; the standard errors and every p-value built on them are not.",ans:"hetero"},
  {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. A smile in the residuals means the relationship is curved and you fitted a straight line. Log the variable, or add a squared term.",ans:"curve"},
- {k:"auto",lab:"Snake",seed:23,fb:"Autocorrelation. Residuals arrive in runs: positive for a while, then negative. Only meaningful when the rows have an order, such as time.",ans:"auto"},
+ {k:"auto",lab:"Snake",seed:23,fb:"Autocorrelation. Read it left to right: the residuals travel in runs, staying above zero for a long stretch and then below, instead of flipping sign at random. Knowing one residual tells you the likely sign of the next, which is exactly what the assumption forbids. Plot 1 has the same axes and the same even width, and crosses zero constantly; that is the comparison to make. Only visible when the rows have an order, such as time.",ans:"auto"},
  {k:"outlier",lab:"Outlier",seed:29,fb:"An influential outlier. One point sits far from everything and drags the line towards itself. Check whether it is a data error before you delete it.",ans:"outlier"},
  {k:"hetero2",lab:"Funnel",seed:33,fb:"Heteroscedasticity again, pointing the other way: the spread shrinks as the fitted value grows. Same disease, mirrored. Averaged data often looks like this.",ans:"hetero"}
 ];
 const QOPTS=[["clean","Assumptions look fine"],["hetero","Heteroscedasticity"],["curve","Wrong functional form"],["auto","Autocorrelation"],["outlier","Influential outlier"]];
 function qdata(q){
   const r=rngFrom(q.seed),n=90,fit=[],res=[];
-  if(q.k==="auto"){let e=0;for(let i=0;i<n;i++){e=0.87*e+gauss(r);fit.push(i);res.push(e);}
-    const f=simple(fit,res);return {fit:fit,res:f.res,x:"observation order"};}
+  /* Two plots use observation order: the autocorrelated one and a clean control.
+     Autocorrelation is only visible against order, so a single plot on that axis
+     would give itself away; with a control on the same axis the runs are the tell. */
+  if(q.k==="auto"){let e=0;const m=60;for(let i=0;i<m;i++){e=0.87*e+gauss(r);fit.push(i);res.push(e);}
+    const f=simple(fit,res);return {fit:fit,res:f.res,x:"observation order",line:true};}
+  if(q.k==="clean"){const m=60;for(let i=0;i<m;i++){fit.push(i);res.push(gauss(r)*1.1);}
+    return {fit:fit,res:res,x:"observation order",line:true};}
   for(let i=0;i<n;i++){const x=1+r()*9;fit.push(x);}
   fit.sort(function(a,b){return a-b;});
   for(let i=0;i<n;i++){const x=fit[i];
@@ -1109,7 +1114,7 @@ function q6(){QD.forEach(function(q,i){
   const m=Math.max.apply(null,d.res.map(Math.abs))||1;o.yd=[-m*1.15,m*1.15];
   axes(o,d.x,"residual",{nx:4,ny:2});
   seg(o,o.xd[0],0,o.xd[1],0,css("--ink-3"),1.5,[4,4]);
-  if(q.k==="auto")poly(o,d.fit,d.res,css("--s1"),1.4);
+  if(d.line)poly(o,d.fit,d.res,css("--s1"),1.4);
   pts(o,d.fit,d.res,css("--s1"),3.2,.68);
 });}
 
