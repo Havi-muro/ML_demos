@@ -200,7 +200,7 @@ td.num{text-align:right}
     <div class="block"><span class="t">Block 1 · 40 min</span><span class="n">Residuals &amp; coefficients</span><span class="d">Theory, then Labs 1 and 2. Students find the log form themselves.</span></div>
     <div class="block"><span class="t">Block 2 · 45 min</span><span class="n">The three hypotheses</span><span class="d">Theory, then Labs 3, 4 and 5. One slider each.</span></div>
     <div class="block"><span class="t">Block 3 · 15 min</span><span class="n">Diagnosis round</span><span class="d">Six residual plots, teams call the pathology. Scored.</span></div>
-    <div class="block"><span class="t">Block 4 · 60 min</span><span class="n">The wage challenge</span><span class="d">Teams of 3–4 on the real data. Four rounds, one slide each.</span></div>
+    <div class="block"><span class="t">Block 4 · 70 min</span><span class="n">The wage challenge</span><span class="d">Teams of 3–4 on the real data. Four rounds plus an optional fifth, one slide each.</span></div>
   </div>
 </section>
 
@@ -547,8 +547,8 @@ td.num{text-align:right}
 <section class="lab" role="tabpanel" id="p-7" aria-labelledby="t-7" hidden>
   <div class="labhead">
     <h2>The wage challenge</h2>
-    <p class="lede">935 US men, their schooling, their test scores and their monthly wage. Teams of 3–4, four rounds, one slide at the end: what is a year of education worth, and how sure are you?</p>
-    <p style="font-size:14.5px;color:var(--ink-2)">File: <code>wage.xlsx</code> · target <code>wage</code> (monthly, USD) · <code>EDUC</code> years of schooling · <code>EXPER</code> years of work · <code>TENURE</code> years with this employer · <code>IQ</code> and <code>KWW</code> test scores · <code>AGE</code>, <code>SIBS</code>, <code>MEDUC</code>, <code>FEDUC</code> and more.</p>
+    <p class="lede">935 American men aged 28 to 38, their schooling, their test scores and their monthly wage. Teams of 3–4, four rounds and an optional fifth, one slide at the end: what is a year of education worth, and how sure are you?</p>
+    <p style="font-size:14.5px;color:var(--ink-2)">File: <code>wage.xlsx</code> · target <code>wage</code> (monthly, USD) · <code>EDUC</code> years of schooling · <code>EXPER</code> years of work · <code>TENURE</code> years with this employer · <code>IQ</code> and <code>KWW</code> test scores · <code>DEPARTMENT</code> in three categories · <code>AGE</code>, <code>SIBS</code>, <code>MEDUC</code>, <code>FEDUC</code> and more. Three columns are incomplete: <code>BRTHORD</code> (83 missing), <code>MEDUC</code> (78) and <code>FEDUC</code> (194).</p>
     <div class="btnrow" style="margin-top:14px">
       <button class="b alt notesbtn" aria-pressed="false">Show instructor notes</button>
     </div>
@@ -565,14 +565,15 @@ td.num{text-align:right}
       <div class="note ikeep" hidden><span class="nt">Instructor</span>Level–level gives 74.4, so "one more year of school is worth about 74 dollars a month". Log–level gives 0.0749, so "about 7.5% more per year of school". R² is almost identical (0.146 against 0.155), so fit does not decide it. The percentage travels across countries, currencies and decades; the dollar figure does not.</div>
     </div>
     <div class="round">
-      <div class="rn"><span class="tag">Round 2</span><span class="mins">15 min</span></div>
+      <div class="rn"><span class="tag">Round 2</span><span class="mins">20 min</span></div>
       <h3>Read the residuals</h3>
       <ol>
         <li>For both models, plot residuals against fitted values and draw a histogram of the residuals.</li>
         <li>Which assumption from the lecture is visibly violated in the first model?</li>
         <li>Run a Breusch–Pagan test on both. Did logging actually fix it, or just make it prettier?</li>
+        <li>The textbook Mincer equation adds <code>EXPER²</code>. Add it. Before you explain the result, plot the residuals against <code>EXPER</code>.</li>
       </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>Residual skew falls from 1.22 to −0.21, so the histogram becomes usable. But Breusch–Pagan rejects in <em>both</em> (p = 1.6×10⁻⁵ and 7.6×10⁻⁷). This is the honest lesson: logs fixed the skew, not the heteroscedasticity. Follow with robust standard errors (HC3) and let them discover the SEs barely move — detectable is not the same as consequential.</div>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>Residual skew falls from 1.22 to −0.21, so the histogram becomes usable. But Breusch–Pagan rejects in <em>both</em> (p = 1.6×10⁻⁵ and 7.6×10⁻⁷). This is the honest lesson: logs fixed the skew, not the heteroscedasticity. Follow with robust standard errors (HC3) and let them discover the SEs barely move, 0.0065 to 0.0067 on education — detectable is not the same as consequential.<br><br>The <code>EXPER²</code> probe is deliberately a dead end: p = 0.83, R² goes 0.1551 to 0.1552, and the implied peak sits at 73 years of experience against a sample range of 1 to 23. Mean residuals by third of <code>EXPER</code> are −0.015, +0.018, −0.003, so there is no bow to fix. These men are all aged 28 to 38, so the data cover only the rising part of the experience profile. A specification that is standard in one dataset is not automatically right in another, and the residual plot said so before the p-value did.</div>
     </div>
     <div class="round">
       <div class="rn"><span class="tag">Round 3</span><span class="mins">20 min</span></div>
@@ -582,7 +583,7 @@ td.num{text-align:right}
         <li>Add <code>IQ</code>. Then add <code>KWW</code> as well. Track what happens to education.</li>
         <li>Check the correlation matrix and the VIFs. Is this a multicollinearity problem? Be careful.</li>
       </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>Education goes 0.0598 → 0.0391 → 0.0310, so roughly half the apparent return is ability. The trap: <code>corr(EDUC, IQ) = 0.52</code> looks alarming but every VIF stays under 1.9 and the standard errors hardly move. This is omitted-variable bias, not multicollinearity. Multicollinearity moves standard errors; an omitted variable moves the estimate. Lab 4 is the contrast.</div>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>Education goes 0.0598 → 0.0391 → 0.0310, so roughly half the apparent return is ability. The trap: <code>corr(EDUC, IQ) = 0.52</code> looks alarming, but the VIFs in that model are only 1.43, 1.47 and 1.27, and the standard error moves from 0.0060 to 0.0069 — a rise of 15% while the estimate falls by 48%. This is omitted-variable bias, not multicollinearity. Multicollinearity inflates standard errors and leaves the estimate alone; an omitted variable does the opposite. Lab 4 is the contrast.</div>
     </div>
     <div class="round">
       <div class="rn"><span class="tag">Round 4</span><span class="mins">15 min</span></div>
@@ -593,6 +594,17 @@ td.num{text-align:right}
         <li>Compute Durbin–Watson on your best model. Explain the number you get.</li>
       </ol>
       <div class="note ikeep" hidden><span class="nt">Instructor</span>The new variable is an exact linear function of two others, so VIF explodes past 10¹⁴ and education flips to −0.74, which would read as "school makes you poorer". R² moves 0.155 → 0.158, so the fit notices nothing. Durbin–Watson comes out at 1.95: no autocorrelation, because the rows are 935 separate men and there is no order to them. Autocorrelation is a property of ordered data, not of messy data. Ask them to sort the file by IQ and recompute: still about 1.87.</div>
+    </div>
+    <div class="round">
+      <div class="rn"><span class="tag">Round 5 · extension</span><span class="mins">15 min</span></div>
+      <h3>The missing fifth</h3>
+      <ol>
+        <li>Count the missing values in every column. Three have them. How bad is the worst?</li>
+        <li>Add <code>FEDUC</code>, the father's schooling, to your log(wage) model. How many rows did you lose, and did anything warn you?</li>
+        <li>Re-fit your <em>previous</em> model on only the rows that survived. Now split the change in the education coefficient into the part caused by the new control and the part caused by the smaller sample.</li>
+        <li>Compare the men who were dropped with the men who stayed. Were they a random fifth of the data?</li>
+      </ol>
+      <div class="note ikeep" hidden><span class="nt">Instructor</span>194 rows (21%) vanish without a word, and education falls 0.0749 → 0.0646. The decomposition is the point: re-fitting the old three-variable model on the same 741 rows gives 0.0744, so the sample change accounts for −0.0004 and <code>FEDUC</code> itself for −0.0099. Here it really is the control. But the men who were dropped are not a random fifth — mean education 12.91 against 13.61, mean wage 889 against 976 — so the answer could easily have gone the other way, and the decomposition is the only way to know which. Requiring <code>BRTHORD</code>, <code>MEDUC</code> and <code>FEDUC</code> together leaves 663 of 935. <code>FEDUC</code> itself is +0.0171 (p &lt; 0.001). Good closing question: whose wages are you now modelling?</div>
     </div>
   </div>
 
@@ -607,7 +619,8 @@ td.num{text-align:right}
           <tr><td>wage ~ EDUC+EXPER+TENURE</td><td class="num">74.41</td><td class="num">0.146</td><td>USD per month, per year of school</td></tr>
           <tr><td>log(wage) ~ EDUC+EXPER+TENURE</td><td class="num">0.0749</td><td class="num">0.155</td><td>7.5% per year of school</td></tr>
           <tr><td>log(wage) ~ EDUC</td><td class="num">0.0598</td><td class="num">0.097</td><td>Before controlling for ability</td></tr>
-          <tr><td>log(wage) ~ EDUC+IQ+KWW</td><td class="num">0.0310</td><td class="num">0.161</td><td>After: about half the return was ability</td></tr>
+          <tr><td>log(wage) ~ EDUC+IQ+KWW</td><td class="num">0.0310</td><td class="num">0.155</td><td>After: about half the return was ability</td></tr>
+          <tr><td>log(wage) ~ EDUC+EXPER+TENURE+FEDUC</td><td class="num">0.0646</td><td class="num">0.166</td><td>Only 741 rows survive; see round 5</td></tr>
         </tbody>
       </table>
     </div>
