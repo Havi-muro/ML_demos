@@ -609,7 +609,12 @@ function fmt(v,d){return (v===null||v===undefined||!isFinite(v))?"—":v.toFixed
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function P(id){
   const cv=document.getElementById(id);const rect=cv.getBoundingClientRect();
-  const w=Math.max(220,rect.width||cv.clientWidth||300),h=cv.height;
+  const w=Math.max(220,rect.width||cv.clientWidth||300);
+  /* Cache the authored height once. Reading cv.height back would return the
+     backing-store height set on the previous draw (CSS height x dpr), so on a
+     dpr>1 screen every redraw would scale the canvas up again without limit. */
+  let h=+cv.dataset.baseh;
+  if(!h){h=cv.height||260;cv.dataset.baseh=String(h);}
   const dpr=window.devicePixelRatio||1;
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+"px";
   const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
