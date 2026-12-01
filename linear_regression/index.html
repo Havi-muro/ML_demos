@@ -457,7 +457,21 @@ td.num{text-align:right}
 <section class="lab" role="tabpanel" id="p-5" aria-labelledby="t-5" hidden>
   <div class="labhead">
     <h2>Hypothesis 3: no correlation between residuals</h2>
-    <p class="lede">Here the true slope is <strong>zero</strong>: x is just a date counter and y has nothing to do with it. Every time the model reports a significant trend, it is a false alarm. Count them.</p>
+    <p class="lede">The series below has <strong>memory but no trend</strong>. Its average is the same at the end as at the start, so the true slope on time is exactly zero. Each path still wanders in long swings, and over a short window a swing is easy to mistake for a trend. The question is how often the regression is fooled.</p>
+  </div>
+  <div class="why">
+    <div>
+      <h4>What is autocorrelated here</h4>
+      <p>Not y and time — the <em>errors</em>. Each period keeps a fraction ρ of the last period's error, so they arrive in runs: several above the line, then several below. y therefore has a real time structure. What it does not have is a trend.</p>
+    </div>
+    <div>
+      <h4>What a false alarm is</h4>
+      <p>The t-test on the slope reporting "significant" when the true slope is zero. Statisticians call it a Type I error. Testing at 5% is a promise that this happens to about 1 series in 20. Here you can check the promise, because you know the answer is zero.</p>
+    </div>
+    <div>
+      <h4>Why the test breaks</h4>
+      <p>The standard error is computed as if the 60 observations were 60 independent pieces of information. When errors come in runs they are not: a long swing is closer to one observation repeated. The formula divides by a sample size it does not really have, so the error bar comes out too small and the t-statistic too big.</p>
+    </div>
   </div>
   <div class="cols">
     <div>
@@ -487,13 +501,16 @@ td.num{text-align:right}
         <div class="stat"><span class="k">Reported SE</span><span class="v" id="o5se">—</span></div>
         <div class="stat no"><span class="k">False alarms</span><span class="v" id="o5fp">—</span></div>
       </div>
+      <p class="hint" style="margin-top:8px">False alarms: the share of the 600 series where the t-test called the slope significant. The true slope is zero in every one of them, so 5% is the honest figure.</p>
       <div class="verdict wa" id="o5v">Run it at ρ = 0 first. You should get about 5% false alarms, which is what 5% significance means.</div>
       <div class="task">
         <h4>Your turn</h4>
         <ol>
           <li>Record the false-alarm rate at ρ = 0, 0.5, 0.8 and 0.95. At what point would you stop trusting a p-value?</li>
-          <li>Durbin–Watson is roughly 2(1 − ρ). Check that against the readout at three settings.</li>
-          <li>Slide ρ negative. DW goes above 2 and the series zig-zags. Name a real series that would behave like this.</li>
+          <li>Durbin–Watson is 2(1 − tilt), using the tilt printed on the lagged-residual plot. Check it at three settings: it should match to two decimals.</li>
+          <li>Now compare that tilt with ρ itself. At ρ = 0.9 the tilt is only about 0.78. The fitted line has absorbed part of the swing, so the residuals always look calmer than the errors really are. Which way does that bias your diagnosis?</li>
+          <li>Slide ρ negative. False alarms fall <em>below</em> 5% and the series zig-zags. The test is now over-cautious, so what would it do to a trend that was genuinely there?</li>
+          <li>Each run uses the same 60 dates. Why does the problem get worse as ρ rises even though the sample size never changes?</li>
         </ol>
       </div>
     </div>
@@ -1011,9 +1028,14 @@ function l5(){
   note(o2,"tilt = "+fmt(rr,2),Math.abs(rr)>0.35?css("--s2"):css("--good"));
 
   setV("o5dw",fmt(dw(f.res),2));
-  if(L5.sim){setV("o5sd",fmt(L5.sim.sd,4));setV("o5se",fmt(L5.sim.se,4));setV("o5fp",fmt(L5.sim.fp*100,1)+"%");
-    if(L5.sim.fp<0.08)verdict("o5v","ok","About 1 in 20 series shows a 'significant' trend. That is exactly what a 5% test promises when the assumptions hold.");
-    else verdict("o5v","no","There is no trend in this data at all, yet "+fmt(L5.sim.fp*100,0)+"% of samples report a significant one. The reported standard error is "+fmt(L5.sim.sd/L5.sim.se,1)+"× too small, so the t-statistic is inflated by the same factor. This is how people discover relationships that are not there.");
+  if(L5.sim){const s=L5.sim;setV("o5sd",fmt(s.sd,4));setV("o5se",fmt(s.se,4));setV("o5fp",fmt(s.fp*100,1)+"%");
+    const ratio=s.se>0?s.sd/s.se:1;
+    if(s.fp>0.08)
+      verdict("o5v","no","There is no trend in this data at all, yet "+fmt(s.fp*100,0)+"% of samples report a significant one. The reported standard error is "+fmt(ratio,1)+"× too small, so every t-statistic is inflated by that factor. This is how people discover relationships that are not there.");
+    else if(s.fp<0.03)
+      verdict("o5v","wa","Only "+fmt(s.fp*100,1)+"% of samples report a significant trend, far below the 5% the test promises. Negative autocorrelation makes the reported standard error "+fmt(1/ratio,1)+"× too <b>large</b>, so the test has turned over-cautious and would also miss a real trend. Autocorrelation does not only manufacture findings; it can hide them too.");
+    else
+      verdict("o5v","ok","About 1 series in 20 reports a 'significant' trend, which is exactly what a 5% test promises when the assumptions hold. The reported standard error "+fmt(s.se,4)+" matches the real spread "+fmt(s.sd,4)+".");
   }else{setV("o5sd","—");setV("o5se","—");setV("o5fp","—");}
 }
 on("s5r","input",function(e){L5.rho=+e.target.value;setV("v5r",fmt(L5.rho,2));L5.sim=null;l5();});
