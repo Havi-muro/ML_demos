@@ -523,15 +523,23 @@ td.num{text-align:right}
     <h2>Diagnose it</h2>
     <p class="lede">Six residual plots from six different regressions. One pathology each. Teams write down all six answers before anyone clicks, then reveal together.</p>
     <p class="score" id="o6score">Score: 0 of 6 answered</p>
+    <div class="btnrow" style="margin:6px 0 0"><button class="b alt notesbtn" aria-pressed="false">Show instructor notes</button></div>
   </div>
   <div class="qgrid" id="quiz"></div>
-  <div class="task" style="max-width:70ch">
+  <div class="task" style="max-width:74ch">
     <h4>Follow-up, out loud</h4>
     <ul>
-      <li>Which two of these are fixed by the same move?</li>
-      <li>Which one leaves the coefficients trustworthy and only damages the standard errors?</li>
+      <li>Two plots carry the same diagnosis. Do they call for the same fix?</li>
+      <li>Which pathologies leave the coefficient itself unbiased and damage only the standard errors? Which one moves the coefficient?</li>
+      <li>One plot's slope can be unbiased even though the model is plainly wrong. Which, and what is still broken about it?</li>
       <li>Which one cannot occur in the wage data, and why?</li>
     </ul>
+  </div>
+  <div class="note ikeep" style="max-width:74ch;margin-top:14px" hidden><span class="nt">Instructor</span>
+    <b>Same diagnosis, different fix.</b> Plots 2 and 6 are both heteroscedasticity. In 2 the spread grows with the level, which logging y usually cures. In 6 it shrinks, the signature of averaged data where later groups rest on more observations; the fix there is weights, not a log. Diagnosis and prescription are not the same step.<br><br>
+    <b>Unbiased but mis-measured.</b> Heteroscedasticity (2 and 6) and autocorrelation (4) both leave the estimate centred on the truth and only break the standard error. Simulated over 4,000 samples: bias −0.2% and 0.0%, while the reported standard error runs 1.07× and 3.73× too small. The influential outlier (5) is the one that moves the estimate — about 32% in a typical sample, and its standard error shrinks too, so it looks <em>more</em> confident while being wrong.<br><br>
+    <b>The subtle one.</b> Plot 3. Because the curvature sits in the middle of the x range, the fitted slope stays unbiased (+0.1% over 3,000 samples) — it estimates the average slope honestly. What is broken is every fitted value: too low in the middle, too high at both ends, so prediction and any extrapolation fail. Move the curvature off-centre and the slope bias reaches ±163%, so do not teach this as a general rule.<br><br>
+    <b>Not in the wage data.</b> Plot 4. The 935 rows are separate men with no natural order, so there is no "previous" residual for one to correlate with. Durbin–Watson on the wage model comes out at 1.95, and sorting the file by IQ leaves it near 1.87. Autocorrelation is a property of ordered data, not of messy data.
   </div>
 </section>
 
@@ -542,7 +550,7 @@ td.num{text-align:right}
     <p class="lede">935 US men, their schooling, their test scores and their monthly wage. Teams of 3–4, four rounds, one slide at the end: what is a year of education worth, and how sure are you?</p>
     <p style="font-size:14.5px;color:var(--ink-2)">File: <code>wage.xlsx</code> · target <code>wage</code> (monthly, USD) · <code>EDUC</code> years of schooling · <code>EXPER</code> years of work · <code>TENURE</code> years with this employer · <code>IQ</code> and <code>KWW</code> test scores · <code>AGE</code>, <code>SIBS</code>, <code>MEDUC</code>, <code>FEDUC</code> and more.</p>
     <div class="btnrow" style="margin-top:14px">
-      <button class="b alt" id="b7notes" aria-pressed="false">Show instructor notes</button>
+      <button class="b alt notesbtn" aria-pressed="false">Show instructor notes</button>
     </div>
   </div>
   <div class="rounds">
@@ -1055,7 +1063,7 @@ on("b5run","click",function(e){
 const QD=[
  {k:"clean",lab:"Clean",seed:7,fb:"Nothing wrong. Read it left to right: the residuals flip sign constantly, keep an even width and drift nowhere. Plot 4 has these same axes and does not behave like this.",ans:"clean"},
  {k:"hetero",lab:"Fan",seed:12,fb:"Heteroscedasticity. The spread grows with the fitted value. The coefficients are still unbiased; the standard errors and every p-value built on them are not.",ans:"hetero"},
- {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. A smile in the residuals means the relationship is curved and you fitted a straight line. Log the variable, or add a squared term.",ans:"curve"},
+ {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. The residuals sit high at both ends and low in the middle — a smile — so the true relationship bends upwards and you fitted a straight line through it. Add a squared term. A log would be the wrong move here: it compresses large values, which is the cure for a frown, not a smile.",ans:"curve"},
  {k:"auto",lab:"Snake",seed:23,fb:"Autocorrelation. Read it left to right: the residuals travel in runs, staying above zero for a long stretch and then below, instead of flipping sign at random. Knowing one residual tells you the likely sign of the next, which is exactly what the assumption forbids. Plot 1 has the same axes and the same even width, and crosses zero constantly; that is the comparison to make. Only visible when the rows have an order, such as time.",ans:"auto"},
  {k:"outlier",lab:"Outlier",seed:29,fb:"An influential outlier. One point sits far from everything and drags the line towards itself. Check whether it is a data error before you delete it.",ans:"outlier"},
  {k:"hetero2",lab:"Funnel",seed:33,fb:"Heteroscedasticity again, pointing the other way: the spread shrinks as the fitted value grows. Same disease, mirrored. Averaged data often looks like this.",ans:"hetero"}
@@ -1118,14 +1126,22 @@ function q6(){QD.forEach(function(q,i){
   pts(o,d.fit,d.res,css("--s1"),3.2,.68);
 });}
 
-/* instructor notes */
-on("b7notes","click",function(e){
-  const on_=e.target.getAttribute("aria-pressed")!=="true";
-  e.target.setAttribute("aria-pressed",on_?"true":"false");
-  e.target.textContent=on_?"Hide instructor notes":"Show instructor notes";
-  e.target.classList.toggle("alt",!on_);
-  [].forEach.call(document.querySelectorAll(".ikeep"),function(n){n.hidden=!on_;});
-});
+/* Instructor notes. There is a toggle on more than one tab, so every button
+   reflects the same state and one click updates them all. */
+(function(){
+  const btns=[].slice.call(document.querySelectorAll(".notesbtn"));
+  function apply(show){
+    btns.forEach(function(b){
+      b.setAttribute("aria-pressed",show?"true":"false");
+      b.textContent=show?"Hide instructor notes":"Show instructor notes";
+      b.classList.toggle("alt",!show);
+    });
+    [].forEach.call(document.querySelectorAll(".ikeep"),function(n){n.hidden=!show;});
+  }
+  btns.forEach(function(b){b.addEventListener("click",function(){
+    apply(b.getAttribute("aria-pressed")!=="true");});});
+  apply(false);
+})();
 
 /* ---------- orchestration ---------- */
 function draw(){
