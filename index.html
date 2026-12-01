@@ -23,6 +23,7 @@
     .card a { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid var(--border);
               background:#0b1220; color:var(--text); text-decoration:none; }
     .card a:hover { filter:brightness(1.1); }
+    .card a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     footer { margin-top:18px; padding:14px 20px; color:var(--muted); border-top:1px solid var(--border); text-align:center; }
     .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
     @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
@@ -36,67 +37,88 @@
 
   <main>
     <section class="grid">
+      <!-- Demo: Linear regression -->
+      <article class="card">
+        <h2>Regression Diagnostics Lab</h2>
+        <p>Residuals and least squares, taking logs to linearise, then heteroscedasticity, multicollinearity and autocorrelation on sliders. Includes a scored diagnosis round.</p>
+        <a href="linear_regression/">Open <span class="mono">linear_regression/</span></a>
+      </article>
+
       <!-- Demo: Overfit -->
       <article class="card">
         <h2>Overfitting Demo</h2>
         <p>Explore visually overfitting when clustering with noise.</p>
-        overfit/</span></a>
+        <a href="overfit/">Open <span class="mono">overfit/</span></a>
       </article>
 
       <!-- Demo: Weights & Bias -->
       <article class="card">
         <h2>Weights &amp; Bias — Decision Hyperplane</h2>
         <p>Adjust w₁, w₂, and b; train with the perceptron rule; compare hard vs. logistic boundaries.</p>
-        weights_bias/</span></a>
+        <a href="weights_bias/">Open <span class="mono">weights_bias/</span></a>
       </article>
 
       <!-- Demo: rolling window -->
       <article class="card">
         <h2>Animated Rolling Window</h2>
-        <p>Fill null values & smooth a time series. The window moves across data; visualize fill & rolling mean.</p>
-        rolling_window/</span></a>
+        <p>Fill null values &amp; smooth a time series. The window moves across data; visualize fill &amp; rolling mean.</p>
+        <a href="rolling_window/">Open <span class="mono">rolling_window/</span></a>
       </article>
 
       <!-- Demo: outlier -->
       <article class="card">
         <h2>Outlier Demo</h2>
         <p>Identify outliers with clustering</p>
-        outlier/</span></a>
+        <a href="outlier/">Open <span class="mono">outlier/</span></a>
       </article>
 
       <!-- Demo: elbow -->
       <article class="card">
         <h2>Elbow Demo</h2>
         <p>Determine the ideal number of clusters minimizing the distances between points and their cluster centroids</p>
-        elbow_kmeans/</span></a>
+        <a href="elbow_kmeans/">Open <span class="mono">elbow_kmeans/</span></a>
       </article>
 
       <!-- Demo: learning -->
       <article class="card">
-        <h2>preceptron learning demo</h2>
+        <h2>Perceptron learning demo</h2>
         <p>Learn how weights are updated with every sample</p>
-        learning/</span></a>
+        <a href="learning/">Open <span class="mono">learning/</span></a>
       </article>
 
-       <!-- Demo: loss -->
+      <!-- Demo: loss -->
       <article class="card">
         <h2>Loss and weights demo</h2>
         <p>Demo that shows how the loss function varies when moving the weights</p>
-        loss/</span></a>
+        <a href="loss/">Open <span class="mono">loss/</span></a>
       </article>
 
-        <!-- Demo: dimensionality -->
+      <!-- Demo: dimensionality -->
       <article class="card">
         <h2>Curse of dimensionality demo</h2>
         <p>Demo that shows how data spreads with increasing dimensions</p>
-        dimensionality/</span></a>
+        <a href="dimensionality/">Open <span class="mono">dimensionality/</span></a>
       </article>
 
-        <!-- Demo: hierarchical -->
+      <!-- Demo: hierarchical -->
       <article class="card">
-        <h2>Hierarchical aglomerative demo</h2>
+        <h2>Hierarchical agglomerative demo</h2>
         <p>Demo that clusters points hierarchically</p>
-        hierarchical/</span></a>
+        <a href="hierarchical/">Open <span class="mono">hierarchical/</span></a>
+      </article>
+
+      <!-- Demo: cosine -->
+      <article class="card">
+        <h2>Cosine similarity demo</h2>
+        <p>Compare cosine similarity with Euclidean distance between vectors.</p>
+        <a href="cosine/">Open <span class="mono">cosine/</span></a>
+      </article>
+
+      <!-- Demo: scaling -->
+      <article class="card">
+        <h2>Scaling demo</h2>
+        <p>See what standardizing and normalizing do to the shape of the data.</p>
+        <a href="scaling/">Open <span class="mono">scaling/</span></a>
       </article>
 
     </section>
@@ -111,12 +133,3 @@
   </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
