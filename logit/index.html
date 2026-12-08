@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Logistic Regression Playground — Threshold, Confusion Matrix and ROC</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{
+    --panel-bg:#f7f7fb; --ink:#222; --muted:#6b7280; --accent:#0ea5e9;
+    --ok:#16a34a; --warn:#f59e0b; --err:#ef4444; --grid:#e5e7eb;
+    --pos:#dc2626; --neg:#2563eb; --thr:#f59e0b;
+  }
+  html,body{height:100%; margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial,"Noto Sans",sans-serif; color:var(--ink);}
+  body{ display:flex; flex-direction:column; background:#fff; }
+  .tabs{ display:flex; gap:6px; padding:10px 10px 0; flex-wrap:wrap; }
+  .tab{ cursor:pointer; border:1px solid var(--grid); border-bottom:none; background:var(--panel-bg); color:var(--muted);
+        border-radius:10px 10px 0 0; padding:9px 14px; margin:0; font-weight:600; font-size:14px; }
+  .tab.on{ background:#fff; color:var(--ink); box-shadow:inset 0 3px 0 var(--accent); }
+  .tab .pill{ font-size:11px; font-weight:700; border-radius:999px; padding:2px 8px; margin-left:6px; }
+  #app{
+    flex:1; min-height:0;
+    display:grid;
+    grid-template-columns: 300px 1fr 420px;
+    grid-template-rows: 100%;
+    gap:10px;
+    padding:10px;
+    box-sizing:border-box;
+    background:#fff;
+    border-top:1px solid var(--grid);
+  }
+  .panel{
+    border:1px solid var(--grid);
+    border-radius:10px;
+    background:var(--panel-bg);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    min-height:0;
+  }
+  .panel h2{
+    font-size:16px; margin:0; padding:10px 12px; background:#fff; border-bottom:1px solid var(--grid);
+  }
+  .panel .content{ padding:10px; overflow:auto; }
+  fieldset{ border:1px solid var(--grid); border-radius:8px; margin:8px 0; }
+  legend{ color:var(--muted); font-size:12px; padding:0 6px; }
+  label{ display:block; margin:6px 0; font-size:14px; }
+  input[type="range"]{ width:100%; }
+  button{
+    cursor:pointer; border:1px solid var(--grid); background:#fff; color:var(--ink);
+    border-radius:8px; padding:8px 10px; margin:4px 2px; font-weight:600;
+  }
+  button.primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.rec{ border:2px solid #16a34a; }
+  .row{ display:flex; gap:6px; align-items:center; }
+  .row > *{ flex:1; }
+  small.note{ color:var(--muted); display:block; margin-top:4px; }
+  .hint{ font-size:12px; color:var(--muted); }
+  .kreadout { font-size:12px; color:var(--muted); margin-left:auto; font-weight:400; }
+  .toolbar{ display:flex; flex-wrap:wrap; gap:6px; }
+  .bigval{ font-size:22px; font-weight:700; color:var(--thr); font-variant-numeric:tabular-nums; }
+  .eq{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; background:#fff; border:1px solid var(--grid); border-radius:8px; padding:8px; line-height:1.6; }
+  .seg{ display:flex; border:1px solid var(--grid); border-radius:8px; overflow:hidden; background:#fff; }
+  .seg button{ flex:1; margin:0; border:0; border-radius:0; font-weight:600; font-size:13px; }
+  .seg button.on{ background:var(--accent); color:#fff; }
+  .priority{ border-radius:8px; padding:9px 11px; font-size:13px; line-height:1.45; margin:4px 0 8px; border:1px solid; }
+  .priority b.big{ display:block; font-size:14px; margin-bottom:2px; }
+
+  /* middle */
+  .chart-wrap{ background:#fff; border-top:1px solid var(--grid); padding:6px 10px 0; }
+  .chart-wrap svg{ width:100%; display:block; touch-action:none; }
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:#374151; padding:6px 0 8px; }
+  .sw{ display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:4px; }
+  .gloss{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; }
+  .term{ background:#fff; border:1px solid var(--grid); border-radius:8px; padding:8px 10px; font-size:13px; line-height:1.45; }
+  .term b{ display:block; margin-bottom:2px; }
+  .term .f{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:#374151; }
+  .term.star{ border:2px solid #16a34a; }
+
+  /* confusion matrix */
+  .cm{ display:grid; grid-template-columns: 84px 1fr 1fr; gap:4px; font-size:12px; }
+  .cm .hd{ color:var(--muted); font-weight:600; text-align:center; align-self:end; padding:2px; }
+  .cm .rh{ color:var(--muted); font-weight:600; display:flex; align-items:center; justify-content:flex-end; text-align:right; padding-right:4px; }
+  .cell{ border-radius:8px; padding:8px; text-align:center; border:2px solid transparent; }
+  .cell.key{ border-color:#b91c1c; }
+  .cell .n{ font-size:26px; font-weight:800; line-height:1.1; }
+  .cell .k{ font-weight:700; font-size:12px; }
+  .cell .d{ font-size:11px; color:#374151; }
+  .tp{ background:#dcfce7; } .tn{ background:#dcfce7; }
+  .fp{ background:#fef3c7; } .fn{ background:#fee2e2; }
+  table.metrics{ width:100%; border-collapse:collapse; font-size:12.5px; background:#fff; }
+  table.metrics td{ padding:6px 6px; border-bottom:1px solid var(--grid); vertical-align:middle; }
+  table.metrics tr.star td{ background:#f0fdf4; }
+  table.metrics td.v{ text-align:right; font-weight:700; font-variant-numeric:tabular-nums; width:48px; }
+  table.metrics .calc{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px; color:#6b7280; }
+  .bar{ height:6px; background:#eef0f3; border-radius:3px; overflow:hidden; margin-top:3px; }
+  .bar > div{ height:100%; background:var(--accent); }
+  tr.star .bar > div{ background:#16a34a; }
+
+  @media (max-width: 1200px){
+    body{ height:auto; }
+    #app{ grid-template-columns: 1fr; grid-template-rows:auto auto auto; height:auto; }
+    .gloss{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="tabs">
+  <button class="tab on" id="tabMed">Medical test <span class="pill" style="background:#dcfce7;color:#166534">prioritise recall</span></button>
+  <button class="tab" id="tabPlag">Plagiarism detector <span class="pill" style="background:#dbeafe;color:#1e40af">prioritise precision</span></button>
+  <button class="tab" id="tabHire">Hiring an ML lecturer <span class="pill" style="background:#fef3c7;color:#92400e">prioritise F1</span></button>
+</div>
+<div id="app">
+
+  <!-- LEFT: Controls -->
+  <div class="panel">
+    <h2>Controls</h2>
+    <div class="content">
+      <div class="priority" id="priority"></div>
+
+      <fieldset>
+        <legend>Probability threshold</legend>
+        <div class="row" style="align-items:baseline"><span style="font-size:14px">Classify as <b style="color:var(--pos)" class="sPos"></b> if p ≥</span><span class="bigval" id="tVal" style="flex:0"></span></div>
+        <input type="range" id="thr" min="0.01" max="0.99" step="0.01" value="0.5" />
+        <small class="note">You can also <b>drag the orange line</b> in the chart.</small>
+        <div class="toolbar" style="margin-top:6px">
+          <button id="p50" class="primary">Default 0.5</button>
+          <button id="pRecall"></button>
+          <button id="pPrec"></button>
+          <button id="pF1">Best F1</button>
+        </div>
+        <small class="note">The button with the <b style="color:#16a34a">green border</b> is the recommended choice for this case.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Y-axis of the model chart</legend>
+        <div class="seg">
+          <button id="vProb" class="on">Probability p</button>
+          <button id="vLogit">Log-odds (logit)</button>
+        </div>
+        <small class="note">In log-odds the S-curve becomes a straight line: logistic regression is a <i>linear</i> model of the log-odds.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fitted model (maximum likelihood)</legend>
+        <div class="eq" id="eq"></div>
+        <small class="note" id="oddsNote"></small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Data</legend>
+        <div class="hint" id="dataHint"></div>
+        <div class="toolbar"><button id="reset">Reset data</button></div>
+      </fieldset>
+    </div>
+  </div>
+
+  <!-- MIDDLE: Model chart + glossary -->
+  <div class="panel">
+    <h2 style="display:flex;align-items:center;gap:8px;">
+      <span id="chartTitle"></span>
+      <span id="readout" class="kreadout"></span>
+    </h2>
+    <div class="chart-wrap">
+      <svg id="chart" viewBox="0 0 640 360"></svg>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--pos)"></span><span class="sPosCap"></span> (actual)</span>
+        <span><span class="sw" style="background:var(--neg)"></span><span class="sNegCap"></span> (actual)</span>
+        <span><span class="sw" style="background:#fff;border:2px dashed #f59e0b;width:9px;height:9px"></span>Misclassified at this threshold</span>
+        <span style="color:var(--thr);font-weight:700" id="legThr">— threshold</span>
+        <span id="leg3d" style="display:none;color:#6b7280">Drag to rotate · orange plane = threshold · orange line = decision boundary</span>
+      </div>
+    </div>
+    <div class="content">
+      <div class="gloss" id="gloss"></div>
+      <p class="hint" style="margin-top:10px" id="takeaway"></p>
+    </div>
+  </div>
+
+  <!-- RIGHT: ROC + confusion matrix + metrics -->
+  <div class="panel">
+    <h2>Evaluation at this threshold</h2>
+    <div class="content">
+      <fieldset>
+        <legend>Confusion matrix</legend>
+        <div class="cm">
+          <div></div><div class="hd">Predicted<br><span style="color:var(--pos)" class="sPos"></span></div><div class="hd">Predicted<br><span style="color:var(--neg)" class="sNeg"></span></div>
+          <div class="rh"><span>Actually<br><span style="color:var(--pos)" class="sPos"></span></span></div>
+          <div class="cell tp" id="kTP"><div class="n" id="cTP">0</div><div class="k">TP</div><div class="d" id="dTP"></div></div>
+          <div class="cell fn" id="kFN"><div class="n" id="cFN">0</div><div class="k">FN</div><div class="d" id="dFN"></div></div>
+          <div class="rh"><span>Actually<br><span style="color:var(--neg)" class="sNeg"></span></span></div>
+          <div class="cell fp" id="kFP"><div class="n" id="cFP">0</div><div class="k">FP</div><div class="d" id="dFP"></div></div>
+          <div class="cell tn" id="kTN"><div class="n" id="cTN">0</div><div class="k">TN</div><div class="d" id="dTN"></div></div>
+        </div>
+        <small class="note">Cells with a <b style="color:#b91c1c">red border</b> are the costly errors in this case.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Metrics</legend>
+        <table class="metrics"><tbody id="metrics"></tbody></table>
+      </fieldset>
+
+      <fieldset>
+        <legend>ROC curve</legend>
+        <svg id="roc" viewBox="0 0 320 300" style="width:100%;max-width:380px;margin:0 auto;display:block;background:#fff;border-radius:8px"></svg>
+        <small class="note">The orange dot is the current threshold. Each corner of the staircase is one possible threshold between two observations.</small>
+      </fieldset>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   Scenarios
+========================= */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const POS = '#dc2626', NEG = '#2563eb', THR = '#f59e0b';
+
+const SCENARIOS = {
+  med: {
+    title: 'Logistic model: antibodies → probability of infection',
+    xlabel: 'Antibody level (units)', xmax: 10, step: 0.1, idp: 'P', unit: 'units',
+    pos: 'infected', neg: 'not infected', who: 'patient', whoPl: 'patients',
+    // P4 (3.5, infected) and P7 (6.5, not infected) overlap with the other class
+    data: [ [1.0,0],[2.0,0],[3.0,0],[3.5,1],[4.2,0],[5.8,1],[6.5,0],[7.2,1],[8.2,1],[9.2,1] ],
+    priority: 'recall',
+    priorityHTML: `<b class="big" style="color:#166534">Priority: RECALL (sensitivity)</b>
+      A missed infection (FN) means a sick person goes untreated and may infect others. A false alarm (FP) only costs a second, confirmatory test. <b>Lower the threshold</b> so that nobody infected is missed.`,
+    priorityStyle: 'background:#f0fdf4;border-color:#bbf7d0',
+    btnRecall: 'Catch every infection', btnPrec: 'No false alarms',
+    cells: { TP:'caught', FN:'missed infection', FP:'false alarm', TN:'cleared' },
+    gloss: {
+      TP: 'Infected, and the model says infected. A correctly detected case.',
+      TN: 'Not infected, and the model says not infected. A correctly cleared patient.',
+      FP: 'Healthy, but the model raises an alarm. Cost: an extra test, some anxiety. Annoying but fixable.',
+      FN: 'Infected, but the model says healthy. A missed case: no treatment, possible contagion. <b>The most expensive error here.</b>',
+      prec: '"When the test says <i>infected</i>, how often is it right?" Low precision = many false alarms.',
+      rec: '"Of all infected patients, how many did we catch?" Low recall = many missed infections.',
+      spec: '"Of all healthy patients, how many did we correctly clear?" FPR = 1 − specificity.',
+    },
+    odds: 'Each extra antibody unit multiplies the odds of infection by e<sup>β₁</sup>.',
+    dataHint: '<b>Drag any patient sideways</b> to change their antibody level. The model is refitted instantly. <b>Double-click</b> a patient to flip infected / not infected.',
+    takeaway: '<b>The business decision:</b> the model gives a probability; <i>you</i> choose the threshold. In screening for a contagious disease, a missed case is far worse than a false alarm, so we accept lower precision to get recall close to 1. Compare with the plagiarism tab, where the logic is reversed.',
+  },
+  plag: {
+    title: 'Logistic model: plagiarism matches → probability of plagiarism',
+    xlabel: 'Number of plagiarism matches (matched passages)', xmax: 20, step: 1, idp: 'S', unit: 'matches',
+    pos: 'plagiarised', neg: 'original', who: 'essay', whoPl: 'essays',
+    // S4 (6 matches, plagiarised but heavily paraphrased) and S7 (13 matches, original but quotes many correctly cited sources)
+    data: [ [1,0],[3,0],[5,0],[6,1],[8,0],[12,1],[13,0],[15,1],[17,1],[19,1] ],
+    priority: 'precision',
+    priorityHTML: `<b class="big" style="color:#1e40af">Priority: PRECISION</b>
+      Accusing an honest student (FP) can mean an unfair sanction, a damaged reputation, appeals and loss of trust. A missed plagiarist (FN) is regrettable but less harmful. <b>Raise the threshold</b> so that every accusation is very likely to be correct.`,
+    priorityStyle: 'background:#eff6ff;border-color:#bfdbfe',
+    btnRecall: 'Catch every plagiarist', btnPrec: 'Never accuse an honest student',
+    cells: { TP:'plagiarist caught', FN:'plagiarist missed', FP:'honest student accused', TN:'cleared' },
+    gloss: {
+      TP: 'Plagiarised, and the detector flags it. A correctly caught case.',
+      TN: 'Original work, and the detector does not flag it. A correctly cleared student.',
+      FP: 'Original work, but the detector flags plagiarism. An honest student is accused. <b>The most expensive error here.</b>',
+      FN: 'Plagiarised, but the detector misses it. Unfair to other students, but nobody innocent is harmed.',
+      prec: '"When we <i>accuse</i> a student, how often are we right?" This is the metric to protect here.',
+      rec: '"Of all plagiarised essays, how many did we flag?" Low recall = some plagiarists get away.',
+      spec: '"Of all honest students, how many did we correctly clear?" FPR = 1 − specificity.',
+    },
+    odds: 'Each extra matched passage multiplies the odds of plagiarism by e<sup>β₁</sup>.',
+    dataHint: '<b>Drag any essay sideways</b> to change its number of matches. The model is refitted instantly. <b>Double-click</b> an essay to flip plagiarised / original.',
+    takeaway: '<b>The business decision:</b> the model gives a probability; <i>you</i> choose the threshold. Here a false accusation is far worse than a missed case, so we raise the threshold and accept lower recall to keep precision at 1. Flagged essays with moderate scores can go to manual review instead of an automatic sanction.',
+  },
+  hire: {
+    dims: 2,
+    title: 'Logistic model: MSc score + papers → probability of being a good ML lecturer',
+    xlabel: 'MSc score', x2label: 'Papers published', xmin: 6, xmax: 10, x2min: 0, x2max: 12, idp: 'C', unit: '',
+    pos: 'good fit', neg: 'not a good fit', who: 'candidate', whoPl: 'candidates',
+    // [MSc score, papers, good fit?]. C6: strong research record but a poor teacher. C8: modest numbers but an excellent teacher.
+    data: [ [6.2,1,0],[6.8,0,0],[7.0,3,0],[7.5,1,0],[7.8,4,0],[9.0,7,0],[8.0,2,0],[7.2,3,1],[8.8,6,1],[9.3,9,1],[9.4,4,1],[9.6,10,1] ],
+    priority: 'f1',
+    priorityHTML: `<b class="big" style="color:#92400e">Priority: F1 SCORE</b>
+      Both errors hurt. A bad hire (FP) means a weak course for a whole year, unhappy students and the cost of replacing the lecturer. Rejecting a great teacher (FN) means losing talent to another school and an unfilled course. Only 5 of the 12 past candidates were a good fit, so accuracy is misleading. <b>Pick the threshold that maximises F1</b>, which balances precision and recall on the "good fit" class.`,
+    priorityStyle: 'background:#fffbeb;border-color:#fde68a',
+    btnRecall: 'Never miss a great teacher', btnPrec: 'Never make a bad hire',
+    cells: { TP:'hired, great teacher', FN:'great teacher rejected', FP:'bad hire', TN:'correctly rejected' },
+    gloss: {
+      TP: 'A good fit, and the model says hire. A successful hire.',
+      TN: 'Not a good fit, and the model says do not hire. A correct rejection.',
+      FP: 'Not a good fit, but the model says hire. A bad hire: a weak course for a year and the cost of replacing them. <b>Costly.</b>',
+      FN: 'A good fit, but the model says do not hire. A great teacher goes to a competitor. <b>Also costly.</b>',
+      prec: '"Of the candidates we hire, how many turn out to be good?"',
+      rec: '"Of all the good candidates, how many did we hire?"',
+      spec: '"Of the unsuitable candidates, how many did we correctly reject?" FPR = 1 − specificity.',
+    },
+    odds: 'e<sup>β₁</sup> multiplies the odds of a good fit for each extra MSc point; e<sup>β₂</sup> for each extra paper (holding the other constant).',
+    dataHint: '<b>Drag the chart</b> to rotate the 3D view. <b>Double-click</b> a candidate to flip good fit / not a good fit; the model is refitted instantly.',
+    takeaway: '<b>The business decision:</b> with two predictors the S-curve becomes an S-shaped <i>surface</i> and the threshold becomes a horizontal <i>plane</i>. Where they meet, the decision boundary is a straight line on the (score, papers) floor: the model hires everyone on the red side. C6 has a strong research record but was not a good teacher, and C8 had modest numbers but was excellent. No threshold fixes both, so the best achievable F1 is below 1. When both errors matter and good candidates are a minority, choose the threshold that maximises F1.',
+  },
+};
+let S = SCENARIOS.med, scKey = 'med';
+const thrByScenario = { med:0.5, plag:0.5, hire:0.5 };
+
+let pts = [], beta = [0,1,0], b0 = 0, b1 = 1, b2 = 0, view = 'prob';
+let az = -0.75, elv = 0.42;   // 3D camera angles
+const sig = z => 1/(1+Math.exp(-z));
+const logit = p => Math.log(p/(1-p));
+const feats = p => S.dims===2 ? [1, p.x, p.x2] : [1, p.x];
+const score = p => feats(p).reduce((s,v,i) => s + v*beta[i], 0);
+const prob = p => sig(score(p));     // p is an observation {x, x2}
+const prob1 = x => sig(b0 + b1*x);   // 1D helper
+const f2 = v => (Math.round(v*100)/100).toFixed(2);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtX = x => S.step >= 1 ? String(Math.round(x)) : (Math.round(x*10)/10).toString();
+
+function loadData(){
+  pts = S.data.map((d,i) => S.dims===2 ? { x:d[0], x2:d[1], y:d[2], id:S.idp+(i+1) } : { x:d[0], y:d[1], id:S.idp+(i+1) });
+}
+
+/* =========================
+   Fit (Newton–Raphson / IRLS, with a tiny ridge for stability)
+========================= */
+function fit(){
+  const F = pts.map(feats), k = F[0].length, lam = 1e-3;
+  let w = new Array(k).fill(0);
+  for(let it=0; it<100; it++){
+    const g = new Array(k).fill(0), H = [...Array(k)].map((_,i) => [...Array(k)].map((_,j) => i===j ? lam : 0));
+    F.forEach((f,n) => {
+      const m = sig(f.reduce((s,v,i)=>s+v*w[i],0)), wt = m*(1-m), r = pts[n].y - m;
+      for(let i=0;i<k;i++){ g[i] += r*f[i]; for(let j=0;j<k;j++) H[i][j] += wt*f[i]*f[j]; }
+    });
+    for(let i=0;i<k;i++) g[i] -= lam*w[i];
+    // solve H·d = g (Gauss–Jordan)
+    const A = H.map((r,i) => [...r, g[i]]);
+    for(let i=0;i<k;i++){
+      let piv=i; for(let r=i+1;r<k;r++) if(Math.abs(A[r][i])>Math.abs(A[piv][i])) piv=r;
+      [A[i],A[piv]] = [A[piv],A[i]];
+      if(Math.abs(A[i][i]) < 1e-12) continue;
+      for(let r=0;r<k;r++) if(r!==i){ const c=A[r][i]/A[i][i]; for(let j=i;j<=k;j++) A[r][j] -= c*A[i][j]; }
+    }
+    const d = A.map((r,i) => Math.abs(r[i])<1e-12 ? 0 : r[k]/r[i]);
+    w = w.map((v,i) => v + d[i]);
+    if(d.reduce((s,v)=>s+Math.abs(v),0) < 1e-9) break;
+  }
+  beta = w; b0 = w[0]; b1 = w[1]; b2 = w[2] || 0;
+}
+
+/* =========================
+   Classification & metrics
+========================= */
+function classify(t){
+  let TP=0, FP=0, TN=0, FN=0;
+  for(const p of pts){
+    const pred = prob(p) >= t ? 1 : 0;
+    if(pred && p.y) TP++; else if(pred && !p.y) FP++; else if(!pred && !p.y) TN++; else FN++;
+    p.outcome = pred ? (p.y ? 'TP' : 'FP') : (p.y ? 'FN' : 'TN');
+  }
+  return { TP, FP, TN, FN };
+}
+function metrics(c){
+  const div = (a,b) => b ? a/b : NaN;
+  const P = div(c.TP, c.TP+c.FP), R = div(c.TP, c.TP+c.FN);
+  return {
+    acc: div(c.TP+c.TN, c.TP+c.TN+c.FP+c.FN),
+    prec: P, rec: R,
+    spec: div(c.TN, c.TN+c.FP),
+    fpr: div(c.FP, c.FP+c.TN),
+    f1: (isNaN(P)||isNaN(R)||P+R===0) ? (c.TP===0 ? 0 : NaN) : 2*P*R/(P+R),
+  };
+}
+function rocPoints(){
+  const nP = pts.filter(p=>p.y).length, nN = pts.length - nP;
+  const scores = [...new Set(pts.map(p=>prob(p)))].sort((a,b)=>b-a);
+  const out = [{ fpr:0, tpr:0 }];
+  for(const s of scores){
+    let tp=0, fp=0;
+    for(const p of pts) if(prob(p) >= s){ p.y ? tp++ : fp++; }
+    out.push({ fpr: nN?fp/nN:0, tpr: nP?tp/nP:0 });
+  }
+  return out;
+}
+function auc(){
+  const P = pts.filter(p=>p.y), N = pts.filter(p=>!p.y);
+  if(!P.length || !N.length) return NaN;
+  let s = 0;
+  for(const a of P) for(const b of N){ const pa=prob(a), pb=prob(b); s += pa>pb ? 1 : (pa===pb ? 0.5 : 0); }
+  return s/(P.length*N.length);
+}
+
+/* =========================
+   SVG helpers
+========================= */
+function clear(svg){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+function el(parent, tag, attrs={}, text){
+  const e = document.createElementNS(NS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(text !== undefined) e.textContent = text;
+  parent.appendChild(e); return e;
+}
+function halo(t){ t.setAttribute('paint-order','stroke'); t.setAttribute('stroke','#fff'); t.setAttribute('stroke-width','4'); return t; }
+
+/* =========================
+   Main chart
+========================= */
+const C = { W:640, H:360, mL:56, mR:20, mT:22, mB:46 };
+C.iw = C.W - C.mL - C.mR; C.ih = C.H - C.mT - C.mB;
+const LMAX = 6;
+const X = x => C.mL + x/S.xmax*C.iw;
+const invX = px => (px - C.mL)/C.iw*S.xmax;
+function Yv(v){
+  if(view==='prob') return C.mT + (1-v)*C.ih;
+  const c = Math.max(-LMAX, Math.min(LMAX, v));
+  return C.mT + (LMAX - c)/(2*LMAX)*C.ih;
+}
+function invYtoP(py){
+  if(view==='prob') return 1 - (py - C.mT)/C.ih;
+  return sig(LMAX - (py - C.mT)/C.ih*2*LMAX);
+}
+const yOfP = p => view==='prob' ? Yv(p) : Yv(logit(Math.min(Math.max(p,1e-6),1-1e-6)));
+
+function drawChart(t){
+  const svg = $('#chart'); clear(svg);
+  const xCut = (logit(t) - b0)/b1;
+  const XM = S.xmax;
+
+  if(isFinite(xCut)){
+    const lo = b1>0 ? Math.max(0,Math.min(XM,xCut)) : 0, hi = b1>0 ? XM : Math.max(0,Math.min(XM,xCut));
+    el(svg,'rect',{x:X(lo),y:C.mT,width:Math.max(0,X(hi)-X(lo)),height:C.ih,fill:'#fee2e2','fill-opacity':0.45});
+    const yr = C.mT + C.ih*0.72;
+    if(hi-lo > XM*0.12) halo(el(svg,'text',{x:X(hi)-6,y:yr,'text-anchor':'end','font-size':11,fill:'#b91c1c'},`predicted ${S.pos} →`));
+    if(b1>0 && lo > XM*0.12) halo(el(svg,'text',{x:X(0)+6,y:yr,'font-size':11,fill:'#1d4ed8'},`← predicted ${S.neg}`));
+  }
+
+  const xStep = XM > 10 ? 2 : 1;
+  for(let x=0;x<=XM;x+=xStep){
+    el(svg,'line',{x1:X(x),y1:C.mT,x2:X(x),y2:C.mT+C.ih,stroke:'#f0f1f3'});
+    el(svg,'text',{x:X(x),y:C.mT+C.ih+16,'text-anchor':'middle','font-size':11,fill:'#6b7280'},x);
+  }
+  const yt = view==='prob' ? [0,0.25,0.5,0.75,1] : [-6,-4,-2,0,2,4,6];
+  for(const v of yt){
+    const y = Yv(v);
+    el(svg,'line',{x1:C.mL,y1:y,x2:C.mL+C.iw,y2:y,stroke:'#f0f1f3'});
+    el(svg,'text',{x:C.mL-6,y:y+4,'text-anchor':'end','font-size':11,fill:'#6b7280'},v);
+  }
+  el(svg,'rect',{x:C.mL,y:C.mT,width:C.iw,height:C.ih,fill:'none',stroke:'#d1d5db'});
+  el(svg,'text',{x:C.mL+C.iw/2,y:C.H-8,'text-anchor':'middle','font-size':12,fill:'#374151'},S.xlabel);
+  const yl = el(svg,'text',{x:14,y:C.mT+C.ih/2,'text-anchor':'middle','font-size':12,fill:'#374151'}, view==='prob'?`P(${S.pos})`:'log-odds  ln(p / (1−p))');
+  yl.setAttribute('transform',`rotate(-90 14 ${C.mT+C.ih/2})`);
+
+  let d='';
+  for(let i=0;i<=200;i++){
+    const x = i/200*XM, z = b0 + b1*x;
+    const y = view==='prob' ? Yv(sig(z)) : Yv(z);
+    d += (i?'L':'M') + X(x).toFixed(1) + ' ' + y.toFixed(1) + ' ';
+  }
+  el(svg,'path',{d,fill:'none',stroke:'#111','stroke-width':2.2});
+
+  const yT = yOfP(t);
+  if(isFinite(xCut) && xCut>=0 && xCut<=XM){
+    el(svg,'line',{x1:X(xCut),y1:C.mT,x2:X(xCut),y2:C.mT+C.ih,stroke:THR,'stroke-width':1.5,'stroke-dasharray':'5 4'});
+    halo(el(svg,'text',{x:X(xCut)+5,y:yT+16,'font-size':11,fill:'#b45309','font-weight':700},`cut-off = ${f2(xCut)} ${S.unit}`));
+  }
+  el(svg,'line',{x1:C.mL,y1:yT,x2:C.mL+C.iw,y2:yT,stroke:THR,'stroke-width':3});
+  halo(el(svg,'text',{x:C.mL+C.iw-6,y:yT-6,'text-anchor':'end','font-size':12,fill:'#b45309','font-weight':700},`threshold p = ${f2(t)}`));
+  el(svg,'rect',{x:C.mL,y:yT-8,width:C.iw,height:16,fill:'transparent',style:'cursor:ns-resize'});
+
+  for(const p of pts){
+    const px = X(p.x), pp = prob(p);
+    const yAct = view==='prob' ? Yv(p.y) : (p.y ? C.mT+4 : C.mT+C.ih-4);
+    const yHat = yOfP(pp);
+    el(svg,'line',{x1:px,y1:yAct,x2:px,y2:yHat,stroke:p.y?POS:NEG,'stroke-opacity':0.35,'stroke-dasharray':'2 3'});
+    el(svg,'circle',{cx:px,cy:yHat,r:3.5,fill:p.y?POS:NEG,'fill-opacity':0.6});
+    const wrong = p.outcome==='FP' || p.outcome==='FN';
+    if(wrong) el(svg,'circle',{cx:px,cy:yAct,r:13,fill:'none',stroke:'#f59e0b','stroke-width':2.5,'stroke-dasharray':'4 3'});
+    const c = el(svg,'circle',{cx:px,cy:yAct,r:8,fill:p.y?POS:NEG,stroke:'#fff','stroke-width':2,style:'cursor:ew-resize'});
+    c.dataset.id = p.id;
+    const lblY = p.y ? yAct+26 : yAct-16;
+    halo(el(svg,'text',{x:px,y:lblY,'text-anchor':'middle','font-size':10.5,'font-weight':700,fill: wrong ? '#b45309' : '#15803d'}, p.outcome));
+    halo(el(svg,'text',{x:px,y:p.y ? lblY+12 : lblY-12,'text-anchor':'middle','font-size':9.5,fill:'#6b7280'}, `${p.id} · p=${f2(pp)}`));
+  }
+}
+
+/* =========================
+   ROC chart
+========================= */
+function drawROC(t, m){
+  const svg = $('#roc'); clear(svg);
+  const W=320,H=300,mL=42,mR=12,mT=12,mB=40, iw=W-mL-mR, ih=H-mT-mB;
+  const X = v => mL + v*iw, Y = v => mT + (1-v)*ih;
+  for(let v=0; v<=1.0001; v+=0.25){
+    el(svg,'line',{x1:X(v),y1:mT,x2:X(v),y2:mT+ih,stroke:'#f0f1f3'});
+    el(svg,'line',{x1:mL,y1:Y(v),x2:mL+iw,y2:Y(v),stroke:'#f0f1f3'});
+    el(svg,'text',{x:X(v),y:mT+ih+14,'text-anchor':'middle','font-size':10,fill:'#6b7280'},v);
+    el(svg,'text',{x:mL-5,y:Y(v)+3,'text-anchor':'end','font-size':10,fill:'#6b7280'},v);
+  }
+  el(svg,'rect',{x:mL,y:mT,width:iw,height:ih,fill:'none',stroke:'#d1d5db'});
+  el(svg,'line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:'#9ca3af','stroke-dasharray':'4 4'});
+  halo(el(svg,'text',{x:X(0.62),y:Y(0.5),'font-size':10,fill:'#9ca3af'},'random guess'));
+  el(svg,'text',{x:mL+iw/2,y:H-6,'text-anchor':'middle','font-size':11,fill:'#374151'},'False-positive rate (1 − specificity)');
+  const yl = el(svg,'text',{x:11,y:mT+ih/2,'text-anchor':'middle','font-size':11,fill:'#374151'},'Recall (TPR)');
+  yl.setAttribute('transform',`rotate(-90 11 ${mT+ih/2})`);
+
+  const R = rocPoints();
+  let area = `M ${X(0)} ${Y(0)} `;
+  R.forEach(r => area += `L ${X(r.fpr)} ${Y(r.tpr)} `);
+  area += `L ${X(1)} ${Y(1)} L ${X(1)} ${Y(0)} Z`;
+  el(svg,'path',{d:area,fill:'#0ea5e9','fill-opacity':0.12});
+  let d=''; R.forEach((r,i) => d += (i?'L':'M') + X(r.fpr) + ' ' + Y(r.tpr) + ' ');
+  d += `L ${X(1)} ${Y(1)}`;
+  el(svg,'path',{d,fill:'none',stroke:'#0ea5e9','stroke-width':2.5});
+  R.forEach(r => el(svg,'circle',{cx:X(r.fpr),cy:Y(r.tpr),r:3,fill:'#0ea5e9'}));
+
+  const A = auc();
+  halo(el(svg,'text',{x:X(0.97),y:Y(0.06),'text-anchor':'end','font-size':13,'font-weight':700,fill:'#0369a1'},`AUC = ${isNaN(A)?'—':f2(A)}`));
+
+  const fx = isNaN(m.fpr)?0:m.fpr, fy = isNaN(m.rec)?0:m.rec;
+  el(svg,'line',{x1:X(fx),y1:Y(fy),x2:X(fx),y2:Y(0),stroke:THR,'stroke-dasharray':'3 3'});
+  el(svg,'line',{x1:X(fx),y1:Y(fy),x2:X(0),y2:Y(fy),stroke:THR,'stroke-dasharray':'3 3'});
+  el(svg,'circle',{cx:X(fx),cy:Y(fy),r:8,fill:THR,stroke:'#fff','stroke-width':2.5});
+  const right = fx < 0.6;
+  halo(el(svg,'text',{x:X(fx)+(right?12:-12),y:Y(fy)+(fy>0.9?16:-8),'text-anchor':right?'start':'end','font-size':11,'font-weight':700,fill:'#b45309'},`t = ${f2(t)}  (FPR ${f2(fx)}, TPR ${f2(fy)})`));
+}
+
+/* =========================
+   Right panel
+========================= */
+function updatePanel(c, m){
+  $('#cTP').textContent = c.TP; $('#cFN').textContent = c.FN; $('#cFP').textContent = c.FP; $('#cTN').textContent = c.TN;
+  const fmt = v => isNaN(v) ? '—' : f2(v);
+  const rows = [
+    ['acc','Accuracy', m.acc, `(TP+TN) / all = (${c.TP}+${c.TN}) / ${c.TP+c.TN+c.FP+c.FN}`, `Share of all ${S.whoPl} classified correctly.`],
+    ['precision','Precision', m.prec, `TP / (TP+FP) = ${c.TP} / ${c.TP+c.FP}`, `Of those flagged ${S.pos}, share truly ${S.pos}.`],
+    ['recall','Recall (sensitivity)', m.rec, `TP / (TP+FN) = ${c.TP} / ${c.TP+c.FN}`, `Of ${S.pos} ${S.whoPl}, share we caught.`],
+    ['spec','Specificity', m.spec, `TN / (TN+FP) = ${c.TN} / ${c.TN+c.FP}`, `Of ${S.neg} ${S.whoPl}, share correctly cleared.`],
+    ['f1','F1 score', m.f1, `2·P·R / (P+R) = 2·${fmt(m.prec)}·${fmt(m.rec)} / (${fmt(m.prec)}+${fmt(m.rec)})`, 'Balance of precision and recall.'],
+  ];
+  $('#metrics').innerHTML = rows.map(([k,n,v,calc,desc]) => `
+    <tr class="${k===S.priority?'star':''}"><td><b>${n}</b>${k===S.priority?' <span style="color:#16a34a;font-weight:700">★ priority</span>':''} <span class="hint">${desc}</span><div class="calc">${calc}</div>
+      <div class="bar"><div style="width:${isNaN(v)?0:v*100}%"></div></div></td><td class="v">${fmt(v)}</td></tr>`).join('');
+}
+
+/* =========================
+   Scenario text (static per tab)
+========================= */
+function applyScenarioText(){
+  document.querySelectorAll('.sPos').forEach(e => e.textContent = S.pos);
+  document.querySelectorAll('.sNeg').forEach(e => e.textContent = S.neg);
+  document.querySelectorAll('.sPosCap').forEach(e => e.textContent = cap(S.pos));
+  document.querySelectorAll('.sNegCap').forEach(e => e.textContent = cap(S.neg));
+  $('#chartTitle').textContent = S.title;
+  $('#priority').innerHTML = S.priorityHTML; $('#priority').setAttribute('style', S.priorityStyle);
+  $('#pRecall').textContent = S.btnRecall; $('#pPrec').textContent = S.btnPrec;
+  $('#pRecall').classList.toggle('rec', S.priority==='recall');
+  $('#pPrec').classList.toggle('rec', S.priority==='precision');
+  $('#pF1').classList.toggle('rec', S.priority==='f1');
+  ['TP','FN','FP','TN'].forEach(k => $('#d'+k).textContent = S.cells[k]);
+  $('#kFN').classList.toggle('key', S.priority==='recall' || S.priority==='f1');
+  $('#kFP').classList.toggle('key', S.priority==='precision' || S.priority==='f1');
+  $('#oddsNote').innerHTML = S.odds;
+  $('#dataHint').innerHTML = S.dataHint;
+  $('#takeaway').innerHTML = S.takeaway;
+  const g = S.gloss;
+  const star = k => (k===S.priority) ? ' star' : '';
+  $('#gloss').innerHTML = `
+    <div class="term"><b style="color:#15803d">True positive (TP)</b>${g.TP}</div>
+    <div class="term"><b style="color:#15803d">True negative (TN)</b>${g.TN}</div>
+    <div class="term${S.priority==='precision'||S.priority==='f1'?' star':''}"><b style="color:#b45309">False positive (FP) · type I error</b>${g.FP}</div>
+    <div class="term${S.priority==='recall'||S.priority==='f1'?' star':''}"><b style="color:#b91c1c">False negative (FN) · type II error</b>${g.FN}</div>
+    <div class="term${star('precision')}"><b>Precision</b><span class="f">TP / (TP + FP)</span><br>${g.prec}</div>
+    <div class="term${star('recall')}"><b>Recall · sensitivity · TPR</b><span class="f">TP / (TP + FN)</span><br>${g.rec}</div>
+    <div class="term"><b>Specificity · TNR</b><span class="f">TN / (TN + FP)</span><br>${g.spec}</div>
+    <div class="term${star('f1')}"><b>F1 score</b><span class="f">2 · P · R / (P + R)</span><br>Harmonic mean of precision and recall. It is high only if <i>both</i> are high.</div>
+    <div class="term"><b>ROC curve</b>Plots recall (TPR) against false-positive rate for <i>every</i> possible threshold. Moving the slider just moves you along this curve.</div>
+    <div class="term"><b>AUC</b>Area under the ROC curve: the probability that a random ${S.pos} ${S.who} gets a higher score than a random ${S.neg} one. 0.5 = coin flip, 1 = perfect ranking. It does not depend on the threshold.</div>`;
+}
+
+/* =========================
+   3D chart (two predictors): probability surface, threshold plane, decision boundary
+========================= */
+const W3 = 640, H3 = 470;
+function draw3D(t){
+  const svg = $('#chart'); clear(svg);
+  const L = logit(t);
+  const zOf = s => view==='prob' ? sig(s) : Math.max(-LMAX, Math.min(LMAX, s));   // height for a linear score s
+  const zN  = z => view==='prob' ? (z*2-1)*0.72 : z/LMAX*0.72;                      // height → normalised [-0.72,0.72]
+  const nx = x => (x - S.xmin)/(S.xmax - S.xmin)*2 - 1;
+  const ny = y => (y - S.x2min)/(S.x2max - S.x2min)*2 - 1;
+  const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(elv), se = Math.sin(elv);
+  const sc = 150, cx = W3/2, cy = H3/2 + 6;
+  function P(x, y, z){ // data coords → screen {u,v,d}
+    const X = nx(x), Y = ny(y), Z = zN(z);
+    const xa = X*ca - Y*sa, ya = X*sa + Y*ca;
+    return { u: cx + sc*xa, v: cy - sc*(Z*ce + ya*se), d: ya*ce - Z*se };
+  }
+  const zFloor = view==='prob' ? 0 : -LMAX, zTop = view==='prob' ? 1 : LMAX;
+  const sAt = (x,y) => b0 + b1*x + b2*y;
+  const poly = (ps, attrs) => el(svg,'polygon',{ points: ps.map(p=>`${p.u.toFixed(1)},${p.v.toFixed(1)}`).join(' '), ...attrs });
+  const colorP = p => { // blue → light grey → red
+    const lerp = (a,b,k) => Math.round(a+(b-a)*k);
+    const lo=[37,99,235], mid=[243,244,246], hi=[220,38,38];
+    const [A,B,k] = p<0.5 ? [lo,mid,p/0.5] : [mid,hi,(p-0.5)/0.5];
+    return `rgb(${lerp(A[0],B[0],k)},${lerp(A[1],B[1],k)},${lerp(A[2],B[2],k)})`;
+  };
+
+  // floor: decision regions
+  const N = 22, dx = (S.xmax-S.xmin)/N, dy = (S.x2max-S.x2min)/N;
+  for(let i=0;i<N;i++) for(let j=0;j<N;j++){
+    const x0=S.xmin+i*dx, y0=S.x2min+j*dy, pc = sig(sAt(x0+dx/2, y0+dy/2));
+    poly([P(x0,y0,zFloor),P(x0+dx,y0,zFloor),P(x0+dx,y0+dy,zFloor),P(x0,y0+dy,zFloor)],
+      { fill: pc>=t ? '#fee2e2' : '#eff6ff', stroke: pc>=t ? '#fee2e2' : '#eff6ff', 'stroke-width':0.6 });
+  }
+  // floor grid + ticks
+  for(let x=Math.ceil(S.xmin); x<=S.xmax; x++){ const a=P(x,S.x2min,zFloor), b=P(x,S.x2max,zFloor); el(svg,'line',{x1:a.u,y1:a.v,x2:b.u,y2:b.v,stroke:'#d1d5db','stroke-width':0.7}); }
+  for(let y=S.x2min; y<=S.x2max; y+=2){ const a=P(S.xmin,y,zFloor), b=P(S.xmax,y,zFloor); el(svg,'line',{x1:a.u,y1:a.v,x2:b.u,y2:b.v,stroke:'#d1d5db','stroke-width':0.7}); }
+
+  // vertical axis on the back corner
+  const corners = [[S.xmin,S.x2min],[S.xmax,S.x2min],[S.xmax,S.x2max],[S.xmin,S.x2max]];
+  const back = corners.reduce((a,c) => P(c[0],c[1],zFloor).d > P(a[0],a[1],zFloor).d ? c : a);
+  const zt = view==='prob' ? [0,0.25,0.5,0.75,1] : [-6,-3,0,3,6];
+  { const a=P(back[0],back[1],zFloor), b=P(back[0],back[1],zTop); el(svg,'line',{x1:a.u,y1:a.v,x2:b.u,y2:b.v,stroke:'#9ca3af'}); }
+  for(const z of zt){
+    const a=P(back[0],back[1],z);
+    el(svg,'line',{x1:a.u-4,y1:a.v,x2:a.u,y2:a.v,stroke:'#9ca3af'});
+    el(svg,'text',{x:a.u-6,y:a.v+3,'text-anchor':'end','font-size':10,fill:'#6b7280'},z);
+  }
+  { const a=P(back[0],back[1],zTop); el(svg,'text',{x:a.u,y:a.v-8,'text-anchor':'middle','font-size':11,fill:'#374151'}, view==='prob'?`P(${S.pos})`:'log-odds'); }
+
+  // surface + threshold plane, painter's algorithm
+  const items = [];
+  const M = 20, ex = (S.xmax-S.xmin)/M, ey = (S.x2max-S.x2min)/M;
+  for(let i=0;i<M;i++) for(let j=0;j<M;j++){
+    const x0=S.xmin+i*ex, y0=S.x2min+j*ey;
+    const c = [[x0,y0],[x0+ex,y0],[x0+ex,y0+ey],[x0,y0+ey]].map(([x,y]) => P(x,y,zOf(sAt(x,y))));
+    const pc = sig(sAt(x0+ex/2,y0+ey/2));
+    items.push({ d: c.reduce((s,p)=>s+p.d,0)/4, draw: () => poly(c,{ fill: colorP(pc), 'fill-opacity':0.82, stroke:'#ffffff', 'stroke-opacity':0.35, 'stroke-width':0.5 }) });
+  }
+  const zT = view==='prob' ? t : L, K = 8, kx=(S.xmax-S.xmin)/K, ky=(S.x2max-S.x2min)/K;
+  for(let i=0;i<K;i++) for(let j=0;j<K;j++){
+    const x0=S.xmin+i*kx, y0=S.x2min+j*ky;
+    const c = [[x0,y0],[x0+kx,y0],[x0+kx,y0+ky],[x0,y0+ky]].map(([x,y]) => P(x,y,zT));
+    items.push({ d: c.reduce((s,p)=>s+p.d,0)/4 - 1e-4, draw: () => poly(c,{ fill: THR, 'fill-opacity':0.16, stroke:'none' }) });
+  }
+  items.sort((a,b) => b.d - a.d).forEach(it => it.draw());
+
+  // decision boundary: s(x,y) = logit(t), drawn on the floor and at the threshold height
+  const seg = [];
+  for(let k=0;k<=120;k++){
+    let x, y;
+    if(Math.abs(b2) > 1e-9){ x = S.xmin + k/120*(S.xmax-S.xmin); y = (L - b0 - b1*x)/b2; }
+    else { y = S.x2min + k/120*(S.x2max-S.x2min); x = (L - b0)/b1; }
+    if(x>=S.xmin && x<=S.xmax && y>=S.x2min && y<=S.x2max) seg.push([x,y]);
+  }
+  if(seg.length>1){
+    const path = z => seg.map(([x,y],i) => { const p=P(x,y,z); return (i?'L':'M')+p.u.toFixed(1)+' '+p.v.toFixed(1); }).join(' ');
+    el(svg,'path',{d:path(zFloor),fill:'none',stroke:THR,'stroke-width':2.5,'stroke-dasharray':'6 4'});
+    el(svg,'path',{d:path(zT),fill:'none',stroke:'#b45309','stroke-width':3});
+  }
+
+  // axis labels (front edges)
+  const frontY = P(S.xmin,S.x2min,zFloor).d < P(S.xmin,S.x2max,zFloor).d ? S.x2min : S.x2max;
+  const frontX = P(S.xmin,S.x2min,zFloor).d < P(S.xmax,S.x2min,zFloor).d ? S.xmin : S.xmax;
+  for(let x=Math.ceil(S.xmin); x<=S.xmax; x++){ const a=P(x,frontY,zFloor); halo(el(svg,'text',{x:a.u,y:a.v+14,'text-anchor':'middle','font-size':10,fill:'#6b7280'},x)); }
+  for(let y=S.x2min; y<=S.x2max; y+=2){ const a=P(frontX,y,zFloor); halo(el(svg,'text',{x:a.u,y:a.v+14,'text-anchor':'middle','font-size':10,fill:'#6b7280'},y)); }
+  { const a=P((S.xmin+S.xmax)/2,frontY,zFloor); halo(el(svg,'text',{x:a.u,y:a.v+30,'text-anchor':'middle','font-size':12,fill:'#374151','font-weight':600},S.xlabel)); }
+  { const a=P(frontX,(S.x2min+S.x2max)/2,zFloor); halo(el(svg,'text',{x:a.u,y:a.v+30,'text-anchor':'middle','font-size':12,fill:'#374151','font-weight':600},S.x2label)); }
+
+  // observations (always on top, far to near)
+  const obs = pts.map(p => {
+    const s = sAt(p.x,p.x2), zAct = view==='prob' ? p.y : (p.y ? LMAX : -LMAX);
+    return { p, a: P(p.x,p.x2,zAct), h: P(p.x,p.x2,zOf(s)), f: P(p.x,p.x2,zFloor), pp: sig(s) };
+  }).sort((A,B) => B.a.d - A.a.d);
+  for(const o of obs){
+    const col = o.p.y ? POS : NEG, wrong = o.p.outcome==='FP' || o.p.outcome==='FN';
+    el(svg,'line',{x1:o.f.u,y1:o.f.v,x2:o.a.u,y2:o.a.v,stroke:col,'stroke-opacity':0.25});
+    el(svg,'line',{x1:o.a.u,y1:o.a.v,x2:o.h.u,y2:o.h.v,stroke:col,'stroke-opacity':0.7,'stroke-dasharray':'2 3','stroke-width':1.5});
+    el(svg,'circle',{cx:o.h.u,cy:o.h.v,r:3.2,fill:col});
+    el(svg,'circle',{cx:o.f.u,cy:o.f.v,r:2,fill:col,'fill-opacity':0.6});
+    if(wrong) el(svg,'circle',{cx:o.a.u,cy:o.a.v,r:12,fill:'none',stroke:'#f59e0b','stroke-width':2.5,'stroke-dasharray':'4 3'});
+    const c = el(svg,'circle',{cx:o.a.u,cy:o.a.v,r:7,fill:col,stroke:'#fff','stroke-width':2,style:'cursor:pointer'});
+    c.dataset.id = o.p.id;
+    const up = o.p.y ? -12 : 20;
+    halo(el(svg,'text',{x:o.a.u,y:o.a.v+up,'text-anchor':'middle','font-size':10,'font-weight':700,fill: wrong?'#b45309':'#15803d'}, `${o.p.outcome} ${o.p.id}`));
+  }
+  halo(el(svg,'text',{x:W3-8,y:18,'text-anchor':'end','font-size':12,fill:'#b45309','font-weight':700},`threshold p = ${f2(t)}`));
+  halo(el(svg,'text',{x:8,y:18,'font-size':11,fill:'#6b7280'},'drag to rotate'));
+}
+
+/* =========================
+   Update all
+========================= */
+function update(){
+  const t = +$('#thr').value;
+  thrByScenario[scKey] = t;
+  $('#tVal').textContent = f2(t);
+  const c = classify(t), m = metrics(c);
+  if(S.dims===2) draw3D(t); else drawChart(t);
+  drawROC(t, m); updatePanel(c, m);
+  const fo = v => { const o=Math.exp(v); return o>100?o.toExponential(1):f2(o); };
+  if(S.dims===2){
+    $('#eq').innerHTML =
+      `p = 1 / (1 + e<sup>−(β₀ + β₁·score + β₂·papers)</sup>)<br>` +
+      `β₀ = ${f2(b0)}   β₁ = ${f2(b1)}   β₂ = ${f2(b2)}<br>` +
+      `e<sup>β₁</sup> = ${fo(b1)} per MSc point<br>` +
+      `e<sup>β₂</sup> = ${fo(b2)} per paper`;
+  } else {
+    $('#eq').innerHTML =
+      `p = 1 / (1 + e<sup>−(β₀ + β₁·x)</sup>)<br>` +
+      `β₀ = ${f2(b0)}   β₁ = ${f2(b1)}<br>` +
+      `odds ratio e<sup>β₁</sup> = ${fo(b1)}<br>` +
+      `p = 0.5 at x = ${f2(-b0/b1)} ${S.unit}`;
+  }
+  $('#readout').textContent = `${pts.filter(p=>p.y).length} ${S.pos} · ${pts.filter(p=>!p.y).length} ${S.neg}`;
+}
+function refit(){ fit(); update(); }
+
+function setScenario(key){
+  scKey = key; S = SCENARIOS[key];
+  $('#tabMed').classList.toggle('on', key==='med');
+  $('#tabPlag').classList.toggle('on', key==='plag');
+  $('#tabHire').classList.toggle('on', key==='hire');
+  $('#chart').setAttribute('viewBox', S.dims===2 ? `0 0 ${W3} ${H3}` : `0 0 ${C.W} ${C.H}`);
+  $('#leg3d').style.display = S.dims===2 ? '' : 'none';
+  $('#legThr').style.display = S.dims===2 ? 'none' : '';
+  loadData(); applyScenarioText();
+  $('#thr').value = thrByScenario[key];
+  refit();
+}
+$('#tabMed').onclick = () => setScenario('med');
+$('#tabPlag').onclick = () => setScenario('plag');
+$('#tabHire').onclick = () => setScenario('hire');
+
+/* =========================
+   Threshold presets
+========================= */
+// returns the middle of the best plateau (several thresholds often give the same score)
+function bestThreshold(score){
+  let bs = -Infinity, run = [], bestRun = [];
+  for(let i=1; i<=99; i++){
+    const t = i/100, s = score(metrics(classify(t)), t);
+    if(s > bs + 1e-9){ bs = s; run = [t]; bestRun = run; }
+    else if(Math.abs(s - bs) < 1e-9 && run.length && Math.abs(run[run.length-1] - (t - 0.01)) < 1e-9){ run.push(t); if(run.length > bestRun.length) bestRun = run; }
+    else run = [];
+  }
+  return bestRun.length ? bestRun[Math.floor((bestRun.length-1)/2)] : 0.5;
+}
+const setT = t => { $('#thr').value = t; update(); };
+$('#p50').onclick = () => setT(0.5);
+// highest threshold that still has recall = 1 (fewest false alarms while missing nobody)
+$('#pRecall').onclick = () => setT(bestThreshold((m,t) => m.rec===1 ? t : -1));
+// lowest threshold with precision = 1 (most cases caught with zero false positives)
+$('#pPrec').onclick = () => setT(bestThreshold((m,t) => (m.prec===1 ? 2 - t : -1)));
+$('#pF1').onclick = () => setT(bestThreshold(m => isNaN(m.f1) ? -1 : m.f1));
+$('#thr').addEventListener('input', update);
+
+$('#vProb').onclick = () => { view='prob'; $('#vProb').classList.add('on'); $('#vLogit').classList.remove('on'); update(); };
+$('#vLogit').onclick = () => { view='logit'; $('#vLogit').classList.add('on'); $('#vProb').classList.remove('on'); update(); };
+$('#reset').onclick = () => { loadData(); refit(); };
+
+/* =========================
+   Dragging: 1D → move points / threshold; 3D → rotate
+========================= */
+const chart = $('#chart');
+let drag = null;
+function svgPt(e){
+  const r = chart.getBoundingClientRect();
+  const W = S.dims===2 ? W3 : C.W, H = S.dims===2 ? H3 : C.H;
+  return { x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height };
+}
+const setThrFromY = y => { $('#thr').value = Math.min(0.99, Math.max(0.01, invYtoP(y))).toFixed(2); update(); };
+chart.addEventListener('pointerdown', e => {
+  if(S.dims===2){ drag = { type:'rot', x:e.clientX, y:e.clientY }; chart.setPointerCapture(e.pointerId); return; }
+  const id = e.target.dataset && e.target.dataset.id;
+  if(id){ drag = { type:'pt', p: pts.find(p=>p.id===id) }; }
+  else { drag = { type:'thr' }; setThrFromY(svgPt(e).y); }
+  chart.setPointerCapture(e.pointerId);
+});
+chart.addEventListener('pointermove', e => {
+  if(!drag) return;
+  if(drag.type==='rot'){
+    az += (e.clientX - drag.x)*0.01;
+    elv = Math.max(0.05, Math.min(1.45, elv + (e.clientY - drag.y)*0.01));
+    drag.x = e.clientX; drag.y = e.clientY;
+    update(); return;
+  }
+  const q = svgPt(e);
+  if(drag.type==='pt'){
+    const st = S.step, v = Math.min(S.xmax - st, Math.max(st >= 1 ? 0 : st, invX(q.x)));
+    drag.p.x = Math.round(v/st)*st;
+    refit();
+  } else setThrFromY(q.y);
+});
+chart.addEventListener('pointerup', () => drag = null);
+chart.addEventListener('dblclick', e => {
+  const id = e.target.dataset && e.target.dataset.id;
+  if(!id) return;
+  const p = pts.find(p=>p.id===id); p.y = 1 - p.y; refit();
+});
+
+/* =========================
+   Init
+========================= */
+setScenario('med');
+</script>
+</body>
+</html>
