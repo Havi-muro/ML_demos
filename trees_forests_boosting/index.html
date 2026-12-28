@@ -135,6 +135,9 @@ a{color:var(--accent)}
 .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:880px){.cols{grid-template-columns:1fr}}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.grow2{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
+.grow2 > .plotcard + .plotcard{margin-top:0}
+@media (max-width:880px){.grow2{grid-template-columns:1fr}.grow2 > .plotcard + .plotcard{margin-top:14px}}
 @media (max-width:620px){.duo{grid-template-columns:1fr}}
 .panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
 .plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
@@ -178,6 +181,7 @@ button.b:hover{filter:brightness(1.12)}
 .verdict.ok{background:var(--good-bg);border-color:var(--good)}
 .verdict.no{background:var(--bad-bg);border-color:var(--bad)}
 .verdict.wa{background:var(--warn-bg);border-color:var(--warn)}
+.verdict.in{background:var(--accent-soft);border-color:var(--brand-2)}
 .verdict .ic{font-weight:800;margin-right:4px}
 .task{background:var(--accent-soft);border:1px solid var(--line);border-left:4px solid var(--brand-2);border-radius:8px;padding:13px 15px;margin-top:16px}
 .task h4{color:var(--brand);margin-bottom:5px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
@@ -267,15 +271,21 @@ td:first-child{font-weight:700;color:var(--ink-2);width:24%}
 
   <div class="part">
     <h3 class="parth"><span class="pn">1A</span>Grow the tree</h3>
-    <div class="cols">
+    <div class="grow2">
+      <div class="plotcard"><h4>Feature space: each leaf is a rectangle, shaded by its share of class 1</h4>
+        <canvas id="c1map" class="hov" role="img" aria-label="Scatter of the training data with the tree's rectangular leaf regions"></canvas>
+        <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>class 0</span><span><i class="key tri"></i>class 1</span><span><i class="key sq" style="background:var(--p0)"></i>leaf predicts 0</span><span><i class="key sq" style="background:var(--p1)"></i>leaf predicts 1</span><span><i class="key" style="background:var(--accent);height:4px"></i>newest split</span></div>
+        <div class="cap">Numbers give the order of the splits. Hover a region to read its rule; click it to inspect it in 1B.</div></div>
+      <div class="plotcard"><h4>The tree: click a node marked + to split it, and watch the map</h4>
+        <div class="btnrow" style="margin:0 0 10px"><button class="b alt" id="t1_g0" type="button">Root only</button><button class="b alt" id="t1_gu" type="button">◀ Undo split</button><button class="b" id="t1_gn" type="button">Next split ▶</button><button class="b alt" id="t1_gf" type="button">Full tree</button></div>
+        <canvas id="c1tree" class="hov" role="img" aria-label="Diagram of the fitted decision tree"></canvas>
+        <div class="cap" id="t1_tcap"></div></div>
+    </div>
+    <div class="cols" style="margin-top:14px">
       <div>
-        <div class="plotcard"><h4>Feature space: each leaf is a rectangle, shaded by its share of class 1</h4>
-          <canvas id="c1map" class="hov" role="img" aria-label="Scatter of the training data with the tree's rectangular leaf regions"></canvas>
-          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>class 0</span><span><i class="key tri"></i>class 1</span><span><i class="key sq" style="background:var(--p0)"></i>leaf predicts 0</span><span><i class="key sq" style="background:var(--p1)"></i>leaf predicts 1</span><span>Hover a region to read its rule. Click it to inspect it in 1B.</span></div></div>
-        <div class="plotcard"><h4>The tree itself (click any node to inspect its split in 1B)</h4>
-          <canvas id="c1tree" class="hov" role="img" aria-label="Diagram of the fitted decision tree"></canvas>
-          <div class="cap" id="t1_tcap"></div></div>
-        <div class="plotcard"><h4>Accuracy for every max_depth (same min_samples_leaf)</h4><canvas id="c1dc" class="hov" role="img" aria-label="Train and test accuracy by tree depth"></canvas>
+        <div class="stats" id="t1_stats"></div>
+        <div class="verdict wa" id="t1_verdict"></div>
+        <div class="plotcard" style="margin-top:14px"><h4>Accuracy of the full tree for every max_depth (same min_samples_leaf)</h4><canvas id="c1dc" class="hov" role="img" aria-label="Train and test accuracy by tree depth"></canvas>
           <div class="legend"><span><i class="key" style="background:var(--s1)"></i>train</span><span><i class="key" style="background:var(--s2)"></i>test</span><span>Click to set the depth.</span></div></div>
       </div>
       <div class="panel">
@@ -283,10 +293,9 @@ td:first-child{font-weight:700;color:var(--ink-2);width:24%}
           <div class="seg" role="group" aria-label="Split criterion"><button data-seg="t1_crit" data-v="gini" aria-pressed="true">Gini</button><button data-seg="t1_crit" data-v="entropy" aria-pressed="false">Entropy</button></div></div>
         <div id="t1_ctl"></div>
         <label class="chk"><input type="checkbox" id="t1_test"> Show test points (hollow) on the map</label>
-        <div class="stats" id="t1_stats"></div>
-        <div class="verdict wa" id="t1_verdict"></div>
         <span class="codeh">In scikit-learn</span><div class="formula" id="t1_py"></div>
         <div class="task"><h4>Try this</h4><ol>
+          <li>Press <b>Root only</b>, then click the + nodes in the tree one at a time (or press <b>Next split</b>). Each click cuts one rectangle in two. Can a split leave accuracy unchanged and still be useful?</li>
           <li>Start at max_depth 1, then add one level at a time. When does test accuracy stop improving?</li>
           <li>Set max_depth to None and min_samples_leaf to 1. Training accuracy hits 100%. Hover the tiny leaves: what are they fitting?</li>
           <li>Now raise min_samples_leaf instead of cutting depth. Which gives the better test accuracy?</li>
@@ -662,7 +671,7 @@ function setSlider(id, v) { const el = $('#' + id); if (!el) return; el.value = 
 function setRange(id, min, max) { const el = $('#' + id); el.min = min; el.max = max; }
 function refreshLabel(id) { const el = $('#v_' + id); if (el) el.textContent = FM[id](S[id]); }
 const stat = (k, v, cls = '', sub = '') => `<div class="stat ${cls}"><span class="k">${k}</span><span class="v">${v}</span>${sub ? `<span class="s">${sub}</span>` : ''}</div>`;
-const verdict = (id, kind, html) => { const el = $('#' + id); el.className = 'verdict ' + kind; el.innerHTML = `<span class="ic" aria-hidden="true">${kind === 'ok' ? '✓' : kind === 'no' ? '✕' : '!'}</span>` + html; };
+const verdict = (id, kind, html) => { const el = $('#' + id); el.className = 'verdict ' + kind; el.innerHTML = `<span class="ic" aria-hidden="true">${kind === 'ok' ? '✓' : kind === 'no' ? '✕' : kind === 'in' ? '→' : '!'}</span>` + html; };
 
 /* ======================= data ======================= */
 const NZ = 8, NTE = 2000;
@@ -795,7 +804,24 @@ const dep = v => v >= 13 ? Infinity : v;
 const depF = v => v >= 13 ? 'None' : String(v);
 
 /* ======================= TAB 1 · DECISION TREES ======================= */
-const T1 = {key: '', ck: '', selPath: '', hoverPath: null, lay: [], spKey: ''};
+const T1 = {key: '', ck: '', selPath: '', hoverPath: null, lay: [], spKey: '', open: new Set(), order: [], full: false};
+/* progressive growth: the fitted tree is shown only down to the nodes in T1.open (split order in T1.order) */
+const isOpen = n => !!n.L && T1.open.has(n.path);
+function bestFirst(root) {
+  const out = [], fr = [root];
+  for (;;) { let bi = -1, bv = -1; fr.forEach((n, i) => { if (n.L && n.gain * n.W > bv) { bv = n.gain * n.W; bi = i; } }); if (bi < 0) break; const n = fr.splice(bi, 1)[0]; out.push(n.path); fr.push(n.L, n.R); }
+  return out;
+}
+function dispByPath(p) { let n = T1.tree.root; for (const ch of p) { if (!isOpen(n)) break; n = ch === 'L' ? n.L : n.R; } return n; }
+function dispLeafAt(a, b) { let n = T1.tree.root; while (isOpen(n)) n = (n.f === 0 ? a : b) <= n.thr ? n.L : n.R; return n; }
+function accD(set, open) { let ok = 0; for (let i = 0; i < set.n; i++) { let n = T1.tree.root; while (n.L && open.has(n.path)) n = set.X[n.f][i] <= n.thr ? n.L : n.R; if ((n.v > .5) === (set.y[i] === 1)) ok++; } return ok / set.n; }
+const nSplits = () => T1.tree.nodes.reduce((s, n) => s + (n.L ? 1 : 0), 0);
+function frontier() { const out = []; (function w(n) { if (isOpen(n)) { w(n.L); w(n.R); } else if (n.L) out.push(n); })(T1.tree.root); return out; }
+function expandNode(n) { if (!n.L || isOpen(n)) return; T1.open.add(n.path); T1.order.push(n.path); T1.full = T1.order.length === nSplits(); }
+function badge(x, cx, cy, txt, col) {
+  x.beginPath(); x.arc(cx, cy, 9, 0, 2 * Math.PI); x.fillStyle = col; x.fill(); x.strokeStyle = C('--surface'); x.lineWidth = 1.5; x.stroke();
+  x.fillStyle = C('--on-brand'); x.font = `800 11px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, cx, cy + .5);
+}
 const critName = () => S.t1_crit === 'entropy' ? 'Entropy' : 'Gini';
 function fitT1() {
   const key = [D.ver, S.t1_crit, S.t1_depth, S.t1_leaf].join('|'); if (key === T1.key) return;
@@ -809,42 +835,48 @@ function fitT1() {
     T1.ck = ck; T1.curve = [];
     for (let d = 1; d <= 13; d++) { const t = grow(ctx, {maxDepth: dep(d), minLeaf: S.t1_leaf, maxFeat: 2, feats: [0, 1]}); T1.curve.push([accOf(t.root, D.tr), accOf(t.root, D.te), t.leaves]); }
   }
-  T1.sel = nodeByPath(T1.tree.root, T1.selPath); T1.selPath = T1.sel.path;
+  if (T1.full) T1.order = bestFirst(T1.tree.root);
+  else { const ok = [], st = new Set(); for (const p of T1.order) { const n = nodeByPath(T1.tree.root, p); if (n.path === p && n.L && (p === '' || st.has(p.slice(0, -1)))) { st.add(p); ok.push(p); } } T1.order = ok; }
+  T1.open = new Set(T1.order);
 }
 function drawT1Map() {
-  const P = sqPlot('c1map', 540), x = P.x, t = T1.tree;
-  for (const n of t.nodes) if (!n.L) { const b = n.box; x.fillStyle = pCol(n.v); x.fillRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); }
-  for (const n of t.nodes) if (n.L) {
-    const b = n.box; x.strokeStyle = C('--ink'); x.globalAlpha = .75; x.lineWidth = Math.max(1, 3.4 - n.depth * .55);
-    x.beginPath(); if (n.f === 0) { x.moveTo(P.X(n.thr), P.Y(b[2])); x.lineTo(P.X(n.thr), P.Y(b[3])); } else { x.moveTo(P.X(b[0]), P.Y(n.thr)); x.lineTo(P.X(b[1]), P.Y(n.thr)); }
-    x.stroke(); x.globalAlpha = 1;
+  const P = sqPlot('c1map', 520), x = P.x, t = T1.tree, shown = [], cuts = [];
+  (function w(n) { if (isOpen(n)) { cuts.push(n); w(n.L); w(n.R); } else shown.push(n); })(t.root);
+  for (const n of shown) { const b = n.box; x.fillStyle = pCol(n.v); x.fillRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); }
+  const newest = !T1.full && T1.order.length ? T1.order[T1.order.length - 1] : null;
+  const seg = n => { const b = n.box; return n.f === 0 ? [P.X(n.thr), P.Y(b[2]), P.X(n.thr), P.Y(b[3])] : [P.X(b[0]), P.Y(n.thr), P.X(b[1]), P.Y(n.thr)]; };
+  for (const n of cuts) {
+    const sg = seg(n), nw = n.path === newest;
+    x.strokeStyle = nw ? C('--accent') : C('--ink'); x.globalAlpha = nw ? 1 : .75; x.lineWidth = nw ? 4 : Math.max(1, 3.4 - n.depth * .55);
+    x.beginPath(); x.moveTo(sg[0], sg[1]); x.lineTo(sg[2], sg[3]); x.stroke(); x.globalAlpha = 1;
   }
   if (S.t1_test) points(P, D.te, {max: 600, rr: 2.6, mode: () => 'hollow'});
   points(P, D.tr, {rr: D.tr.n > 400 ? 2.6 : 3.2});
   const outline = (n, col, dash) => { const b = n.box; x.save(); x.strokeStyle = col; x.lineWidth = 2.5; if (dash) x.setLineDash(dash); x.strokeRect(P.X(b[0]) + 1, P.Y(b[3]) + 1, (b[1] - b[0]) * P.pw - 2, (b[3] - b[2]) * P.ph - 2); x.restore(); };
   outline(T1.sel, C('--brand'), [6, 4]);
-  if (T1.hoverPath != null) outline(nodeByPath(t.root, T1.hoverPath), C('--s3'));
+  if (T1.hoverPath != null) outline(dispByPath(T1.hoverPath), C('--s3'));
+  if (cuts.length <= 15) { const num = new Map(T1.order.map((p, i) => [p, i + 1])); for (const n of cuts) { const sg = seg(n); badge(x, (sg[0] + sg[2]) / 2, (sg[1] + sg[3]) / 2, num.get(n.path), n.path === newest ? C('--accent') : C('--brand')); } }
   sqAxes(P); T1.P = P;
 }
 function layoutTree(root) {
   const leaves = [], all = [];
-  (function walk(n) { all.push(n); if (!n.L) { n._k = leaves.length; leaves.push(n); return; } walk(n.L); walk(n.R); n._k = (n.L._k + n.R._k) / 2; })(root);
+  (function walk(n) { all.push(n); if (!isOpen(n)) { n._k = leaves.length; leaves.push(n); return; } walk(n.L); walk(n.R); n._k = (n.L._k + n.R._k) / 2; })(root);
   return {leaves, all};
 }
 function drawT1Tree() {
-  const t = T1.tree, {leaves, all} = layoutTree(t.root), nl = leaves.length, md = t.depth;
+  const t = T1.tree, {leaves, all} = layoutTree(t.root), nl = leaves.length, md = Math.max(...all.map(n => n.depth));
   const c = $('#c1tree'), w = Math.max(240, c.clientWidth), full = w / nl >= 84 && md <= 5;
   const bw = Math.min(132, w / nl - 6), bh = 52, rowH = full ? 78 : clamp(320 / (md + 1), 22, 46);
-  const h = full ? 14 + md * rowH + bh + 6 : 30 + md * rowH + 16;
+  const h = full ? 14 + md * rowH + bh + 14 : 30 + md * rowH + 16;
   const {x} = cv('c1tree', h), px = n => (n._k + .5) / nl * w, py = n => (full ? 14 : 30) + n.depth * rowH;
-  const cr = clamp(w / nl * .32, 2.5, 8);
+  const cr = clamp(w / nl * .32, 2.5, 8), num = new Map(T1.order.map((p, i) => [p, i + 1]));
+  const newest = !T1.full && T1.order.length ? T1.order[T1.order.length - 1] : null;
   const onHov = n => T1.hoverPath != null && T1.hoverPath.startsWith(n.path);
-  x.lineWidth = 1.5;
-  for (const n of all) if (n.L) for (const ch of [n.L, n.R]) {
+  for (const n of all) if (isOpen(n)) for (const ch of [n.L, n.R]) {
     x.strokeStyle = onHov(ch) ? C('--s3') : C('--line-2'); x.lineWidth = onHov(ch) ? 2.5 : 1.3;
     x.beginPath(); x.moveTo(px(n), py(n) + (full ? bh : 0)); x.lineTo(px(ch), py(ch)); x.stroke();
   }
-  if (t.root.L) {
+  if (isOpen(t.root)) {
     x.font = `700 10.5px ${FONT}`; x.fillStyle = C('--ink-3'); x.textAlign = 'center'; x.textBaseline = 'middle';
     const r = t.root, y0 = py(r) + (full ? bh : 0), y1 = py(r.L);
     x.fillText('yes', (px(r) + px(r.L)) / 2 - 10, (y0 + y1) / 2); x.fillText('no', (px(r) + px(r.R)) / 2 + 10, (y0 + y1) / 2);
@@ -852,27 +884,34 @@ function drawT1Tree() {
   T1.lay = [];
   const cn = critName();
   for (const n of all) {
-    const X0 = px(n), Y0 = py(n), sel = n.path === T1.selPath, hov = onHov(n);
+    const X0 = px(n), Y0 = py(n), sel = n.path === T1.selPath, hov = onHov(n), op = isOpen(n), fr = !!n.L && !op;
     if (full) {
       const bx = X0 - bw / 2;
-      x.fillStyle = n.L ? C('--surface') : pCol(n.v, .9); x.fillRect(bx, Y0, bw, bh);
-      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : C('--line-2'); x.lineWidth = sel || hov ? 2.5 : 1; if (sel) x.setLineDash([5, 3]);
+      x.fillStyle = op ? C('--surface') : pCol(n.v, .9); x.fillRect(bx, Y0, bw, bh);
+      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : fr ? C('--brand-2') : C('--line-2'); x.lineWidth = sel || hov ? 2.5 : fr ? 1.5 : 1;
+      if (sel) x.setLineDash([5, 3]); else if (fr) x.setLineDash([3, 3]);
       x.strokeRect(bx + .5, Y0 + .5, bw - 1, bh - 1); x.setLineDash([]);
       x.fillStyle = C('--ink'); x.textAlign = 'center'; x.textBaseline = 'top'; x.font = `700 11.5px ${FONT}`;
-      x.fillText(n.L ? `${FN(n.f)} ≤ ${n.thr.toFixed(2)}` : `Predict ${n.v > .5 ? '1 ▲' : '0 ●'}`, X0, Y0 + 5, bw - 6);
+      x.fillText(op ? `${FN(n.f)} ≤ ${n.thr.toFixed(2)}` : `Predict ${n.v > .5 ? '1 ▲' : '0 ●'}`, X0, Y0 + 5, bw - 6);
       x.font = `600 10.5px ${FONT}`; x.fillStyle = C('--ink-2');
       x.fillText(`${n.n} rows · ${n.imp.toFixed(2)}`, X0, Y0 + 21, bw - 6);
       const bwid = bw - 16, p1 = n.v; x.fillStyle = C('--s1'); x.fillRect(bx + 8, Y0 + 38, bwid * (1 - p1), 6); x.fillStyle = C('--s2'); x.fillRect(bx + 8 + bwid * (1 - p1), Y0 + 38, bwid * p1, 6);
-      T1.lay.push({n, box: [bx, Y0, bw, bh]});
+      if (fr) badge(x, X0, Y0 + bh, '+', C('--accent'));
+      if (op && num.has(n.path)) badge(x, bx + 2, Y0 + 2, num.get(n.path), n.path === newest ? C('--accent') : C('--brand'));
+      T1.lay.push({n, box: [bx, Y0, bw, bh + (fr ? 9 : 0)]});
     } else {
-      x.beginPath(); x.arc(X0, Y0, n.L ? cr * .8 : cr, 0, 2 * Math.PI);
-      x.fillStyle = n.L ? C('--surface') : pCol(n.v, 1.6); x.fill();
-      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : C('--ink-3'); x.lineWidth = sel || hov ? 2.5 : 1; x.stroke();
-      if (n.L && w / Math.pow(2, n.depth) >= 66 && n.depth <= 3) { x.font = `700 10.5px ${FONT}`; x.fillStyle = C('--ink'); x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`${FN(n.f)} ≤ ${n.thr.toFixed(2)}`, X0, Y0 - cr - 2); }
+      x.beginPath(); x.arc(X0, Y0, op ? cr * .8 : cr, 0, 2 * Math.PI);
+      x.fillStyle = op ? C('--surface') : pCol(n.v, 1.6); x.fill();
+      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : fr ? C('--accent') : C('--ink-3'); x.lineWidth = sel || hov || fr ? 2.5 : 1; x.stroke();
+      if (fr && cr >= 4) { x.strokeStyle = C('--accent'); x.lineWidth = 1.6; x.beginPath(); x.moveTo(X0 - cr * .55, Y0); x.lineTo(X0 + cr * .55, Y0); x.moveTo(X0, Y0 - cr * .55); x.lineTo(X0, Y0 + cr * .55); x.stroke(); }
+      if (op && w / Math.pow(2, n.depth) >= 66 && n.depth <= 3) { x.font = `700 10.5px ${FONT}`; x.fillStyle = C('--ink'); x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`${FN(n.f)} ≤ ${n.thr.toFixed(2)}`, X0, Y0 - cr - 2); }
       T1.lay.push({n, cx: X0, cy: Y0, r: Math.max(cr + 4, 9)});
     }
   }
-  $('#t1_tcap').textContent = `${t.leaves} leaves, depth ${t.depth}. ` + (full ? `Each box: the split rule (or the leaf's prediction), rows in the node · ${cn.toLowerCase()}, and the class mix (blue = 0, orange = 1).` : 'Too many nodes to label: hover a node for its rule. Leaves are coloured by their share of class 1.');
+  const K = nSplits(), k = T1.order.length;
+  $('#t1_tcap').textContent = `${k} of ${K} splits shown, ${nl} leaves (the full tree at these settings has ${t.leaves} leaves, depth ${t.depth}). ` +
+    (k < K ? 'Click a node marked + to split it. Next split always picks the split that lowers the total impurity most. ' : '') +
+    (full ? `Each box: the split rule (or the leaf's prediction), rows in the node · ${cn.toLowerCase()}, and the class mix (blue = 0, orange = 1).` : 'Too many nodes to label: hover a node for its rule.');
 }
 function hitTree(ev) {
   const mx = ev.offsetX, my = ev.offsetY;
@@ -884,7 +923,9 @@ function hitTree(ev) {
 }
 function nodeTip(n) {
   const k1 = Math.round(n.v * n.n);
-  return `<b>${n.L ? `Split: ${FN(n.f)} ≤ ${n.thr.toFixed(3)}` : `Leaf → ${CL(n.v > .5)}`}</b><br>Rule: ${rulePath(T1.tree.root, n)}<br>${n.n} rows: ${n.n - k1} ● / ${k1} ▲ · P(class 1) = ${n.v.toFixed(2)}<br>${critName()} = ${n.imp.toFixed(3)}${n.L ? '' : '<br>Stopped: ' + WHY[n.why]}`;
+  const op = isOpen(n);
+  return `<b>${op ? `Split: ${FN(n.f)} ≤ ${n.thr.toFixed(3)}` : `Leaf → ${CL(n.v > .5)}`}</b><br>Rule: ${rulePath(T1.tree.root, n)}<br>${n.n} rows: ${n.n - k1} ● / ${k1} ▲ · P(class 1) = ${n.v.toFixed(2)}<br>${critName()} = ${n.imp.toFixed(3)}` +
+    (op ? '' : n.L ? `<br><b>Can still be split:</b> ${FN(n.f)} ≤ ${n.thr.toFixed(2)}. Click its + in the tree.` : '<br>Stopped: ' + WHY[n.why]);
 }
 const WHY = {depth: 'max_depth reached', pure: 'node is pure', small: 'fewer than 2 × min_samples_leaf rows', nosplit: 'no split keeps min_samples_leaf rows on both sides'};
 function drawT1Curve() {
@@ -899,10 +940,19 @@ function drawT1Curve() {
 }
 function renderT1Main() {
   fitT1();
+  T1.sel = dispByPath(T1.selPath); T1.selPath = T1.sel.path;
   drawT1Map(); drawT1Tree(); drawT1Curve();
   const t = T1.tree, gap = T1.trA - T1.teA, best = T1.curve[T1.bestDepth - 1][1];
-  $('#t1_stats').innerHTML = stat('Train accuracy', pct(T1.trA), '') + stat('Test accuracy', pct(T1.teA), 'hi') + stat('Leaves', t.leaves) + stat('Depth', t.depth, '', 'max_depth ' + depF(S.t1_depth));
-  if (gap > .07) verdict('t1_verdict', 'no', `<b>Overfitting.</b> The tree is ${pct(gap, 0)} better on the rows it has seen than on new ones: the small leaves memorise noise. Best test accuracy on the curve is ${pct(best)} at max_depth ${depF(T1.bestDepth)}. Prune with a lower max_depth or a larger min_samples_leaf.`);
+  const K = nSplits(), k = T1.order.length, trD = accD(D.tr, T1.open), teD = accD(D.te, T1.open), cn = critName().toLowerCase();
+  $('#t1_stats').innerHTML = stat('Train accuracy', pct(trD), '', k < K ? `full tree ${pct(T1.trA)}` : '') + stat('Test accuracy', pct(teD), 'hi', k < K ? `full tree ${pct(T1.teA)}` : '') +
+    stat('Splits shown', `${k} of ${K}`, '', `${k + 1} leaves`) + stat('Full tree depth', t.depth, '', 'max_depth ' + depF(S.t1_depth));
+  if (!k && K) verdict('t1_verdict', 'in', `<b>Just the root.</b> One rectangle, so every row gets the majority class (${CL(t.root.v > .5)}): ${pct(trD)} train accuracy. Click the root in the tree, or press <b>Next split</b>, to make the first cut.`);
+  else if (k < K) {
+    const last = nodeByPath(t.root, T1.order[k - 1]), prev = new Set(T1.order.slice(0, -1)), trP = accD(D.tr, prev), teP = accD(D.te, prev), same = (last.L.v > .5) === (last.R.v > .5);
+    verdict('t1_verdict', 'in', `<b>Split ${k} of ${K}:</b> ${FN(last.f)} ≤ ${last.thr.toFixed(2)} cut a rectangle of ${last.n} rows in two, lowering its ${cn} from ${last.imp.toFixed(3)} by ${last.gain.toFixed(3)}. Train accuracy ${pct(trP)} → ${pct(trD)}, test ${pct(teP)} → ${pct(teD)}.` +
+      (same ? ` Both halves still predict ${CL(last.L.v > .5)}, so accuracy cannot change yet, but the purer halves set up the next splits.` : ''));
+  }
+  else if (gap > .07) verdict('t1_verdict', 'no', `<b>Overfitting.</b> The tree is ${pct(gap, 0)} better on the rows it has seen than on new ones: the small leaves memorise noise. Best test accuracy on the curve is ${pct(best)} at max_depth ${depF(T1.bestDepth)}. Prune with a lower max_depth or a larger min_samples_leaf.`);
   else if (T1.teA < best - .025) verdict('t1_verdict', 'wa', `<b>Underfitting.</b> Train and test accuracy are both lower than they could be. A deeper tree (max_depth ${depF(T1.bestDepth)}) reaches ${pct(best)} on test.`);
   else verdict('t1_verdict', 'ok', `<b>Good balance.</b> Test accuracy ${pct(T1.teA)} is within ${pct(Math.max(0, best - T1.teA))} of the best depth on the curve, and the train–test gap is small.`);
   $('#t1_py').innerHTML = `<b>from</b> sklearn.tree <b>import</b> DecisionTreeClassifier
@@ -981,6 +1031,7 @@ function renderT1Split() {
   const bb = T1.sc[0].best.gain >= T1.sc[1].best.gain ? T1.sc[0].best : T1.sc[1].best, has = Number.isFinite(bb.thr);
   let msg = '', kind = 'wa';
   if (!n.L) msg = `<b>This node is a leaf</b> (${WHY[n.why]}). ` + (has ? `If it were split, the best candidate would be ${FN(bb.f)} ≤ ${bb.thr.toFixed(2)} with a decrease of ${bb.gain.toFixed(3)}.` : 'No split is allowed here.');
+  else if (f === n.f && Math.abs(thr - n.thr) < 1e-3 && !isOpen(n)) { kind = 'ok'; msg = `<b>This is the split CART makes at this node.</b> It is not on the map yet: click the node's + in the tree to add it.`; }
   else if (f === n.f && Math.abs(thr - n.thr) < 1e-3) { kind = 'ok'; msg = `<b>This is the split CART chose:</b> the highest point of both curves. No other feature or threshold lowers the ${cn.toLowerCase()} more.`; }
   else if (has) msg = `<b>Not the best.</b> Your split lowers ${cn.toLowerCase()} by ${s.gain.toFixed(3)}; the tree uses ${FN(bb.f)} ≤ ${bb.thr.toFixed(2)}, which lowers it by ${bb.gain.toFixed(3)}. Press <b>Best split</b>.`;
   verdict('t1_sverdict', kind, msg);
@@ -1336,7 +1387,7 @@ $$('[role=tab]').forEach(b => {
   b.onclick = () => showTab(+b.dataset.t);
   b.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); showTab((curTab + (e.key === 'ArrowRight' ? 0 : 1)) % 3 + 1, true); } };
 });
-function dataChanged() { G.ds = $('#dsSel').value; G.n = +$('#nSel').value; G.noise = +$('#noiseSel').value; makeData(); T1.selPath = ''; rerender[curTab](); }
+function dataChanged() { G.ds = $('#dsSel').value; G.n = +$('#nSel').value; G.noise = +$('#noiseSel').value; makeData(); T1.selPath = ''; T1.order = []; T1.open = new Set(); rerender[curTab](); }
 $('#dsSel').onchange = dataChanged; $('#nSel').onchange = dataChanged; $('#noiseSel').onchange = dataChanged;
 $('#newBtn').onclick = () => { G.seed++; dataChanged(); };
 const clearCss = () => { for (const k in cssCache) delete cssCache[k]; LUT = null; };
@@ -1377,6 +1428,12 @@ function buildControls() {
 hooks.t2_k = () => { const p = rfp(); setRange('t2_mf', 1, p); setSlider('t2_mf', Math.min(S.t2_mf, p)); };
 hooks.t3_M = () => { setRange('t3_m', 0, S.t3_M); setSlider('t3_m', Math.min(S.t3_m, S.t3_M)); };
 hooks.t1_crit = () => { T1.spKey = ''; };
+hooks.t1_depth = () => { T1.full = true; };
+hooks.t1_leaf = () => { T1.full = true; };
+$('#t1_g0').onclick = () => { T1.full = false; T1.order = []; T1.open = new Set(); schedule(1); };
+$('#t1_gu').onclick = () => { if (!T1.order.length) return; T1.open.delete(T1.order.pop()); T1.full = false; schedule(1); };
+$('#t1_gn').onclick = () => { const fr = frontier(); if (!fr.length) return; let b = fr[0]; for (const n of fr) if (n.gain * n.W > b.gain * b.W) b = n; expandNode(b); selectNode(b); };
+$('#t1_gf').onclick = () => { T1.full = true; T1.order = bestFirst(T1.tree.root); T1.open = new Set(T1.order); schedule(1); };
 const presetRF = (B, mf, boot) => { stopPlay(); setSlider('t2_B', B); setSlider('t2_mf', mf); S.t2_boot = boot; $('#t2_boot').checked = boot; setSlider('t2_depth', 13); setSlider('t2_leaf', 1); schedule(2); };
 $('#t2_p1').onclick = () => { presetRF(1, rfp(), false); };
 $('#t2_p2').onclick = () => presetRF(100, rfp(), true);
@@ -1402,16 +1459,16 @@ hooks.t3_m = () => {};
 const cvOn = (id, fns) => { const c = $('#' + id); for (const k in fns) c.addEventListener(k, fns[k]); c.addEventListener('pointerleave', () => { hideTip(); if (fns.leave) fns.leave(); }); };
 cvOn('c1map', {
   pointermove: ev => { const P = T1.P; if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } hideTip(); return; }
-    const lf = leafAt(T1.tree.root, a, b); if (lf.path !== T1.hoverPath) { T1.hoverPath = lf.path; drawT1Map(); drawT1Tree(); } showTip(nodeTip(lf), ev); },
-  click: ev => { const P = T1.P; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) return; selectNode(leafAt(T1.tree.root, a, b)); },
+    const lf = dispLeafAt(a, b); if (lf.path !== T1.hoverPath) { T1.hoverPath = lf.path; drawT1Map(); drawT1Tree(); } showTip(nodeTip(lf), ev); },
+  click: ev => { const P = T1.P; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) return; selectNode(dispLeafAt(a, b)); },
   leave: () => { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } }
 });
 cvOn('c1tree', {
   pointermove: ev => { const n = hitTree(ev); if (n) { showTip(nodeTip(n), ev); if (n.path !== T1.hoverPath) { T1.hoverPath = n.path; drawT1Map(); drawT1Tree(); } } else { hideTip(); if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } } },
-  click: ev => { const n = hitTree(ev); if (n) selectNode(n); },
+  click: ev => { const n = hitTree(ev); if (!n) return; if (n.L && !isOpen(n)) expandNode(n); selectNode(n); },
   leave: () => { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } }
 });
-cvOn('c1dc', {click: ev => { const P = T1.dcP; if (!P) return; setSlider('t1_depth', clamp(Math.round(P.iX(ev.offsetX)), 1, 13)); schedule(1); },
+cvOn('c1dc', {click: ev => { const P = T1.dcP; if (!P) return; T1.full = true; setSlider('t1_depth', clamp(Math.round(P.iX(ev.offsetX)), 1, 13)); schedule(1); },
   pointermove: ev => { const P = T1.dcP; if (!P) return; const d = clamp(Math.round(P.iX(ev.offsetX)), 1, 13), c = T1.curve[d - 1]; showTip(`<b>max_depth ${depF(d)}</b><br>train ${pct(c[0])} · test ${pct(c[1])}<br>${c[2]} leaves`, ev); }});
 let dragSp = false;
 const spMove = ev => { const P = T1.spP; if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY), el = $('#t1_thr'); setSlider('t1_thr', clamp(+S.t1_f ? b : a, +el.min, +el.max)); schedule(1); };
