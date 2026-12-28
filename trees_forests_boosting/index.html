@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trees, Forests and Boosting Lab</title>
+<meta name="claude:search" content="Interactive teaching lab for tree-based machine learning with three tabs: decision trees, random forests and boosting. Grow a classification tree on 2D data and see how each split is chosen with Gini or entropy, watch bootstrap samples, voting, out-of-bag error and feature importance in a random forest, and step through gradient boosting and AdaBoost round by round. Plots on the left, sliders on the right, with short quizzes.">
+<meta name="description" content="Interactive lab for decision trees, random forests and boosting. Machine Learning II, IE University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Same system as the Association Rules and Regression labs: masthead, dataset bar, sticky tabs,
+   each part as plot-left / controls-right, one column on phones. IE University tokens throughout. */
+:root{
+  --ink:#0F0F0F; --ink-2:#434445; --ink-3:#6E7072; --line:#D6D8DA; --line-2:#BFC1C3;
+  --surface:#FFFFFF; --surface-2:#F8F8F8; --surface-3:#F1F2F4;
+  --brand:#000066; --brand-2:#0032A0; --accent:#0000DB; --accent-soft:#E6F7FF;
+  --s1:#0057D9; --s2:#FF5C00; --s3:#921AD4;
+  --good:#146B3A; --bad:#A80D22; --warn:#8A5A00;
+  --good-bg:#E6F6EC; --bad-bg:#FDECEE; --warn-bg:#FDF6E3;
+  --mast-bg:#000066; --on-brand:#FFFFFF;
+  --ui:"Montserrat",Arial,Helvetica,sans-serif;
+  --ed:"PT Serif",Georgia,"Times New Roman",serif;
+  --r:10px; --shadow:0 1px 2px rgba(15,15,15,.06), 0 8px 24px rgba(15,15,15,.05);
+  --p0:#AECBF5; --p1:#FFC59E; --pm:#F7F7F8;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#B57BE6;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  --p0:#1B3D73; --p1:#62300F; --pm:#1A1A24;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#B57BE6;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  --p0:#1B3D73; --p1:#62300F; --pm:#1A1A24;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--surface);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(21px,3vw,30px);line-height:1.2;font-weight:600;color:var(--brand)}
+h3{font-size:19px;font-weight:700;line-height:1.3}
+h4{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{background:var(--mast-bg);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px))}
+.mast .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:26px;display:flex;flex-direction:column;gap:16px}
+.mast img{height:60px;width:auto;align-self:flex-start}
+.mast p.eyebrow{max-width:none;font-family:var(--ui);font-size:12px}
+.mast h1{color:#fff}
+.mast p{color:#D9E0FF;max-width:66ch;font-family:var(--ed);font-size:18px;line-height:1.5}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;font-weight:600;color:#BDE8FF}
+</style>
+<header class="mast">
+  <div class="wrap">
+    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University">
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning II · Module 2 · Tree-based models</p>
+      <h1>Trees, Forests and Boosting Lab</h1>
+    </div>
+    <p>Grow a decision tree and see every split it makes. Then let hundreds of trees vote in a random forest, and finally train them one after another so each new tree fixes what the last ones got wrong.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>CART, random forest, gradient boosting and AdaBoost run live</span><span>Pairs with CTrees, Glaucoma_Grid and XGBoost notebooks</span></div>
+  </div>
+</header>
+
+<style>
+.dsbar{background:var(--surface-3);border-bottom:1px solid var(--line)}
+.dsbar .wrap{padding-block:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px}
+.dsbar label{font-weight:800;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.dsbar .f{display:flex;gap:8px;align-items:center}
+.dsbar select{font:600 14px var(--ui);padding:6px 8px;border:1.5px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);min-height:38px;max-width:100%}
+.dsbar .info{color:var(--ink-2);flex:1 1 240px}
+.dsbar .info b{color:var(--ink)}
+</style>
+<div class="dsbar"><div class="wrap">
+  <div class="f"><label for="dsSel">Dataset</label>
+  <select id="dsSel">
+    <option value="moons">Two moons</option>
+    <option value="circle">Circle</option>
+    <option value="xor">XOR checkerboard</option>
+    <option value="boxes">Boxes (tree-friendly)</option>
+    <option value="diag">Diagonal line</option>
+  </select></div>
+  <div class="f"><label for="nSel">Training rows</label>
+  <select id="nSel"><option value="150">150</option><option value="300" selected>300</option><option value="600">600</option></select></div>
+  <div class="f"><label for="noiseSel">Label noise</label>
+  <select id="noiseSel"><option value="0">0%</option><option value="0.05" selected>5%</option><option value="0.1">10%</option><option value="0.2">20%</option></select></div>
+  <button class="b alt" id="newBtn" type="button">New sample</button>
+  <span class="info" id="dsInfo"></span>
+  <button class="b alt" id="themeBtn" type="button">Light / dark</button>
+</div></div>
+
+<style>
+.tabsbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabsbar .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+[role=tab]{flex:0 0 auto;appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--ink-2);
+  font-family:var(--ui);font-size:14px;font-weight:700;padding:14px 14px;cursor:pointer;white-space:nowrap;min-height:48px}
+[role=tab]:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+[role=tab] .num{font-size:12px;font-weight:800;color:var(--ink-3);margin-right:7px}
+[role=tab][aria-selected=true] .num{color:var(--brand-2)}
+
+.lab{padding-block:28px 48px}
+.labhead{max-width:72ch;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.labhead .lede{font-family:var(--ed);font-size:19px;line-height:1.5;color:var(--ink-2)}
+.parth{display:flex;align-items:baseline;gap:10px;margin:8px 0 14px;color:var(--ink)}
+.parth .pn{font-size:12px;font-weight:800;color:var(--on-brand);background:var(--brand-2);border-radius:4px;padding:2px 8px;flex:0 0 auto}
+.part + .part{border-top:1px solid var(--line);padding-top:26px;margin-top:30px}
+.part .sub{font-family:var(--ed);font-size:17px;color:var(--ink-2);max-width:72ch;margin:-6px 0 16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:880px){.cols{grid-template-columns:1fr}}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:620px){.duo{grid-template-columns:1fr}}
+.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
+.plotcard + .plotcard, .duo + .plotcard, .plotcard + .duo{margin-top:14px}
+.duo .plotcard + .plotcard{margin-top:0}
+.plotcard h4{font-size:13.5px;letter-spacing:.01em;color:var(--ink-2);margin-bottom:8px;font-weight:700}
+.panel .plotcard{box-shadow:none;margin-top:14px}
+canvas{width:100%;display:block;touch-action:manipulation}
+canvas.hov{cursor:crosshair}
+canvas.drag{cursor:ew-resize;touch-action:none}
+.cap{font-size:13.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}
+
+.ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.ctl label,.ctl .lbl{font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ctl .v{font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand);background:var(--surface-3);padding:1px 7px;border-radius:5px;font-size:13px;white-space:nowrap}
+.ctl .hint{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.ctl select{font:600 14px var(--ui);padding:7px 8px;border:1.5px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);min-height:40px;width:100%}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;margin-bottom:14px}
+.chk input{margin-top:2px;accent-color:var(--accent);width:18px;height:18px;flex:0 0 auto}
+.seg{display:inline-flex;border:1.5px solid var(--line-2);border-radius:7px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--surface);color:var(--ink-2);font:700 13px var(--ui);padding:8px 14px;cursor:pointer;min-height:38px}
+.seg button + button{border-left:1.5px solid var(--line-2)}
+.seg button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
+button.b{appearance:none;font-family:var(--ui);font-size:13px;font-weight:800;letter-spacing:.02em;padding:9px 14px;min-height:40px;
+  border-radius:7px;border:1.5px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer}
+button.b.alt{background:transparent;color:var(--brand);border-color:var(--line-2)}
+button.b:hover{filter:brightness(1.12)}
+.dsbar button.b{min-height:38px;padding:6px 12px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+.stat .k{font-size:12.5px;font-weight:700;color:var(--ink-3);display:block;line-height:1.3}
+.stat .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;display:block;overflow-wrap:anywhere}
+.stat .s{font-size:12px;color:var(--ink-3);display:block;line-height:1.35}
+.stat.hi .v{color:var(--s2)}
+.stat.ok .v{color:var(--good)}
+.stat.no .v{color:var(--bad)}
+.verdict{margin-top:14px;border-radius:8px;padding:11px 13px;font-size:14.5px;line-height:1.5;border:1px solid}
+.verdict.ok{background:var(--good-bg);border-color:var(--good)}
+.verdict.no{background:var(--bad-bg);border-color:var(--bad)}
+.verdict.wa{background:var(--warn-bg);border-color:var(--warn)}
+.verdict .ic{font-weight:800;margin-right:4px}
+.task{background:var(--accent-soft);border:1px solid var(--line);border-left:4px solid var(--brand-2);border-radius:8px;padding:13px 15px;margin-top:16px}
+.task h4{color:var(--brand);margin-bottom:5px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.task ol{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
+.task li+li{margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink-2);margin-top:8px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:16px;height:3px;border-radius:2px;flex:0 0 auto;display:inline-block}
+.key.dash{background:none!important;border-top:2px dashed currentColor;height:0}
+.key.dot{width:10px;height:10px;border-radius:50%}
+.key.tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--s2);border-radius:0}
+.key.sq{width:14px;height:14px;border-radius:3px}
+.formula{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;overflow-x:auto;white-space:pre}
+.formula b{color:var(--brand)}
+.codeh{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-top:14px;display:block}
+.codeh + .formula{margin-top:4px}
+code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.92em;background:var(--surface-3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:7px;max-width:320px;box-shadow:var(--shadow);display:none}
+.status{font-size:12.5px;font-weight:700;color:var(--warn);min-height:18px}
+
+.thumbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.thumbs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.thumbs button{appearance:none;border:2px solid var(--line);border-radius:7px;padding:3px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:stretch;min-width:0}
+.thumbs button span{font:700 11px var(--ui);color:var(--ink-3)}
+.thumbs button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--accent-soft)}
+.thumbs button[aria-pressed=true] span{color:var(--brand)}
+.thumbs canvas{border-radius:4px}
+
+.imp{display:flex;flex-direction:column;gap:5px}
+.imp .r{display:grid;grid-template-columns:34px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.imp .bar{height:12px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.imp .bar i{display:block;height:100%;background:var(--line-2);border-radius:4px}
+.imp .r.inf .bar i{background:var(--brand-2)}
+.imp .r .val{text-align:right;color:var(--ink-2)}
+
+.boot{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+@media (max-width:480px){.boot{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.boot div{border:1.5px solid var(--line-2);border-radius:6px;padding:4px 2px;text-align:center;background:var(--surface);min-width:0}
+.boot div b{display:block;font-size:12px;color:var(--ink-3)}
+.boot div span{display:block;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.boot div.k1{background:var(--accent-soft);border-color:var(--brand-2)}
+.boot div.k2{background:var(--brand-2);border-color:var(--brand-2)}
+.boot div.k2 b,.boot div.k2 span{color:var(--on-brand)}
+.boot div.k0{border-style:dashed;background:transparent}
+.boot div.k0 span{color:var(--ink-3);font-size:12px;font-weight:700;padding-block:2px}
+.samp{font-size:13.5px;color:var(--ink-2);margin-top:10px;line-height:1.5;overflow-wrap:anywhere}
+
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+td:first-child{font-weight:700;color:var(--ink-2);width:24%}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.cmp .stat .v{font-size:26px}
+
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.qcard .qn{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.qcard .qq{font-weight:700;font-size:15px;line-height:1.45}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{appearance:none;text-align:left;font-family:var(--ui);font-size:14px;font-weight:600;padding:8px 10px;min-height:40px;
+  border:1.5px solid var(--line-2);background:var(--surface-2);color:var(--ink);border-radius:6px;cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--brand-2)}
+.opts button:disabled{cursor:default}
+.opts button.right{border-color:var(--good);background:var(--good-bg)}
+.opts button.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.fb{font-size:14px;line-height:1.5;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px}
+.score{font-size:15px;font-weight:700;margin-top:12px}
+.foot{border-top:1px solid var(--line);background:var(--surface-2)}
+.foot .wrap{padding-block:22px;font-size:13.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+</style>
+<div class="tabsbar"><div class="wrap" role="tablist" aria-label="Labs" id="tabs">
+  <button role="tab" aria-selected="true" aria-controls="lab1" data-t="1" id="tab1"><span class="num">1</span>Decision trees</button>
+  <button role="tab" aria-selected="false" aria-controls="lab2" data-t="2" id="tab2" tabindex="-1"><span class="num">2</span>Random forests</button>
+  <button role="tab" aria-selected="false" aria-controls="lab3" data-t="3" id="tab3" tabindex="-1"><span class="num">3</span>Boosting</button>
+</div></div>
+
+<main class="wrap">
+
+<!-- ======================= TAB 1: DECISION TREES ======================= -->
+<section class="lab" id="lab1" role="tabpanel" aria-labelledby="tab1">
+  <div class="labhead">
+    <span class="eyebrow">Tab 1 · Decision trees (CART)</span>
+    <h2>A tree is a list of if–then rules that cuts the space into boxes</h2>
+    <p class="lede">At every node CART tries every feature and every threshold, and keeps the one split that makes the two children purest. Each leaf is a rectangle with one prediction. Grow the tree deeper and training accuracy keeps climbing, while test accuracy peaks and then falls.</p>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">1A</span>Grow the tree</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard"><h4>Feature space: each leaf is a rectangle, shaded by its share of class 1</h4>
+          <canvas id="c1map" class="hov" role="img" aria-label="Scatter of the training data with the tree's rectangular leaf regions"></canvas>
+          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>class 0</span><span><i class="key tri"></i>class 1</span><span><i class="key sq" style="background:var(--p0)"></i>leaf predicts 0</span><span><i class="key sq" style="background:var(--p1)"></i>leaf predicts 1</span><span>Hover a region to read its rule. Click it to inspect it in 1B.</span></div></div>
+        <div class="plotcard"><h4>The tree itself (click any node to inspect its split in 1B)</h4>
+          <canvas id="c1tree" class="hov" role="img" aria-label="Diagram of the fitted decision tree"></canvas>
+          <div class="cap" id="t1_tcap"></div></div>
+        <div class="plotcard"><h4>Accuracy for every max_depth (same min_samples_leaf)</h4><canvas id="c1dc" class="hov" role="img" aria-label="Train and test accuracy by tree depth"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>train</span><span><i class="key" style="background:var(--s2)"></i>test</span><span>Click to set the depth.</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="ctl"><span class="lbl">Split criterion</span>
+          <div class="seg" role="group" aria-label="Split criterion"><button data-seg="t1_crit" data-v="gini" aria-pressed="true">Gini</button><button data-seg="t1_crit" data-v="entropy" aria-pressed="false">Entropy</button></div></div>
+        <div id="t1_ctl"></div>
+        <label class="chk"><input type="checkbox" id="t1_test"> Show test points (hollow) on the map</label>
+        <div class="stats" id="t1_stats"></div>
+        <div class="verdict wa" id="t1_verdict"></div>
+        <span class="codeh">In scikit-learn</span><div class="formula" id="t1_py"></div>
+        <div class="task"><h4>Try this</h4><ol>
+          <li>Start at max_depth 1, then add one level at a time. When does test accuracy stop improving?</li>
+          <li>Set max_depth to None and min_samples_leaf to 1. Training accuracy hits 100%. Hover the tiny leaves: what are they fitting?</li>
+          <li>Now raise min_samples_leaf instead of cutting depth. Which gives the better test accuracy?</li>
+          <li>Switch to the <b>Diagonal line</b> dataset. Why does the tree need so many leaves for one straight line?</li>
+        </ol></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">1B</span>How one split is chosen</h3>
+    <p class="sub">Pick a node (in the tree or on the map). For each feature, every threshold between two neighbouring values is a candidate. The curve shows how much each candidate lowers impurity. CART keeps the highest point of either curve.</p>
+    <div class="cols">
+      <div>
+        <div class="duo">
+          <div class="plotcard"><h4 id="t1_sph">Rows in the selected node</h4><canvas id="c1sp" class="drag" role="img" aria-label="Rows of the selected node with the candidate split line; drag to move it"></canvas>
+            <div class="cap">Drag across the plot to move the threshold.</div></div>
+          <div class="plotcard"><h4 id="t1_gch">Impurity decrease for every threshold</h4><canvas id="c1gc" class="hov" role="img" aria-label="Impurity decrease against threshold for both features"></canvas>
+            <div class="legend"><span><i class="key" style="background:var(--brand-2)"></i>split on x₁</span><span><i class="key" style="background:var(--s3)"></i>split on x₂</span><span>Click a curve to pick that split.</span></div></div>
+        </div>
+        <div class="formula" id="t1_formula"></div>
+      </div>
+      <div class="panel">
+        <div class="ctl"><span class="lbl">Split on feature</span>
+          <div class="seg" role="group" aria-label="Feature"><button data-seg="t1_f" data-v="0" aria-pressed="true">x₁ (horizontal)</button><button data-seg="t1_f" data-v="1" aria-pressed="false">x₂ (vertical)</button></div></div>
+        <div id="t1_ctl2"></div>
+        <div class="btnrow"><button class="b" id="t1_best" type="button">Best split for this node</button><button class="b alt" id="t1_root" type="button">Back to the root</button><button class="b alt" id="t1_up" type="button">Parent node</button></div>
+        <div class="stats" id="t1_sstats"></div>
+        <div class="verdict wa" id="t1_sverdict"></div>
+        <div class="task"><h4>Try this</h4><ol>
+          <li>At the root, drag the threshold to the far left. Why is the decrease almost zero when one child is tiny?</li>
+          <li>Switch between Gini and Entropy in 1A. Do the curves change shape? Does the best split move?</li>
+          <li>Load <b>XOR checkerboard</b> and look at the root. Every single split looks useless, yet two splits together are perfect. That is the price of a greedy search.</li>
+          <li>Click a leaf. Why did the tree stop there?</li>
+        </ol></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">✓</span>Check yourself</h3>
+    <div class="qgrid" id="q1"></div><p class="score" id="q1s"></p>
+  </div>
+</section>
+
+<!-- ======================= TAB 2: RANDOM FORESTS ======================= -->
+<section class="lab" id="lab2" role="tabpanel" aria-labelledby="tab2" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Tab 2 · Bagging and random forests</span>
+    <h2>Many noisy trees, one steady vote</h2>
+    <p class="lede">A single deep tree has low bias but high variance: change the sample and it changes a lot. A random forest grows each tree on a bootstrap sample and lets each split look at only a few random features. The trees disagree, and averaging their votes cancels much of that variance.</p>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">2A</span>Grow a forest</h3>
+    <div class="cols">
+      <div>
+        <div class="duo">
+          <div class="plotcard"><h4 id="t2_oneh">One tree</h4><canvas id="c2one" class="hov" role="img" aria-label="Decision regions of one tree with its bootstrap sample"></canvas>
+            <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>in the bootstrap sample (bigger = drawn more often)</span><span><i class="key dot" style="background:none;border:1.5px solid var(--ink-3)"></i>out-of-bag</span></div></div>
+          <div class="plotcard"><h4 id="t2_allh">The forest</h4><canvas id="c2all" class="hov" role="img" aria-label="Share of trees voting class 1 across the feature space"></canvas>
+            <div class="legend"><span><i class="key sq" style="background:var(--p0)"></i>most trees vote 0</span><span><i class="key sq" style="background:var(--pm);outline:1px solid var(--line-2)"></i>split vote</span><span><i class="key sq" style="background:var(--p1)"></i>most vote 1</span></div></div>
+        </div>
+        <div class="plotcard"><h4>The first 12 trees, each grown on its own bootstrap sample (click one to show it above)</h4>
+          <div class="thumbs" id="t2_thumbs"></div></div>
+        <div class="plotcard"><h4>Test error as trees are added</h4><canvas id="c2err" class="hov" role="img" aria-label="Error rate against number of trees"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--brand-2)"></i>forest, test error</span><span><i class="key" style="background:var(--s3)"></i>forest, out-of-bag error</span><span><i class="key dot" style="background:var(--line-2)"></i>each single tree, test error</span><span><i class="key dash" style="color:var(--ink-3)"></i>average single tree</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="btnrow"><button class="b alt" id="t2_p1" type="button">One deep tree</button><button class="b alt" id="t2_p2" type="button">Bagging</button><button class="b alt" id="t2_p3" type="button">Random forest</button><button class="b alt" id="t2_seed" type="button">Re-grow</button></div>
+        <div id="t2_ctl"></div>
+        <label class="chk"><input type="checkbox" id="t2_boot" checked> Bootstrap sampling (bootstrap=True)</label>
+        <p class="status" id="t2_status" role="status"></p>
+        <div class="stats" id="t2_stats"></div>
+        <div class="verdict wa" id="t2_verdict"></div>
+        <div class="plotcard"><h4>Feature importance (mean decrease in Gini)</h4><div class="imp" id="t2_imp"></div>
+          <div class="cap">x₁ and x₂ draw the picture; z₁, z₂… are pure noise. Fully grown trees still give noise some credit, because tiny nodes can always find a split. Raise min_samples_leaf and watch it shrink.</div></div>
+        <span class="codeh">In scikit-learn</span><div class="formula" id="t2_py"></div>
+        <div class="task"><h4>Try this</h4><ol>
+          <li>Press <b>One deep tree</b>, then <b>Bagging</b>. How much does averaging 100 trees beat the average single tree?</li>
+          <li>Compare <b>Bagging</b> and <b>Random forest</b>. Watch the tree correlation ρ. Which one decorrelates the trees?</li>
+          <li>Drag the number of trees to 200. Does the test error ever go back up?</li>
+          <li>Add 8 noise features. Does the importance chart still find x₁ and x₂? Is OOB error close to test error?</li>
+        </ol></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">2B</span>The two ingredients: bootstrap and decorrelation</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard"><h4>A bootstrap sample of 20 rows: draw 20 times with replacement</h4>
+          <div class="boot" id="t2_boot20"></div>
+          <p class="samp" id="t2_samp"></p>
+          <div class="btnrow" style="margin:12px 0 4px"><button class="b" id="t2_draw1" type="button">Draw one sample</button><button class="b alt" id="t2_draw200" type="button">Draw 200 more</button><button class="b alt" id="t2_drawR" type="button">Reset</button></div>
+          <canvas id="c2bs" role="img" aria-label="Share of distinct rows in each bootstrap sample with running mean"></canvas>
+          <div class="legend"><span><i class="key dot" style="background:var(--line-2)"></i>one sample</span><span><i class="key" style="background:var(--brand-2)"></i>running mean</span><span><i class="key dash" style="color:var(--s2)"></i>theory 1 − (1 − 1/n)ⁿ</span></div></div>
+        <div class="plotcard"><h4>Why decorrelated trees average better</h4><canvas id="c2rho" role="img" aria-label="Variance of an average of B trees for several correlations"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--s2)"></i>chosen ρ</span><span><i class="key dash" style="color:var(--s3)"></i>ρ measured in your forest</span><span><i class="key" style="background:var(--line-2)"></i>ρ = 0, 0.25, 0.5, 0.75</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="stats" id="t2_bstats"></div>
+        <div class="formula">P(a row is never drawn) = (1 − 1/n)ⁿ → e⁻¹ ≈ 0.368
+So each tree sees about <b>63.2%</b> of the distinct rows.
+The other ~36.8% are its <b>out-of-bag</b> rows: a free test set.</div>
+        <div id="t2_ctl2" style="margin-top:16px"></div>
+        <div class="formula">Var(average of B trees) = <b>ρσ²</b> + (1 − ρ)σ² / B
+Adding trees removes only the second term.
+Lowering ρ (smaller max_features) shrinks the first.</div>
+        <div class="verdict wa" id="t2_rverdict"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">✓</span>Check yourself</h3>
+    <div class="qgrid" id="q2"></div><p class="score" id="q2s"></p>
+  </div>
+</section>
+
+<!-- ======================= TAB 3: BOOSTING ======================= -->
+<section class="lab" id="lab3" role="tabpanel" aria-labelledby="tab3" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Tab 3 · Boosting</span>
+    <h2>Small trees, trained in sequence, each fixing the last one's errors</h2>
+    <p class="lede">Boosting starts from a weak model and adds shallow trees one at a time. Each new tree targets what the current model still gets wrong: the residuals in gradient boosting, the misclassified rows in AdaBoost. A learning rate λ keeps every step small. Unlike a random forest, too many trees can overfit.</p>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">3A</span>Gradient boosting: each tree fits the residuals</h3>
+    <p class="sub">A one-feature regression so you can see every step. F₀ is the mean of y. Tree m is fitted to the residuals yᵢ − Fₘ₋₁(xᵢ), and only λ times its prediction is added.</p>
+    <div class="cols">
+      <div>
+        <div class="plotcard"><h4 id="t3_fith">Model after m trees</h4><canvas id="c3fit" class="hov" role="img" aria-label="Training data, true function and boosted model"></canvas>
+          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>training rows</span><span><i class="key dash" style="color:var(--ink-3)"></i>true function</span><span><i class="key" style="background:var(--line-2)"></i>Fₘ₋₁ (before this tree)</span><span><i class="key" style="background:var(--brand-2);height:4px"></i>Fₘ (after this tree)</span></div></div>
+        <div class="plotcard"><h4 id="t3_resh">Tree m is fitted to what is left: the residuals</h4><canvas id="c3res" class="hov" role="img" aria-label="Residuals and the tree fitted to them"></canvas>
+          <div class="legend"><span><i class="key dot" style="background:var(--s3)"></i>residual yᵢ − Fₘ₋₁(xᵢ)</span><span><i class="key" style="background:var(--s2);height:4px"></i>tree m</span><span><i class="key dash" style="color:var(--s2)"></i>λ × tree m (what is added)</span></div></div>
+        <div class="plotcard"><h4>Error as trees are added</h4><canvas id="c3err" class="hov" role="img" aria-label="Train and test mean squared error by number of trees"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>train MSE</span><span><i class="key" style="background:var(--s2)"></i>test MSE</span><span><i class="key dash" style="color:var(--ink-3)"></i>noise σ² (best possible)</span><span>Click to jump to that many trees.</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="btnrow"><button class="b alt" id="t3_back" type="button" aria-label="Step back one tree">◀ Back</button><button class="b" id="t3_step" type="button">Add a tree ▶</button><button class="b alt" id="t3_play" type="button">Play</button><button class="b alt" id="t3_bestm" type="button">Best m</button></div>
+        <div id="t3_ctl"></div>
+        <div class="ctl"><label for="t3_fn">True function</label><select id="t3_fn"><option value="wave">Wave with trend</option><option value="steps">Steps</option><option value="bump">Single bump</option></select></div>
+        <div class="btnrow"><button class="b alt" id="t3_new" type="button">New sample</button></div>
+        <div class="stats" id="t3_stats"></div>
+        <div class="verdict wa" id="t3_verdict"></div>
+        <div class="formula" id="t3_formula"></div>
+        <span class="codeh">In scikit-learn / XGBoost</span><div class="formula" id="t3_py"></div>
+        <div class="task"><h4>Try this</h4><ol>
+          <li>Press <b>Add a tree</b> a few times with λ = 0.1. Watch the residual plot: what does each stump find?</li>
+          <li>Set λ = 1 and press <b>Play</b>. How fast does it fit, and what happens to test error after the best m?</li>
+          <li>Halve λ. How many more trees do you need to reach the same test error? (Total strength ≈ λ × M.)</li>
+          <li>Try depth 3 instead of stumps. Fewer trees, but does it overfit sooner?</li>
+        </ol></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">3B</span>AdaBoost: re-weight the mistakes</h3>
+    <p class="sub">Classification on the dataset chosen at the top. Every row starts with the same weight. After each stump, misclassified rows get heavier, so the next stump has to pay attention to them. Each stump votes with weight α, larger when its weighted error ε is smaller.</p>
+    <div class="cols">
+      <div>
+        <div class="duo">
+          <div class="plotcard"><h4 id="t3_awh">Round t: weights and stump t</h4><canvas id="c3aw" class="hov" role="img" aria-label="Rows sized by weight and the current weak learner"></canvas>
+            <div class="legend"><span>Size = weight before round t</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>misclassified by stump t</span></div></div>
+          <div class="plotcard"><h4 id="t3_aeh">The weighted vote of stumps 1…t</h4><canvas id="c3ae" class="hov" role="img" aria-label="Ensemble decision regions after t rounds"></canvas>
+            <div class="legend"><span><i class="key sq" style="background:var(--p0)"></i>vote for 0</span><span><i class="key sq" style="background:var(--p1)"></i>vote for 1</span><span>Paler = closer vote</span></div></div>
+        </div>
+        <div class="plotcard"><h4>Error by round</h4><canvas id="c3ac" class="hov" role="img" aria-label="Train and test error of the ensemble, and weighted error of each stump"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>ensemble, train error</span><span><i class="key" style="background:var(--s2)"></i>ensemble, test error</span><span><i class="key dot" style="background:var(--s3)"></i>weighted error ε of stump t alone</span></div></div>
+      </div>
+      <div class="panel">
+        <div class="btnrow"><button class="b alt" id="t3_aback" type="button" aria-label="Previous round">◀ Back</button><button class="b" id="t3_astep" type="button">Next round ▶</button><button class="b alt" id="t3_aplay" type="button">Play</button></div>
+        <div id="t3_ctl2"></div>
+        <div class="stats" id="t3_astats"></div>
+        <div class="formula" id="t3_aformula"></div>
+        <div class="verdict wa" id="t3_averdict"></div>
+        <span class="codeh">In scikit-learn</span><div class="formula" id="t3_apy"></div>
+        <div class="task"><h4>Try this</h4><ol>
+          <li>Step through rounds 1 to 5. Which rows grow after each round?</li>
+          <li>Why is ε of a single stump always close to 0.5 after many rounds, while the ensemble keeps improving?</li>
+          <li>Use <b>Circle</b>. One stump is useless. How many rounds until the vote draws a closed shape?</li>
+          <li>Set label noise to 20% at the top. Where does the weight pile up, and what does that do to test error?</li>
+        </ol></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">3C</span>Bagging versus boosting</h3>
+    <div class="tblwrap"><table>
+      <thead><tr><th></th><th>Bagging · random forest</th><th>Boosting · AdaBoost, GBM, XGBoost</th></tr></thead>
+      <tbody>
+        <tr><td>How trees are built</td><td>Independently, in parallel, each on a bootstrap sample</td><td>In sequence, each one fixing the errors of the model so far</td></tr>
+        <tr><td>Typical trees</td><td>Deep, low bias and high variance</td><td>Shallow (stumps to depth 6), high bias and low variance</td></tr>
+        <tr><td>Mainly reduces</td><td>Variance</td><td>Bias (and some variance)</td></tr>
+        <tr><td>More trees…</td><td>Never overfit. Error levels off, it only costs time</td><td>Can overfit. Tune with λ and early stopping on a validation set</td></tr>
+        <tr><td>Key hyperparameters</td><td><code>n_estimators</code>, <code>max_features</code>, <code>max_depth</code>, <code>min_samples_leaf</code></td><td><code>n_estimators</code> (M), <code>learning_rate</code> (λ), <code>max_depth</code> (d); in XGBoost also <code>subsample</code>, <code>colsample_bytree</code></td></tr>
+        <tr><td>Built-in validation</td><td>Out-of-bag error</td><td>Validation set with early stopping</td></tr>
+      </tbody>
+    </table></div>
+    <div class="cmp" id="t3_cmp"></div>
+    <p class="cap" id="t3_cmpcap"></p>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">✓</span>Check yourself</h3>
+    <div class="qgrid" id="q3"></div><p class="score" id="q3s"></p>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap"><span>Machine Learning II · IE University · Trees, forests and boosting lab</span><span>Data are simulated. Every model is fitted live in your browser.</span></div></footer>
+<div id="tip" role="status"></div>
+
+<script>
+"use strict";
+{
+/* ======================= helpers ======================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pct = (v, d = 1) => Number.isFinite(v) ? (v * 100).toFixed(d) + '%' : '—';
+const f2 = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
+const mean = a => { let s = 0; for (const v of a) s += v; return a.length ? s / a.length : NaN; };
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const FN = f => f === 0 ? 'x₁' : f === 1 ? 'x₂' : 'z' + String(f - 1).split('').map(d => SUBS[d]).join('');
+const CL = c => c ? 'class 1 ▲' : 'class 0 ●';
+
+const cssCache = {};
+const C = n => cssCache[n] || (cssCache[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const FONT = '"Montserrat",Arial,sans-serif';
+function hex2rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+const mixA = (A, B, t) => A.map((v, i) => Math.round(v + (B[i] - v) * t));
+let LUT = null, LUTdark = null;
+function lut() {
+  const d = isDark();
+  if (LUT && LUTdark === d) return LUT;
+  const mid = hex2rgb(d ? '#1A1A24' : '#F7F7F8'), c0 = hex2rgb(d ? '#1B3D73' : '#AECBF5'), c1 = hex2rgb(d ? '#62300F' : '#FFC59E');
+  LUT = []; LUTdark = d;
+  for (let k = 0; k <= 255; k++) { const t = (k / 255 - .5) * 2; LUT.push(t < 0 ? mixA(mid, c0, -t) : mixA(mid, c1, t)); }
+  return LUT;
+}
+const pArr = (p, s = 1) => lut()[Math.round(clamp(.5 + (p - .5) * s, 0, 1) * 255)];
+const pCol = (p, s = 1) => 'rgb(' + pArr(p, s).join(',') + ')';
+
+function cv(id, h) {
+  const c = $('#' + id), w = Math.max(200, c.clientWidth), dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px';
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  return {c, x, w, h};
+}
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const tfmt = v => String(+v.toPrecision(3));
+/* line/scatter plot frame */
+function frame(id, h, xr, yr, o = {}) {
+  const {x, w} = cv(id, h), m = Object.assign({l: 50, r: 14, t: 10, b: 38}, o.m || {});
+  const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const P = {x, w, h, l: m.l, t: m.t, pw, ph, xr, yr,
+    X: v => m.l + (v - xr[0]) / (xr[1] - xr[0]) * pw, Y: v => m.t + ph - (v - yr[0]) / (yr[1] - yr[0]) * ph,
+    iX: px => xr[0] + (px - m.l) / pw * (xr[1] - xr[0])};
+  x.font = `600 11px ${FONT}`; x.lineWidth = 1; x.strokeStyle = C('--line'); x.fillStyle = C('--ink-3');
+  x.textAlign = 'right'; x.textBaseline = 'middle';
+  for (const v of niceTicks(yr[0], yr[1], o.ny || 4)) { const yy = P.Y(v); x.beginPath(); x.moveTo(m.l, yy); x.lineTo(m.l + pw, yy); x.stroke(); x.fillText((o.yf || tfmt)(v), m.l - 6, yy); }
+  x.textAlign = 'center'; x.textBaseline = 'top';
+  for (const v of (o.xt || niceTicks(xr[0], xr[1], Math.max(3, Math.floor(pw / 80))))) { const xx = P.X(v); x.beginPath(); x.moveTo(xx, m.t + ph); x.lineTo(xx, m.t + ph + 4); x.stroke(); x.fillText((o.xf || tfmt)(v), xx, m.t + ph + 6); }
+  x.strokeStyle = C('--line-2'); x.beginPath(); x.moveTo(m.l, m.t); x.lineTo(m.l, m.t + ph); x.lineTo(m.l + pw, m.t + ph); x.stroke();
+  x.fillStyle = C('--ink-2'); x.font = `700 11.5px ${FONT}`;
+  if (o.xl) { x.textBaseline = 'bottom'; x.fillText(o.xl, m.l + pw / 2, h - 1); }
+  if (o.yl) { x.save(); x.translate(11, m.t + ph / 2); x.rotate(-Math.PI / 2); x.textBaseline = 'middle'; x.fillText(o.yl, 0, 0); x.restore(); }
+  return P;
+}
+function line(x, P, xs, ys, col, lw = 2, dash) {
+  x.save(); x.beginPath(); x.rect(P.l, P.t - 2, P.pw, P.ph + 4); x.clip();
+  x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; if (dash) x.setLineDash(dash);
+  x.beginPath(); let st = false;
+  for (let i = 0; i < xs.length; i++) { const v = ys[i]; if (!Number.isFinite(v)) { st = false; continue; } const px = P.X(xs[i]), py = P.Y(v); st ? x.lineTo(px, py) : x.moveTo(px, py); st = true; }
+  x.stroke(); x.restore();
+}
+function vmark(x, P, v, col = C('--ink-2')) { const px = P.X(v); x.save(); x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(px, P.t); x.lineTo(px, P.t + P.ph); x.stroke(); x.restore(); }
+/* square feature-space plot on [0,1]^2 */
+function sqPlot(id, maxH = 520) {
+  const c = $('#' + id), w = Math.max(200, c.clientWidth), m = {l: 30, r: 8, t: 8, b: 28};
+  const side = Math.max(120, Math.min(w - m.l - m.r, maxH - m.t - m.b)), h = side + m.t + m.b;
+  const {x} = cv(id, h), l = Math.round((w - side - m.l - m.r) / 2) + m.l;
+  return {x, w, h, l, t: m.t, pw: side, ph: side, X: v => l + v * side, Y: v => m.t + (1 - v) * side, inv: (px, py) => [(px - l) / side, 1 - (py - m.t) / side]};
+}
+function sqAxes(P) {
+  const x = P.x; x.strokeStyle = C('--line-2'); x.lineWidth = 1; x.strokeRect(P.l + .5, P.t + .5, P.pw - 1, P.ph - 1);
+  x.font = `600 11px ${FONT}`; x.fillStyle = C('--ink-3'); x.textAlign = 'center'; x.textBaseline = 'top';
+  for (const v of [0, .5, 1]) x.fillText(v, P.X(v), P.t + P.ph + 4);
+  x.textAlign = 'right'; x.textBaseline = 'middle'; for (const v of [0, .5, 1]) x.fillText(v, P.l - 5, P.Y(v));
+  x.font = `700 12px ${FONT}`; x.fillStyle = C('--ink-2'); x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('x₁ →', P.X(.5) + 12, P.t + P.ph + 4);
+  x.save(); x.translate(P.l - 22, P.Y(.5) - 12); x.rotate(-Math.PI / 2); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('x₂ →', 0, 0); x.restore();
+}
+function mark(x, px, py, cls, r, mode) { // mode: fill | hollow | faint
+  x.beginPath();
+  if (cls) { x.moveTo(px, py - r * 1.2); x.lineTo(px + r * 1.1, py + r * .75); x.lineTo(px - r * 1.1, py + r * .75); x.closePath(); }
+  else x.arc(px, py, r, 0, 2 * Math.PI);
+  const col = C(cls ? '--s2' : '--s1');
+  if (mode === 'hollow') { x.strokeStyle = col; x.lineWidth = 1.4; x.stroke(); }
+  else { x.globalAlpha = mode === 'faint' ? .16 : 1; x.fillStyle = col; x.fill(); if (mode !== 'faint') { x.strokeStyle = C('--surface'); x.lineWidth = .9; x.stroke(); } x.globalAlpha = 1; }
+}
+function points(P, set, o = {}) {
+  const x = P.x, n = Math.min(set.n, o.max || set.n);
+  for (let i = 0; i < n; i++) {
+    const r = o.r ? o.r(i) : (o.rr || 3.1); if (r <= 0) continue;
+    mark(x, P.X(set.X[0][i]), P.Y(set.X[1][i]), set.y[i], r, o.mode ? o.mode(i) : 'fill');
+  }
+}
+const off = document.createElement('canvas'), offx = off.getContext('2d');
+const GR = 80;
+function drawGrid(P, g, scale = 1, s = 1) {
+  off.width = off.height = GR;
+  const im = offx.createImageData(GR, GR), L = lut();
+  for (let j = 0; j < GR; j++) for (let c = 0; c < GR; c++) {
+    const a = L[Math.round(clamp(.5 + (g[j * GR + c] * scale - .5) * s, 0, 1) * 255)], o = ((GR - 1 - j) * GR + c) * 4;
+    im.data[o] = a[0]; im.data[o + 1] = a[1]; im.data[o + 2] = a[2]; im.data[o + 3] = 255;
+  }
+  offx.putImageData(im, 0, 0);
+  P.x.save(); P.x.imageSmoothingEnabled = true; P.x.imageSmoothingQuality = 'high'; P.x.drawImage(off, P.l, P.t, P.pw, P.ph); P.x.restore();
+}
+const tip = $('#tip');
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect(); let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+/* random numbers */
+function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+/* ======================= controls plumbing ======================= */
+const S = {}, FM = {}, rerender = {}, hooks = {};
+let SAVED = (window.claude && window.claude.hot && window.claude.hot.data && window.claude.hot.data.S) || {};
+function sl(id, label, min, max, step, val, f, hint) {
+  if (id in SAVED) val = SAVED[id];
+  S[id] = val; FM[id] = f;
+  return `<div class="ctl"><label for="${id}">${label}<span class="v" id="v_${id}">${f(val)}</span></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
+}
+const tabOf = id => +id[1];
+const raf = {};
+function schedule(t) { if (raf[t]) return; raf[t] = requestAnimationFrame(() => { raf[t] = 0; if (t === curTab && rerender[t]) rerender[t](); }); }
+function onCtl(id) { if (hooks[id]) hooks[id](); schedule(tabOf(id)); }
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'range' && t.id in FM) { S[t.id] = +t.value; $('#v_' + t.id).textContent = FM[t.id](+t.value); onCtl(t.id); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.id || !/^t\d_/.test(t.id)) return;
+  if (t.tagName === 'SELECT') { S[t.id] = t.value; onCtl(t.id); }
+  else if (t.type === 'checkbox') { S[t.id] = t.checked; onCtl(t.id); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-seg]'); if (!b) return;
+  setSeg(b.dataset.seg, b.dataset.v); onCtl(b.dataset.seg);
+});
+function setSeg(k, v) { S[k] = v; $$(`[data-seg="${k}"]`).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === String(v))); }
+function setSlider(id, v) { const el = $('#' + id); if (!el) return; el.value = v; S[id] = +el.value; $('#v_' + id).textContent = FM[id](+el.value); }
+function setRange(id, min, max) { const el = $('#' + id); el.min = min; el.max = max; }
+function refreshLabel(id) { const el = $('#v_' + id); if (el) el.textContent = FM[id](S[id]); }
+const stat = (k, v, cls = '', sub = '') => `<div class="stat ${cls}"><span class="k">${k}</span><span class="v">${v}</span>${sub ? `<span class="s">${sub}</span>` : ''}</div>`;
+const verdict = (id, kind, html) => { const el = $('#' + id); el.className = 'verdict ' + kind; el.innerHTML = `<span class="ic" aria-hidden="true">${kind === 'ok' ? '✓' : kind === 'no' ? '✕' : '!'}</span>` + html; };
+
+/* ======================= data ======================= */
+const NZ = 8, NTE = 2000;
+const G = {ds: 'moons', n: 300, noise: .05, seed: 1};
+const D = {ver: 0, tr: null, te: null};
+const DSDESC = {moons: 'two interleaved half-moons', circle: 'a disc of class 1 inside class 0', xor: 'opposite quadrants share a class', boxes: 'class 1 fills two axis-aligned boxes', diag: 'classes split by one slanted line'};
+function genPoint(kind, r) {
+  let a, b, c;
+  if (kind === 'moons') {
+    c = r() < .5 ? 0 : 1; const t = Math.PI * r();
+    let u = c ? 1 - Math.cos(t) : Math.cos(t), v = c ? .5 - Math.sin(t) : Math.sin(t);
+    u += gauss(r) * .13; v += gauss(r) * .13;
+    a = clamp((u + 1.35) / 3.7, .005, .995); b = clamp((v + .85) / 2.2, .005, .995);
+  } else {
+    a = r(); b = r();
+    if (kind === 'circle') c = (a - .5) ** 2 + (b - .5) ** 2 < .1 ? 1 : 0;
+    else if (kind === 'xor') c = (a > .5) !== (b > .5) ? 1 : 0;
+    else if (kind === 'boxes') c = (a > .2 && a < .62 && b > .45) || (a > .7 && b < .3) ? 1 : 0;
+    else c = b > a * .8 + .12 ? 1 : 0;
+  }
+  return [a, b, c];
+}
+function makeSet(n, r) {
+  const X = []; for (let k = 0; k < 2 + NZ; k++) X.push(new Float64Array(n));
+  const y = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = genPoint(G.ds, r); X[0][i] = a; X[1][i] = b;
+    for (let k = 0; k < NZ; k++) X[2 + k][i] = r();
+    y[i] = r() < G.noise ? 1 - c : c;
+  }
+  return {X, y, n};
+}
+function makeData() {
+  const r = rngOf(G.seed * 7919 + G.n + Math.round(G.noise * 1000) + G.ds.length * 31);
+  D.tr = makeSet(G.n, r); D.te = makeSet(NTE, r); D.ver++;
+  const k1 = D.tr.y.reduce((s, v) => s + v, 0);
+  $('#dsInfo').innerHTML = `<b>${$('#dsSel').selectedOptions[0].textContent}</b>: ${DSDESC[G.ds]} · ${G.n} training rows (${k1} class 1) · ${NTE.toLocaleString()} test rows · used in tabs 1, 2 and AdaBoost`;
+}
+const ones = n => new Float64Array(n).fill(1);
+
+/* ======================= CART ======================= */
+function imp2(W, W1, crit) {
+  if (W <= 0) return 0; const p = W1 / W; if (p <= 0 || p >= 1) return 0;
+  return crit === 'entropy' ? -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p)) : 2 * p * (1 - p);
+}
+/* try every threshold of feature f for the rows idx */
+function scan(idx, f, ctx, minLeaf, wantCurve) {
+  const xs = ctx.X[f], y = ctx.y, w = ctx.w, reg = ctx.task === 'reg';
+  const ord = idx.slice().sort((a, b) => xs[a] - xs[b]), n = ord.length;
+  let W = 0, S1 = 0, Q = 0;
+  for (const i of ord) { const wi = w[i]; W += wi; S1 += wi * y[i]; if (reg) Q += wi * y[i] * y[i]; }
+  const Ip = reg ? (Q - S1 * S1 / W) / W : imp2(W, S1, ctx.crit);
+  let lW = 0, lS = 0, lQ = 0; const best = {gain: -Infinity, f, thr: NaN}, curve = wantCurve ? [] : null;
+  for (let k = 0; k < n - 1; k++) {
+    const i = ord[k], wi = w[i]; lW += wi; lS += wi * y[i]; if (reg) lQ += wi * y[i] * y[i];
+    const xa = xs[i], xb = xs[ord[k + 1]];
+    if (xb <= xa || k + 1 < minLeaf || n - k - 1 < minLeaf) continue;
+    const rW = W - lW, rS = S1 - lS;
+    const ch = reg ? ((lQ - lS * lS / lW) + ((Q - lQ) - rS * rS / rW)) / W : (lW * imp2(lW, lS, ctx.crit) + rW * imp2(rW, rS, ctx.crit)) / W;
+    const gain = Ip - ch, thr = (xa + xb) / 2;
+    if (curve) curve.push([thr, gain]);
+    if (gain > best.gain + 1e-12) { best.gain = gain; best.thr = thr; }
+  }
+  return {best, curve, Ip};
+}
+/* grow a CART tree. ctx = {X, y, w, task, crit}; opt = {maxDepth, minLeaf, maxFeat, feats, rng, keepIdx} */
+function grow(ctx, opt) {
+  const nodes = [], imp = new Float64Array(ctx.X.length), {X, y, w} = ctx, reg = ctx.task === 'reg';
+  let leaves = 0, depth = 0;
+  function rec(idx, d, box, fr, path) {
+    let W = 0, S1 = 0, Q = 0;
+    for (const i of idx) { const wi = w[i]; W += wi; S1 += wi * y[i]; if (reg) Q += wi * y[i] * y[i]; }
+    const node = {id: nodes.length, depth: d, n: idx.length, W, v: S1 / W, box, fr, path};
+    node.imp = reg ? Math.max(0, (Q - S1 * S1 / W) / W) : imp2(W, S1, ctx.crit);
+    if (opt.keepIdx) node.idx = idx;
+    nodes.push(node); if (d > depth) depth = d;
+    let why = d >= opt.maxDepth ? 'depth' : node.imp <= 1e-12 ? 'pure' : idx.length < 2 * opt.minLeaf ? 'small' : '';
+    if (!why) {
+      let fs = opt.feats;
+      if (opt.maxFeat < fs.length) {
+        fs = fs.slice();
+        for (let k = fs.length - 1; k > 0; k--) { const j = Math.floor(opt.rng() * (k + 1)); const t = fs[k]; fs[k] = fs[j]; fs[j] = t; }
+        fs = fs.slice(0, opt.maxFeat);
+      }
+      let best = null;
+      for (const f of fs) { const b = scan(idx, f, ctx, opt.minLeaf, false).best; if (b.gain > 1e-12 && (!best || b.gain > best.gain)) best = b; }
+      if (!best) why = 'nosplit';
+      else {
+        node.f = best.f; node.thr = best.thr; node.gain = best.gain; imp[best.f] += best.gain * W;
+        const xs = X[best.f], L = [], R = [];
+        for (const i of idx) (xs[i] <= best.thr ? L : R).push(i);
+        const bl = box.slice(), br = box.slice(); let fl = fr, fR = fr;
+        if (best.f === 0) { bl[1] = best.thr; br[0] = best.thr; }
+        else if (best.f === 1) { bl[3] = best.thr; br[2] = best.thr; }
+        else { let lw = 0; for (const i of L) lw += w[i]; fl = fr * lw / W; fR = fr * (W - lw) / W; }
+        node.L = rec(L, d + 1, bl, fl, path + 'L'); node.R = rec(R, d + 1, br, fR, path + 'R');
+        return node;
+      }
+    }
+    node.why = why; leaves++; return node;
+  }
+  const idx = []; for (let i = 0; i < w.length; i++) if (w[i] > 0) idx.push(i);
+  const root = rec(idx, 0, [0, 1, 0, 1], 1, '');
+  const tot = imp.reduce((a, b) => a + b, 0) || 1; for (let f = 0; f < imp.length; f++) imp[f] /= tot;
+  return {root, nodes, imp, leaves, depth};
+}
+function predRow(n, X, i) { while (n.L) n = X[n.f][i] <= n.thr ? n.L : n.R; return n.v; }
+function pred1(n, v) { while (n.L) n = v <= n.thr ? n.L : n.R; return n.v; }
+function leafAt(n, a, b) { while (n.L) n = (n.f === 0 ? a : b) <= n.thr ? n.L : n.R; return n; }
+function nodeByPath(root, p) { let n = root; for (const ch of p) { if (!n.L) break; n = ch === 'L' ? n.L : n.R; } return n; }
+function accOf(root, set) { let ok = 0; for (let i = 0; i < set.n; i++) if ((predRow(root, set.X, i) > .5) === (set.y[i] === 1)) ok++; return ok / set.n; }
+/* partial-dependence map over (x1, x2): splits on other features are averaged by training weight */
+function rast(tree, val) {
+  const g = new Float32Array(GR * GR);
+  for (const nd of tree.nodes) {
+    if (nd.L) continue;
+    const b = nd.box, v = val(nd) * nd.fr;
+    const c0 = Math.max(0, Math.floor(b[0] * GR - .5) + 1), c1 = Math.min(GR - 1, Math.floor(b[1] * GR - .5));
+    const j0 = Math.max(0, Math.floor(b[2] * GR - .5) + 1), j1 = Math.min(GR - 1, Math.floor(b[3] * GR - .5));
+    for (let j = j0; j <= j1; j++) { const o = j * GR; for (let c = c0; c <= c1; c++) g[o + c] += v; }
+  }
+  return g;
+}
+function rulePath(root, leaf) {
+  const out = []; let n = root;
+  for (const ch of leaf.path) { out.push(`${FN(n.f)} ${ch === 'L' ? '≤' : '>'} ${n.thr.toFixed(2)}`); n = ch === 'L' ? n.L : n.R; }
+  return out.length ? out.join(' and ') : '(root: no conditions)';
+}
+const dep = v => v >= 13 ? Infinity : v;
+const depF = v => v >= 13 ? 'None' : String(v);
+
+/* ======================= TAB 1 · DECISION TREES ======================= */
+const T1 = {key: '', ck: '', selPath: '', hoverPath: null, lay: [], spKey: ''};
+const critName = () => S.t1_crit === 'entropy' ? 'Entropy' : 'Gini';
+function fitT1() {
+  const key = [D.ver, S.t1_crit, S.t1_depth, S.t1_leaf].join('|'); if (key === T1.key) return;
+  T1.key = key;
+  const ctx = {X: D.tr.X.slice(0, 2), y: D.tr.y, w: ones(D.tr.n), task: 'cls', crit: S.t1_crit};
+  T1.ctx = ctx;
+  T1.tree = grow(ctx, {maxDepth: dep(S.t1_depth), minLeaf: S.t1_leaf, maxFeat: 2, feats: [0, 1], keepIdx: true});
+  T1.trA = accOf(T1.tree.root, D.tr); T1.teA = accOf(T1.tree.root, D.te);
+  const ck = [D.ver, S.t1_crit, S.t1_leaf].join('|');
+  if (ck !== T1.ck) {
+    T1.ck = ck; T1.curve = [];
+    for (let d = 1; d <= 13; d++) { const t = grow(ctx, {maxDepth: dep(d), minLeaf: S.t1_leaf, maxFeat: 2, feats: [0, 1]}); T1.curve.push([accOf(t.root, D.tr), accOf(t.root, D.te), t.leaves]); }
+  }
+  T1.sel = nodeByPath(T1.tree.root, T1.selPath); T1.selPath = T1.sel.path;
+}
+function drawT1Map() {
+  const P = sqPlot('c1map', 540), x = P.x, t = T1.tree;
+  for (const n of t.nodes) if (!n.L) { const b = n.box; x.fillStyle = pCol(n.v); x.fillRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); }
+  for (const n of t.nodes) if (n.L) {
+    const b = n.box; x.strokeStyle = C('--ink'); x.globalAlpha = .75; x.lineWidth = Math.max(1, 3.4 - n.depth * .55);
+    x.beginPath(); if (n.f === 0) { x.moveTo(P.X(n.thr), P.Y(b[2])); x.lineTo(P.X(n.thr), P.Y(b[3])); } else { x.moveTo(P.X(b[0]), P.Y(n.thr)); x.lineTo(P.X(b[1]), P.Y(n.thr)); }
+    x.stroke(); x.globalAlpha = 1;
+  }
+  if (S.t1_test) points(P, D.te, {max: 600, rr: 2.6, mode: () => 'hollow'});
+  points(P, D.tr, {rr: D.tr.n > 400 ? 2.6 : 3.2});
+  const outline = (n, col, dash) => { const b = n.box; x.save(); x.strokeStyle = col; x.lineWidth = 2.5; if (dash) x.setLineDash(dash); x.strokeRect(P.X(b[0]) + 1, P.Y(b[3]) + 1, (b[1] - b[0]) * P.pw - 2, (b[3] - b[2]) * P.ph - 2); x.restore(); };
+  outline(T1.sel, C('--brand'), [6, 4]);
+  if (T1.hoverPath != null) outline(nodeByPath(t.root, T1.hoverPath), C('--s3'));
+  sqAxes(P); T1.P = P;
+}
+function layoutTree(root) {
+  const leaves = [], all = [];
+  (function walk(n) { all.push(n); if (!n.L) { n._k = leaves.length; leaves.push(n); return; } walk(n.L); walk(n.R); n._k = (n.L._k + n.R._k) / 2; })(root);
+  return {leaves, all};
+}
+function drawT1Tree() {
+  const t = T1.tree, {leaves, all} = layoutTree(t.root), nl = leaves.length, md = t.depth;
+  const c = $('#c1tree'), w = Math.max(240, c.clientWidth), full = w / nl >= 84 && md <= 5;
+  const bw = Math.min(132, w / nl - 6), bh = 52, rowH = full ? 78 : clamp(320 / (md + 1), 22, 46);
+  const h = full ? 14 + md * rowH + bh + 6 : 30 + md * rowH + 16;
+  const {x} = cv('c1tree', h), px = n => (n._k + .5) / nl * w, py = n => (full ? 14 : 30) + n.depth * rowH;
+  const cr = clamp(w / nl * .32, 2.5, 8);
+  const onHov = n => T1.hoverPath != null && T1.hoverPath.startsWith(n.path);
+  x.lineWidth = 1.5;
+  for (const n of all) if (n.L) for (const ch of [n.L, n.R]) {
+    x.strokeStyle = onHov(ch) ? C('--s3') : C('--line-2'); x.lineWidth = onHov(ch) ? 2.5 : 1.3;
+    x.beginPath(); x.moveTo(px(n), py(n) + (full ? bh : 0)); x.lineTo(px(ch), py(ch)); x.stroke();
+  }
+  if (t.root.L) {
+    x.font = `700 10.5px ${FONT}`; x.fillStyle = C('--ink-3'); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const r = t.root, y0 = py(r) + (full ? bh : 0), y1 = py(r.L);
+    x.fillText('yes', (px(r) + px(r.L)) / 2 - 10, (y0 + y1) / 2); x.fillText('no', (px(r) + px(r.R)) / 2 + 10, (y0 + y1) / 2);
+  }
+  T1.lay = [];
+  const cn = critName();
+  for (const n of all) {
+    const X0 = px(n), Y0 = py(n), sel = n.path === T1.selPath, hov = onHov(n);
+    if (full) {
+      const bx = X0 - bw / 2;
+      x.fillStyle = n.L ? C('--surface') : pCol(n.v, .9); x.fillRect(bx, Y0, bw, bh);
+      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : C('--line-2'); x.lineWidth = sel || hov ? 2.5 : 1; if (sel) x.setLineDash([5, 3]);
+      x.strokeRect(bx + .5, Y0 + .5, bw - 1, bh - 1); x.setLineDash([]);
+      x.fillStyle = C('--ink'); x.textAlign = 'center'; x.textBaseline = 'top'; x.font = `700 11.5px ${FONT}`;
+      x.fillText(n.L ? `${FN(n.f)} ≤ ${n.thr.toFixed(2)}` : `Predict ${n.v > .5 ? '1 ▲' : '0 ●'}`, X0, Y0 + 5, bw - 6);
+      x.font = `600 10.5px ${FONT}`; x.fillStyle = C('--ink-2');
+      x.fillText(`${n.n} rows · ${n.imp.toFixed(2)}`, X0, Y0 + 21, bw - 6);
+      const bwid = bw - 16, p1 = n.v; x.fillStyle = C('--s1'); x.fillRect(bx + 8, Y0 + 38, bwid * (1 - p1), 6); x.fillStyle = C('--s2'); x.fillRect(bx + 8 + bwid * (1 - p1), Y0 + 38, bwid * p1, 6);
+      T1.lay.push({n, box: [bx, Y0, bw, bh]});
+    } else {
+      x.beginPath(); x.arc(X0, Y0, n.L ? cr * .8 : cr, 0, 2 * Math.PI);
+      x.fillStyle = n.L ? C('--surface') : pCol(n.v, 1.6); x.fill();
+      x.strokeStyle = sel ? C('--brand') : hov ? C('--s3') : C('--ink-3'); x.lineWidth = sel || hov ? 2.5 : 1; x.stroke();
+      if (n.L && w / Math.pow(2, n.depth) >= 66 && n.depth <= 3) { x.font = `700 10.5px ${FONT}`; x.fillStyle = C('--ink'); x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`${FN(n.f)} ≤ ${n.thr.toFixed(2)}`, X0, Y0 - cr - 2); }
+      T1.lay.push({n, cx: X0, cy: Y0, r: Math.max(cr + 4, 9)});
+    }
+  }
+  $('#t1_tcap').textContent = `${t.leaves} leaves, depth ${t.depth}. ` + (full ? `Each box: the split rule (or the leaf's prediction), rows in the node · ${cn.toLowerCase()}, and the class mix (blue = 0, orange = 1).` : 'Too many nodes to label: hover a node for its rule. Leaves are coloured by their share of class 1.');
+}
+function hitTree(ev) {
+  const mx = ev.offsetX, my = ev.offsetY;
+  for (const L of T1.lay) {
+    if (L.box) { const [bx, by, bw, bh] = L.box; if (mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) return L.n; }
+    else if (Math.hypot(mx - L.cx, my - L.cy) <= L.r) return L.n;
+  }
+  return null;
+}
+function nodeTip(n) {
+  const k1 = Math.round(n.v * n.n);
+  return `<b>${n.L ? `Split: ${FN(n.f)} ≤ ${n.thr.toFixed(3)}` : `Leaf → ${CL(n.v > .5)}`}</b><br>Rule: ${rulePath(T1.tree.root, n)}<br>${n.n} rows: ${n.n - k1} ● / ${k1} ▲ · P(class 1) = ${n.v.toFixed(2)}<br>${critName()} = ${n.imp.toFixed(3)}${n.L ? '' : '<br>Stopped: ' + WHY[n.why]}`;
+}
+const WHY = {depth: 'max_depth reached', pure: 'node is pure', small: 'fewer than 2 × min_samples_leaf rows', nosplit: 'no split keeps min_samples_leaf rows on both sides'};
+function drawT1Curve() {
+  const cu = T1.curve, xs = cu.map((_, i) => i + 1), lo = Math.min(...cu.map(c => Math.min(c[0], c[1])));
+  const P = frame('c1dc', 210, [1, 13], [Math.max(0, Math.floor(lo * 10) / 10), 1.02], {xt: [1, 3, 5, 7, 9, 11, 13], xf: v => depF(v), yf: v => Math.round(v * 100) + '%', xl: 'max_depth', m: {l: 42}});
+  vmark(P.x, P, S.t1_depth);
+  line(P.x, P, xs, cu.map(c => c[0]), C('--s1'), 2.2); line(P.x, P, xs, cu.map(c => c[1]), C('--s2'), 2.2);
+  let bi = 0; cu.forEach((c, i) => { if (c[1] > cu[bi][1] + 1e-9) bi = i; });
+  const x = P.x; x.fillStyle = C('--s2'); x.beginPath(); x.arc(P.X(bi + 1), P.Y(cu[bi][1]), 4.5, 0, 7); x.fill();
+  x.font = `700 11px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillStyle = C('--ink-2'); x.fillText('best test', P.X(bi + 1), P.Y(cu[bi][1]) - 7);
+  T1.bestDepth = bi + 1; T1.dcP = P;
+}
+function renderT1Main() {
+  fitT1();
+  drawT1Map(); drawT1Tree(); drawT1Curve();
+  const t = T1.tree, gap = T1.trA - T1.teA, best = T1.curve[T1.bestDepth - 1][1];
+  $('#t1_stats').innerHTML = stat('Train accuracy', pct(T1.trA), '') + stat('Test accuracy', pct(T1.teA), 'hi') + stat('Leaves', t.leaves) + stat('Depth', t.depth, '', 'max_depth ' + depF(S.t1_depth));
+  if (gap > .07) verdict('t1_verdict', 'no', `<b>Overfitting.</b> The tree is ${pct(gap, 0)} better on the rows it has seen than on new ones: the small leaves memorise noise. Best test accuracy on the curve is ${pct(best)} at max_depth ${depF(T1.bestDepth)}. Prune with a lower max_depth or a larger min_samples_leaf.`);
+  else if (T1.teA < best - .025) verdict('t1_verdict', 'wa', `<b>Underfitting.</b> Train and test accuracy are both lower than they could be. A deeper tree (max_depth ${depF(T1.bestDepth)}) reaches ${pct(best)} on test.`);
+  else verdict('t1_verdict', 'ok', `<b>Good balance.</b> Test accuracy ${pct(T1.teA)} is within ${pct(Math.max(0, best - T1.teA))} of the best depth on the curve, and the train–test gap is small.`);
+  $('#t1_py').innerHTML = `<b>from</b> sklearn.tree <b>import</b> DecisionTreeClassifier
+tree = DecisionTreeClassifier(criterion="${S.t1_crit}",
+        max_depth=${depF(S.t1_depth)}, min_samples_leaf=${S.t1_leaf})
+tree.fit(X_train, y_train)`;
+}
+/* ---- 1B: split explorer ---- */
+function prepSplit() {
+  const k = T1.key + '|' + T1.selPath; if (k === T1.spKey) return; T1.spKey = k;
+  const n = T1.sel;
+  T1.sc = [0, 1].map(f => scan(n.idx, f, T1.ctx, S.t1_leaf, true));
+  let f, thr;
+  if (n.L) { f = n.f; thr = n.thr; }
+  else { const b = T1.sc[0].best.gain >= T1.sc[1].best.gain ? T1.sc[0].best : T1.sc[1].best; f = b.f; thr = Number.isFinite(b.thr) ? b.thr : (n.box[0] + n.box[1]) / 2; }
+  setSeg('t1_f', String(f)); setThrRange(f); setSlider('t1_thr', thr);
+}
+function setThrRange(f) { const b = T1.sel.box; setRange('t1_thr', f ? b[2] : b[0], f ? b[3] : b[1]); }
+hooks.t1_f = () => { const f = +S.t1_f, b = T1.sc[f].best; setThrRange(f); const bx = T1.sel.box; setSlider('t1_thr', Number.isFinite(b.thr) ? b.thr : (f ? (bx[2] + bx[3]) / 2 : (bx[0] + bx[1]) / 2)); };
+function splitAt(n, f, thr) {
+  const xs = D.tr.X[f], y = D.tr.y; let nl = 0, l1 = 0, nr = 0, r1 = 0;
+  for (const i of n.idx) { if (xs[i] <= thr) { nl++; l1 += y[i]; } else { nr++; r1 += y[i]; } }
+  const c = S.t1_crit, Ip = imp2(n.n, n.v * n.n, c), Il = imp2(nl, l1, c), Ir = imp2(nr, r1, c);
+  const ch = (nl * Il + nr * Ir) / n.n;
+  return {nl, l1, nr, r1, Ip, Il, Ir, ch, gain: Ip - ch};
+}
+function impTxt(k1, k) {
+  if (!k) return '— (empty)';
+  const p1 = k1 / k, p0 = 1 - p1;
+  if (S.t1_crit === 'entropy') { const v = imp2(k, k1, 'entropy'); return `−(${p0.toFixed(3)}·log₂${p0.toFixed(3)} + ${p1.toFixed(3)}·log₂${p1.toFixed(3)}) = ${v.toFixed(3)}`; }
+  return `1 − (${p0.toFixed(3)}² + ${p1.toFixed(3)}²) = ${(1 - p0 * p0 - p1 * p1).toFixed(3)}`;
+}
+function renderT1Split() {
+  prepSplit();
+  const n = T1.sel, f = +S.t1_f, thr = S.t1_thr, s = splitAt(n, f, thr), cn = critName();
+  $('#t1_sph').textContent = n.path ? `Node ${n.path.split('').join('·')} (depth ${n.depth}, ${n.n} rows)` : `Root node (all ${n.n} rows)`;
+  /* scatter of the node */
+  const P = sqPlot('c1sp', 380), x = P.x, b = n.box, inN = new Uint8Array(D.tr.n);
+  for (const i of n.idx) inN[i] = 1;
+  x.fillStyle = C('--surface-2'); x.fillRect(P.l, P.t, P.pw, P.ph);
+  const L = f ? [b[0], b[1], b[2], thr] : [b[0], thr, b[2], b[3]], R = f ? [b[0], b[1], thr, b[3]] : [thr, b[1], b[2], b[3]];
+  const fillB = (bb, p) => { x.fillStyle = pCol(p, .8); x.fillRect(P.X(bb[0]), P.Y(bb[3]), (bb[1] - bb[0]) * P.pw, (bb[3] - bb[2]) * P.ph); };
+  if (s.nl) fillB(L, s.l1 / s.nl); if (s.nr) fillB(R, s.r1 / s.nr);
+  points(P, D.tr, {rr: 3, mode: i => inN[i] ? 'fill' : 'faint'});
+  x.strokeStyle = C('--brand'); x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); x.setLineDash([]);
+  x.strokeStyle = C('--accent'); x.lineWidth = 3; x.beginPath();
+  if (f === 0) { x.moveTo(P.X(thr), P.Y(b[2])); x.lineTo(P.X(thr), P.Y(b[3])); } else { x.moveTo(P.X(b[0]), P.Y(thr)); x.lineTo(P.X(b[1]), P.Y(thr)); }
+  x.stroke(); sqAxes(P); T1.spP = P;
+  /* gain curves */
+  const c0 = T1.sc[0].curve, c1 = T1.sc[1].curve, all = c0.concat(c1);
+  const ymax = Math.max(.02, ...all.map(p => p[1])) * 1.18;
+  const Q = frame('c1gc', P.h, [0, 1], [0, ymax], {xl: 'threshold value', yl: S.t1_crit === 'entropy' ? 'information gain (bits)' : 'Gini decrease', m: {l: 52, b: 38}, ny: 4});
+  const y = Q.x;
+  [[c0, '--brand-2', 0], [c1, '--s3', 1]].forEach(([cu, col, ff]) => {
+    if (!cu.length) return;
+    line(y, Q, cu.map(p => p[0]), cu.map(p => p[1]), C(col), ff === f ? 2.4 : 1.4);
+    const bb = T1.sc[ff].best; y.fillStyle = C(col); y.beginPath(); y.arc(Q.X(bb.thr), Q.Y(bb.gain), 5, 0, 7); y.fill();
+    y.font = `700 11px ${FONT}`; y.textAlign = Q.X(bb.thr) > Q.l + Q.pw * .7 ? 'right' : 'left'; y.textBaseline = 'bottom';
+    y.fillText(`best ${FN(ff)} ≤ ${bb.thr.toFixed(2)}`, Q.X(bb.thr) + (y.textAlign === 'left' ? 7 : -7), Q.Y(bb.gain) - 3);
+  });
+  vmark(y, Q, thr, C('--accent'));
+  y.strokeStyle = C('--accent'); y.lineWidth = 2.5; y.fillStyle = C('--surface'); y.beginPath(); y.arc(Q.X(thr), Q.Y(Math.max(0, s.gain)), 5, 0, 7); y.fill(); y.stroke();
+  if (!all.length) { y.fillStyle = C('--ink-2'); y.font = `600 12.5px ${FONT}`; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText('No allowed split: too few rows for min_samples_leaf', Q.l + Q.pw / 2, Q.t + Q.ph / 2); }
+  T1.gcP = Q;
+  /* numbers */
+  const op = '≤', fn = FN(f);
+  $('#t1_sstats').innerHTML = stat('Left child', `${s.nl} rows`, '', `${fn} ${op} ${thr.toFixed(2)} · ${s.nl - s.l1} ● / ${s.l1} ▲ · ${cn.toLowerCase()} ${s.Il.toFixed(3)}`) +
+    stat('Right child', `${s.nr} rows`, '', `${fn} > ${thr.toFixed(2)} · ${s.nr - s.r1} ● / ${s.r1} ▲ · ${cn.toLowerCase()} ${s.Ir.toFixed(3)}`) +
+    stat('Weighted children', s.ch.toFixed(3), '', `parent ${s.Ip.toFixed(3)}`) + stat(S.t1_crit === 'entropy' ? 'Information gain' : 'Gini decrease', s.gain.toFixed(3), 'hi');
+  const k1 = Math.round(n.v * n.n);
+  $('#t1_formula').innerHTML = `<b>Parent</b>  ${n.n} rows (${n.n - k1} ● / ${k1} ▲)   ${cn} = ${impTxt(k1, n.n)}
+<b>Left</b>    ${fn} ≤ ${thr.toFixed(3)}: ${s.nl} rows (${s.nl - s.l1} ● / ${s.l1} ▲)   ${cn} = ${impTxt(s.l1, s.nl)}
+<b>Right</b>   ${fn} > ${thr.toFixed(3)}: ${s.nr} rows (${s.nr - s.r1} ● / ${s.r1} ▲)   ${cn} = ${impTxt(s.r1, s.nr)}
+<b>Weighted</b> = ${s.nl}/${n.n} × ${s.Il.toFixed(3)} + ${s.nr}/${n.n} × ${s.Ir.toFixed(3)} = ${s.ch.toFixed(3)}
+<b>${S.t1_crit === 'entropy' ? 'Gain' : 'Decrease'}</b> = ${s.Ip.toFixed(3)} − ${s.ch.toFixed(3)} = <b>${s.gain.toFixed(3)}</b>`;
+  const bb = T1.sc[0].best.gain >= T1.sc[1].best.gain ? T1.sc[0].best : T1.sc[1].best, has = Number.isFinite(bb.thr);
+  let msg = '', kind = 'wa';
+  if (!n.L) msg = `<b>This node is a leaf</b> (${WHY[n.why]}). ` + (has ? `If it were split, the best candidate would be ${FN(bb.f)} ≤ ${bb.thr.toFixed(2)} with a decrease of ${bb.gain.toFixed(3)}.` : 'No split is allowed here.');
+  else if (f === n.f && Math.abs(thr - n.thr) < 1e-3) { kind = 'ok'; msg = `<b>This is the split CART chose:</b> the highest point of both curves. No other feature or threshold lowers the ${cn.toLowerCase()} more.`; }
+  else if (has) msg = `<b>Not the best.</b> Your split lowers ${cn.toLowerCase()} by ${s.gain.toFixed(3)}; the tree uses ${FN(bb.f)} ≤ ${bb.thr.toFixed(2)}, which lowers it by ${bb.gain.toFixed(3)}. Press <b>Best split</b>.`;
+  verdict('t1_sverdict', kind, msg);
+}
+rerender[1] = () => { renderT1Main(); renderT1Split(); };
+function selectNode(n) { T1.selPath = n.path; T1.sel = n; T1.spKey = ''; schedule(1); }
+
+/* ======================= TAB 2 · RANDOM FOREST ======================= */
+const NT = 200;
+const F = {key: '', seed: 0, trees: [], timer: 0};
+const rfp = () => 2 + S.t2_k;
+function forestKey() { return [D.ver, S.t2_k, S.t2_mf, S.t2_depth, S.t2_leaf, S.t2_boot, F.seed].join('|'); }
+function ensureForest() {
+  const key = forestKey(); if (key === F.key) return;
+  clearTimeout(F.timer);
+  const n = D.tr.n;
+  Object.assign(F, {key, trees: [], counts: [], grids: [], teP: [], oobAcc: [], teAcc: [], treeAcc: [], uniq: [], rhoKey: '',
+    oobS: new Float64Array(n), oobC: new Uint16Array(n), teS: new Float64Array(NTE), rng: rngOf(9001 + F.seed * 31 + D.ver * 7)});
+  buildChunk();
+}
+function buildChunk() {
+  const t0 = performance.now(), p = rfp(), feats = [...Array(p).keys()], n = D.tr.n, mf = Math.min(S.t2_mf, p), te = D.te;
+  while (F.trees.length < NT && performance.now() - t0 < 35) {
+    const w = new Float64Array(n);
+    if (S.t2_boot) for (let i = 0; i < n; i++) w[Math.floor(F.rng() * n)]++; else w.fill(1);
+    const tr = grow({X: D.tr.X, y: D.tr.y, w, task: 'cls', crit: 'gini'}, {maxDepth: dep(S.t2_depth), minLeaf: S.t2_leaf, maxFeat: mf, feats, rng: F.rng});
+    const tp = new Float32Array(NTE); let ok = 0;
+    for (let i = 0; i < NTE; i++) { const v = predRow(tr.root, te.X, i); tp[i] = v; F.teS[i] += v; if ((v > .5) === (te.y[i] === 1)) ok++; }
+    const b = F.trees.length + 1; let ok2 = 0;
+    for (let i = 0; i < NTE; i++) if ((F.teS[i] / b > .5) === (te.y[i] === 1)) ok2++;
+    let uq = 0;
+    for (let i = 0; i < n; i++) { if (w[i] === 0) { F.oobS[i] += predRow(tr.root, D.tr.X, i); F.oobC[i]++; } else uq++; }
+    let oc = 0, ok3 = 0;
+    for (let i = 0; i < n; i++) if (F.oobC[i]) { oc++; if ((F.oobS[i] / F.oobC[i] > .5) === (D.tr.y[i] === 1)) ok3++; }
+    F.trees.push(tr); F.counts.push(Uint8Array.from(w)); F.teP.push(tp); F.grids.push(rast(tr, nd => nd.v));
+    F.treeAcc.push(ok / NTE); F.teAcc.push(ok2 / NTE); F.oobAcc.push(oc ? ok3 / oc : NaN); F.uniq.push(uq / n);
+  }
+  if (F.trees.length < NT) F.timer = setTimeout(buildChunk, 0);
+  if (curTab === 2 || curTab === 3) schedule(curTab);
+}
+function corrTrees(k) {
+  const key = F.key + '|' + k; if (F.rhoKey === key) return F.rho; F.rhoKey = key;
+  const ts = F.teP.slice(0, k), mu = ts.map(a => mean(a)), sd = ts.map((a, i) => { let s = 0; for (const v of a) s += (v - mu[i]) ** 2; return Math.sqrt(s / a.length); });
+  let s = 0, c = 0;
+  for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) {
+    if (sd[i] < 1e-9 || sd[j] < 1e-9) continue;
+    let cv2 = 0; const A = ts[i], B = ts[j];
+    for (let q = 0; q < A.length; q++) cv2 += (A[q] - mu[i]) * (B[q] - mu[j]);
+    s += cv2 / A.length / (sd[i] * sd[j]); c++;
+  }
+  F.rho = c ? s / c : (ts.length > 1 ? 1 : NaN); return F.rho;
+}
+function avgGrid(k) { const g = new Float32Array(GR * GR); for (let t = 0; t < k; t++) { const a = F.grids[t]; for (let q = 0; q < g.length; q++) g[q] += a[q]; } for (let q = 0; q < g.length; q++) g[q] /= k; return g; }
+function drawThumbs(k) {
+  $$('#t2_thumbs button').forEach((bt, i) => {
+    bt.setAttribute('aria-pressed', i === S.t2_tree);
+    const cid = 'c2t' + i, c = $('#' + cid), w = Math.max(40, c.clientWidth);
+    const {x} = cv(cid, w);
+    if (i >= F.trees.length) { x.fillStyle = C('--surface-3'); x.fillRect(0, 0, w, w); return; }
+    drawGrid({x, l: 0, t: 0, pw: w, ph: w}, F.grids[i]);
+    if (i >= k) { x.fillStyle = isDark() ? 'rgba(13,13,20,.65)' : 'rgba(255,255,255,.65)'; x.fillRect(0, 0, w, w); }
+  });
+}
+function renderT2() {
+  ensureForest();
+  const nb = F.trees.length, k = Math.min(S.t2_B, nb), p = rfp();
+  $('#t2_status').textContent = nb < NT ? `Growing trees… ${nb} of ${NT}` : '';
+  if (!k) return;
+  const ti = Math.min(S.t2_tree, nb - 1), tree = F.trees[ti], cnt = F.counts[ti];
+  /* one tree */
+  $('#t2_oneh').textContent = `One tree: tree #${ti + 1} of the forest`;
+  let P = sqPlot('c2one', 420); drawGrid(P, F.grids[ti]);
+  points(P, D.tr, {r: i => cnt[i] ? 2.2 + 1.5 * Math.sqrt(cnt[i]) : 2.6, mode: i => cnt[i] ? 'fill' : 'hollow'});
+  sqAxes(P); F.oneP = P;
+  /* forest */
+  $('#t2_allh').textContent = `The forest: share of ${k} tree${k > 1 ? 's' : ''} voting class 1`;
+  const avg = avgGrid(k); F.avg = avg;
+  P = sqPlot('c2all', 420); drawGrid(P, avg); points(P, D.tr, {rr: 2.4}); sqAxes(P); F.allP = P;
+  drawThumbs(k);
+  /* error curve */
+  const errs = F.treeAcc.map(a => 1 - a), top = Math.max(.05, ...errs.slice(0, nb), ...F.teAcc.map(a => 1 - a)) * 1.08;
+  const Q = frame('c2err', 230, [1, NT], [0, top], {yf: v => Math.round(v * 100) + '%', xl: 'number of trees B', yl: 'error rate', m: {l: 50}});
+  const x = Q.x; x.fillStyle = C('--line-2');
+  for (let i = 0; i < nb; i++) { x.beginPath(); x.arc(Q.X(i + 1), Q.Y(errs[i]), 1.8, 0, 7); x.fill(); }
+  const avgErr = mean(errs.slice(0, k)), xs = F.teAcc.map((_, i) => i + 1);
+  line(x, Q, [1, NT], [avgErr, avgErr], C('--ink-3'), 1.6, [6, 4]);
+  line(x, Q, xs, F.oobAcc.map(a => 1 - a), C('--s3'), 2);
+  line(x, Q, xs, F.teAcc.map(a => 1 - a), C('--brand-2'), 2.4);
+  vmark(x, Q, k); F.errP = Q;
+  /* stats */
+  const rho = corrTrees(Math.min(k, 25)), fAcc = F.teAcc[k - 1], oob = F.oobAcc[k - 1], tAcc = mean(F.treeAcc.slice(0, k));
+  const leaves = mean(F.trees.slice(0, k).map(t => t.leaves)), uq = mean(F.uniq.slice(0, k));
+  $('#t2_stats').innerHTML = stat('Forest test accuracy', pct(fAcc), 'hi', `${k} trees`) + stat('Out-of-bag accuracy', S.t2_boot ? pct(oob) : '—', '', S.t2_boot ? 'no test set needed' : 'needs bootstrap') +
+    stat('One tree, on average', pct(tAcc), '', 'test accuracy') + stat('Tree correlation ρ', f2(rho), '', 'between trees’ test predictions') +
+    stat('Distinct rows per tree', pct(uq, 0), '', S.t2_boot ? 'theory ≈ 63%' : 'no bootstrap') + stat('Leaves per tree', Math.round(leaves));
+  const mf = Math.min(S.t2_mf, p);
+  if (!S.t2_boot && mf === p) verdict('t2_verdict', 'no', `<b>Every tree is the same tree.</b> Without bootstrap samples and with all ${p} features at every split, nothing differs between trees, so averaging adds nothing (ρ = ${f2(rho)}). Switch bootstrap on or lower max_features.`);
+  else if (k === 1) verdict('t2_verdict', 'wa', `<b>One tree.</b> Test accuracy ${pct(fAcc)}. Add trees and watch the forest's boundary smooth out.`);
+  else if (mf === p) verdict('t2_verdict', 'wa', `<b>This is bagging.</b> Averaging ${k} trees gives ${pct(fAcc)} against ${pct(tAcc)} for one tree. But every split may use every feature, so trees stay alike (ρ = ${f2(rho)}). Lower max_features to make it a random forest.`);
+  else verdict('t2_verdict', 'ok', `<b>Random forest.</b> Each split sees only ${mf} of ${p} features, so trees disagree more (ρ = ${f2(rho)}) and their average is steadier: ${pct(fAcc)} on test against ${pct(tAcc)} for an average single tree.` + (S.t2_boot ? ` The out-of-bag estimate (${pct(oob)}) comes for free and sits close to the test score.` : ''));
+  /* importance */
+  const imp = new Float64Array(p); for (let t = 0; t < k; t++) for (let f = 0; f < p; f++) imp[f] += F.trees[t].imp[f] / k;
+  const mx = Math.max(...imp) || 1;
+  $('#t2_imp').innerHTML = [...imp].map((v, f) => `<div class="r ${f < 2 ? 'inf' : ''}"><span>${FN(f)}</span><span class="bar"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="val">${(v * 100).toFixed(0)}%</span></div>`).join('');
+  $('#t2_py').innerHTML = `<b>from</b> sklearn.ensemble <b>import</b> RandomForestClassifier
+rf = RandomForestClassifier(n_estimators=${S.t2_B},
+        max_features=${mf}, max_depth=${depF(S.t2_depth)},
+        min_samples_leaf=${S.t2_leaf}, bootstrap=${S.t2_boot ? 'True' : 'False'},
+        oob_score=${S.t2_boot ? 'True' : 'False'})
+rf.fit(X_train, y_train)      <b># ${p} features: x1, x2${p > 2 ? ', z1…z' + (p - 2) : ''}</b>
+rf.oob_score_, rf.feature_importances_`;
+  F.rhoNow = rho;
+  renderT2B();
+}
+/* ---- 2B ---- */
+const BS = {n: 20, cnt: new Uint8Array(20), hist: [], rng: rngOf(42)};
+function bsDraw(times) { for (let t = 0; t < times; t++) { BS.cnt.fill(0); for (let i = 0; i < BS.n; i++) BS.cnt[Math.floor(BS.rng() * BS.n)]++; BS.hist.push(BS.cnt.reduce((s, v) => s + (v > 0), 0) / BS.n); } }
+function renderT2B() {
+  const drawn = BS.hist.length > 0;
+  $('#t2_boot20').innerHTML = [...BS.cnt].map((c, i) => `<div class="${!drawn ? '' : c === 0 ? 'k0' : c === 1 ? 'k1' : 'k2'}"><b>#${i + 1}</b><span>${!drawn ? '·' : c === 0 ? 'OOB' : '×' + c}</span></div>`).join('');
+  const list = []; BS.cnt.forEach((c, i) => { for (let k = 0; k < c; k++) list.push(i + 1); });
+  $('#t2_samp').innerHTML = drawn ? `<b>This sample:</b> [${list.join(', ')}] · ${BS.cnt.filter(c => c > 0).length} distinct rows, ${BS.cnt.filter(c => !c).length} left out (out-of-bag).` : 'Press <b>Draw one sample</b>. Rows drawn twice or more are dark; dashed rows were never drawn.';
+  const th = 1 - Math.pow(1 - 1 / BS.n, BS.n), H = BS.hist, m = mean(H);
+  $('#t2_bstats').innerHTML = stat('Samples drawn', H.length) + stat('Distinct rows, mean', drawn ? pct(m) : '—', 'hi') + stat('Theory, n = 20', pct(th)) + stat('Theory, large n', '63.2%');
+  const nmax = Math.max(20, H.length), Q = frame('c2bs', 190, [1, nmax], [.4, .9], {yf: v => Math.round(v * 100) + '%', xl: 'sample number', m: {l: 44}});
+  const x = Q.x; x.fillStyle = C('--line-2'); H.forEach((v, i) => { x.beginPath(); x.arc(Q.X(i + 1), Q.Y(v), H.length > 100 ? 1.6 : 2.6, 0, 7); x.fill(); });
+  line(x, Q, [1, nmax], [th, th], C('--s2'), 1.6, [6, 4]);
+  let s = 0; const run = H.map((v, i) => (s += v) / (i + 1)); line(x, Q, H.map((_, i) => i + 1), run, C('--brand-2'), 2.4);
+  /* decorrelation */
+  const R = frame('c2rho', 210, [1, 100], [0, 1], {yf: v => Math.round(v * 100) + '%', xl: 'number of trees B', yl: 'variance vs one tree', m: {l: 50}});
+  const Bs = Array.from({length: 100}, (_, i) => i + 1), vr = r => Bs.map(b => r + (1 - r) / b), y = R.x;
+  for (const r of [0, .25, .5, .75]) { line(y, R, Bs, vr(r), C('--line-2'), 1.2); y.font = `600 10.5px ${FONT}`; y.fillStyle = C('--ink-3'); y.textAlign = 'right'; y.textBaseline = 'bottom'; y.fillText('ρ = ' + r, R.l + R.pw - 2, R.Y(r) - 2); }
+  if (Number.isFinite(F.rhoNow)) { line(y, R, Bs, vr(F.rhoNow), C('--s3'), 2, [6, 4]); }
+  line(y, R, Bs, vr(S.t2_rho), C('--s2'), 2.6);
+  const r = S.t2_rho;
+  verdict('t2_rverdict', r > .6 ? 'no' : r > .3 ? 'wa' : 'ok', `With ρ = ${r.toFixed(2)}, 100 trees cut the variance to ${pct(r + (1 - r) / 100, 0)} of one tree, and no number of trees can go below ${pct(r, 0)}.` + (Number.isFinite(F.rhoNow) ? ` Your forest in 2A has ρ ≈ ${F.rhoNow.toFixed(2)} (dashed).` : ''));
+}
+rerender[2] = renderT2;
+
+/* ======================= TAB 3 · BOOSTING ======================= */
+const LRS = [.01, .02, .05, .1, .2, .3, .5, .7, 1];
+const GB = {dk: '', fk: '', seed: 3}, NG = 161;
+function fTrue(x) {
+  if (S.t3_fn === 'steps') return x < .25 ? -.6 : x < .55 ? .8 : x < .8 ? .1 : 1;
+  if (S.t3_fn === 'bump') return 1.4 * Math.exp(-(((x - .42) / .12) ** 2)) - .3;
+  return .9 * Math.sin(2 * Math.PI * 1.3 * x) + 1.2 * x - .6;
+}
+function fitGB() {
+  const dk = [S.t3_fn, S.t3_sig, GB.seed].join('|');
+  if (dk !== GB.dk) {
+    GB.dk = dk; GB.fk = '';
+    const r = rngOf(GB.seed * 104729 + S.t3_fn.length * 17 + Math.round(S.t3_sig * 100));
+    const mk = n => { const x = new Float64Array(n), y = new Float64Array(n); for (let i = 0; i < n; i++) { x[i] = r(); y[i] = fTrue(x[i]) + gauss(r) * S.t3_sig; } return {x, y, n}; };
+    GB.tr = mk(80); GB.te = mk(600);
+  }
+  const lr = LRS[S.t3_lr], fk = dk + '|' + lr + '|' + S.t3_d + '|' + S.t3_M; if (fk === GB.fk) return; GB.fk = fk;
+  const {tr, te} = GB, M = S.t3_M, F0 = mean(tr.y), w = ones(tr.n), X = [tr.x];
+  const Ftr = new Float64Array(tr.n).fill(F0), Fte = new Float64Array(te.n).fill(F0), Fg = new Float64Array(NG).fill(F0);
+  const mse = (Fp, y) => { let s = 0; for (let i = 0; i < y.length; i++) s += (y[i] - Fp[i]) ** 2; return s / y.length; };
+  Object.assign(GB, {F0, lr, trees: [], res: [], grid: [Float32Array.from(Fg)], trM: [mse(Ftr, tr.y)], teM: [mse(Fte, te.y)]});
+  for (let m = 1; m <= M; m++) {
+    const r = new Float64Array(tr.n); for (let i = 0; i < tr.n; i++) r[i] = tr.y[i] - Ftr[i];
+    const t = grow({X, y: r, w, task: 'reg'}, {maxDepth: S.t3_d, minLeaf: 3, maxFeat: 1, feats: [0]});
+    for (let i = 0; i < tr.n; i++) Ftr[i] += lr * pred1(t.root, tr.x[i]);
+    for (let i = 0; i < te.n; i++) Fte[i] += lr * pred1(t.root, te.x[i]);
+    for (let g = 0; g < NG; g++) Fg[g] += lr * pred1(t.root, g / (NG - 1));
+    GB.trees.push(t); GB.res.push(r); GB.grid.push(Float32Array.from(Fg)); GB.trM.push(mse(Ftr, tr.y)); GB.teM.push(mse(Fte, te.y));
+  }
+  let b = 0; GB.teM.forEach((v, i) => { if (v < GB.teM[b]) b = i; }); GB.best = b;
+}
+function renderGB() {
+  fitGB();
+  const m = Math.min(S.t3_m, S.t3_M), {tr} = GB, gx = Array.from({length: NG}, (_, i) => i / (NG - 1));
+  let lo = Infinity, hi = -Infinity; for (const v of tr.y) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const pad = (hi - lo) * .08, yr = [lo - pad, hi + pad];
+  $('#t3_fith').textContent = m ? `Model after m = ${m} tree${m > 1 ? 's' : ''}: Fₘ = Fₘ₋₁ + λ·treeₘ` : 'Model before any tree: F₀ = mean of y';
+  let P = frame('c3fit', 250, [0, 1], yr, {xl: 'x', yl: 'y', m: {l: 46}}), x = P.x;
+  line(x, P, gx, gx.map(fTrue), C('--ink-3'), 1.6, [6, 4]);
+  for (let i = 0; i < tr.n; i++) { x.fillStyle = C('--s1'); x.beginPath(); x.arc(P.X(tr.x[i]), P.Y(tr.y[i]), 3.2, 0, 7); x.fill(); }
+  if (m) line(x, P, gx, [...GB.grid[m - 1]], C('--line-2'), 2);
+  line(x, P, gx, [...GB.grid[m]], C('--brand-2'), 3); GB.fitP = P;
+  /* residuals */
+  const r0 = GB.res[0] || tr.y.map(v => v - GB.F0); let rm = 0; for (const v of r0) rm = Math.max(rm, Math.abs(v));
+  const res = m ? GB.res[m - 1] : tr.y.map(v => v - GB.F0);
+  $('#t3_resh').textContent = m ? `Tree ${m} is fitted to the residuals left by trees 1…${m - 1}` : 'Residuals of F₀: what tree 1 will try to fit';
+  P = frame('c3res', 230, [0, 1], [-rm * 1.1, rm * 1.1], {xl: 'x', yl: 'residual', m: {l: 46}}); x = P.x;
+  line(x, P, [0, 1], [0, 0], C('--ink-3'), 1.2);
+  for (let i = 0; i < tr.n; i++) { x.fillStyle = C('--s3'); x.beginPath(); x.arc(P.X(tr.x[i]), P.Y(res[i]), 3, 0, 7); x.fill(); }
+  if (m) { const t = GB.trees[m - 1], tv = gx.map(v => pred1(t.root, v)); line(x, P, gx, tv, C('--s2'), 3); line(x, P, gx, tv.map(v => v * GB.lr), C('--s2'), 1.8, [5, 4]); }
+  GB.resP = P;
+  /* error */
+  const M = S.t3_M, xs = GB.trM.map((_, i) => i), top = Math.min(Math.max(GB.trM[0], GB.teM[0]), Math.max(GB.teM[GB.best] * 2.6, S.t3_sig ** 2 * 2.6)) * 1.05;
+  P = frame('c3err', 210, [0, M], [0, top], {xl: 'number of trees m', yl: 'MSE', m: {l: 50}}); x = P.x;
+  const s2 = S.t3_sig ** 2; line(x, P, [0, M], [s2, s2], C('--ink-3'), 1.4, [6, 4]);
+  line(x, P, xs, GB.trM, C('--s1'), 2.2); line(x, P, xs, GB.teM, C('--s2'), 2.2); vmark(x, P, m);
+  x.fillStyle = C('--s2'); x.beginPath(); x.arc(P.X(GB.best), P.Y(GB.teM[GB.best]), 5, 0, 7); x.fill();
+  x.font = `700 11px ${FONT}`; x.fillStyle = C('--ink-2'); x.textAlign = P.X(GB.best) > P.l + P.pw * .8 ? 'right' : 'left'; x.textBaseline = 'bottom'; x.fillText(`best m = ${GB.best}`, P.X(GB.best) + (x.textAlign === 'left' ? 6 : -6), P.Y(GB.teM[GB.best]) - 6);
+  GB.errP = P;
+  /* numbers */
+  const best = GB.teM[GB.best], cur = GB.teM[m];
+  $('#t3_stats').innerHTML = stat('Trees used m', m, '', `of M = ${M}`) + stat('Train MSE', GB.trM[m].toFixed(3), '', '') + stat('Test MSE', cur.toFixed(3), 'hi', `noise floor σ² = ${s2.toFixed(3)}`) + stat('Best test MSE', best.toFixed(3), '', `at m = ${GB.best}`) + stat('λ × m', (GB.lr * m).toFixed(1), '', 'total step taken');
+  if (m < GB.best && cur > best * 1.15) verdict('t3_verdict', 'wa', `<b>Still learning.</b> Test error keeps falling until m = ${GB.best}. With λ = ${GB.lr}, each tree moves the model only ${GB.lr * 100}% of the way.`);
+  else if (m > GB.best && cur > best * 1.05) verdict('t3_verdict', 'no', `<b>Overfitting.</b> Past m = ${GB.best} the trees start fitting noise: train MSE (${GB.trM[m].toFixed(3)}) keeps falling below σ² while test MSE rises. Stop early, or lower λ.`);
+  else verdict('t3_verdict', 'ok', `<b>Near the sweet spot.</b> Test MSE ${cur.toFixed(3)} is close to the best (${best.toFixed(3)} at m = ${GB.best}) and not far above the noise floor σ² = ${s2.toFixed(3)}.`);
+  if (m) {
+    const t = GB.trees[m - 1], lv = t.nodes.filter(n => !n.L).map(n => n.v.toFixed(2));
+    $('#t3_formula').innerHTML = `<b>rᵢ</b> = yᵢ − F${sub(m - 1)}(xᵢ)          residuals before tree ${m}
+<b>tree${sub(m)}</b> fitted to r: ${t.leaves} leaves, predicting ${lv.length <= 6 ? lv.join(', ') : lv.slice(0, 5).join(', ') + ', …'}
+<b>F${sub(m)}(x)</b> = F${sub(m - 1)}(x) + ${GB.lr} × tree${sub(m)}(x)`;
+  } else $('#t3_formula').innerHTML = `<b>F₀(x)</b> = ȳ = ${GB.F0.toFixed(3)}  (a constant)
+Next: fit tree₁ to rᵢ = yᵢ − F₀ and add λ × tree₁.`;
+  $('#t3_py').innerHTML = `<b>from</b> sklearn.ensemble <b>import</b> GradientBoostingRegressor
+gb = GradientBoostingRegressor(n_estimators=${M},
+        learning_rate=${GB.lr}, max_depth=${S.t3_d})
+<b># XGBoost, same idea:</b>
+xgb = XGBRegressor(n_estimators=${M},
+        learning_rate=${GB.lr}, max_depth=${S.t3_d})`;
+}
+const sub = k => String(k).split('').map(d => SUBS[d]).join('');
+/* ---- AdaBoost ---- */
+const TAB = 150, AB = {key: ''};
+function fitAB() {
+  const key = D.ver + '|' + S.t3_ad; if (key === AB.key) return; AB.key = key;
+  const n = D.tr.n, X = [D.tr.X[0], D.tr.X[1]], y = D.tr.y, w = new Float64Array(n).fill(1 / n), te = D.te;
+  const Ftr = new Float64Array(n), Fte = new Float64Array(NTE);
+  Object.assign(AB, {trees: [], alpha: [], eps: [], wb: [], miss: [], grids: [], trAcc: [], teAcc: []});
+  for (let t = 0; t < TAB; t++) {
+    const tr = grow({X, y, w, task: 'cls', crit: 'gini'}, {maxDepth: S.t3_ad, minLeaf: 1, maxFeat: 2, feats: [0, 1]});
+    let e = 0; const miss = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if ((predRow(tr.root, X, i) > .5 ? 1 : 0) !== y[i]) { miss[i] = 1; e += w[i]; }
+    e = clamp(e, 1e-4, 1 - 1e-4);
+    const a = .5 * Math.log((1 - e) / e);
+    AB.wb.push(Float64Array.from(w)); AB.miss.push(miss); AB.trees.push(tr); AB.alpha.push(a); AB.eps.push(e);
+    AB.grids.push(rast(tr, nd => nd.v > .5 ? 1 : -1));
+    let s = 0; for (let i = 0; i < n; i++) { w[i] *= Math.exp(miss[i] ? a : -a); s += w[i]; } for (let i = 0; i < n; i++) w[i] /= s;
+    let ok = 0; for (let i = 0; i < n; i++) { Ftr[i] += a * (miss[i] ? (y[i] ? -1 : 1) : (y[i] ? 1 : -1)); if ((Ftr[i] > 0) === (y[i] === 1)) ok++; } AB.trAcc.push(ok / n);
+    ok = 0; for (let i = 0; i < NTE; i++) { Fte[i] += a * (predRow(tr.root, te.X, i) > .5 ? 1 : -1); if ((Fte[i] > 0) === (te.y[i] === 1)) ok++; } AB.teAcc.push(ok / NTE);
+  }
+}
+function renderAB() {
+  fitAB();
+  const t = clamp(S.t3_t, 1, TAB), k = t - 1, tr = AB.trees[k], wb = AB.wb[k], miss = AB.miss[k], n = D.tr.n;
+  $('#t3_awh').textContent = `Round ${t}: weights before the round, and stump ${t}`;
+  let P = sqPlot('c3aw', 420), x = P.x;
+  for (const nd of tr.nodes) if (!nd.L) { const b = nd.box; x.fillStyle = pCol(nd.v > .5 ? 1 : 0, .55); x.fillRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); }
+  for (const nd of tr.nodes) if (nd.L) { const b = nd.box; x.strokeStyle = C('--ink'); x.lineWidth = 2.5; x.beginPath(); if (nd.f === 0) { x.moveTo(P.X(nd.thr), P.Y(b[2])); x.lineTo(P.X(nd.thr), P.Y(b[3])); } else { x.moveTo(P.X(b[0]), P.Y(nd.thr)); x.lineTo(P.X(b[1]), P.Y(nd.thr)); } x.stroke(); }
+  const rad = i => clamp(3 * Math.sqrt(wb[i] * n), 1.2, 15);
+  points(P, D.tr, {r: rad});
+  x.strokeStyle = C('--ink'); x.lineWidth = 1.6;
+  for (let i = 0; i < n; i++) if (miss[i]) { x.beginPath(); x.arc(P.X(D.tr.X[0][i]), P.Y(D.tr.X[1][i]), rad(i) + 3, 0, 7); x.stroke(); }
+  sqAxes(P); AB.awP = P;
+  /* ensemble */
+  $('#t3_aeh').textContent = `The weighted vote of stumps 1…${t}`;
+  const g = new Float32Array(GR * GR); for (let s = 0; s < t; s++) { const a = AB.alpha[s], gg = AB.grids[s]; for (let q = 0; q < g.length; q++) g[q] += a * gg[q]; }
+  const pg = g.map(v => 1 / (1 + Math.exp(-2 * v))); AB.pg = pg;
+  P = sqPlot('c3ae', 420); drawGrid(P, pg); points(P, D.tr, {rr: 2.4}); sqAxes(P); AB.aeP = P;
+  /* curves */
+  const Q = frame('c3ac', 210, [1, TAB], [0, .6], {yf: v => Math.round(v * 100) + '%', xl: 'round t', yl: 'error', m: {l: 46}});
+  const y = Q.x, xs = AB.eps.map((_, i) => i + 1);
+  y.fillStyle = C('--s3'); AB.eps.forEach((e, i) => { y.beginPath(); y.arc(Q.X(i + 1), Q.Y(e), 1.9, 0, 7); y.fill(); });
+  line(y, Q, [1, TAB], [.5, .5], C('--ink-3'), 1.2, [6, 4]);
+  line(y, Q, xs, AB.trAcc.map(a => 1 - a), C('--s1'), 2.2); line(y, Q, xs, AB.teAcc.map(a => 1 - a), C('--s2'), 2.2); vmark(y, Q, t); AB.acP = Q;
+  y.font = `600 10.5px ${FONT}`; y.fillStyle = C('--ink-3'); y.textAlign = 'right'; y.textBaseline = 'bottom'; y.fillText('ε = 0.5: coin flip', Q.l + Q.pw - 2, Q.Y(.5) - 2);
+  /* numbers */
+  const e = AB.eps[k], a = AB.alpha[k]; let wmax = 0, wmin = Infinity; for (const v of wb) { wmax = Math.max(wmax, v); wmin = Math.min(wmin, v); }
+  const nm = miss.reduce((s, v) => s + v, 0);
+  $('#t3_astats').innerHTML = stat('Stump error ε', e.toFixed(3), '', `${nm} rows misclassified`) + stat('Vote weight α', a.toFixed(3)) + stat('Ensemble train acc.', pct(AB.trAcc[k])) + stat('Ensemble test acc.', pct(AB.teAcc[k]), 'hi') + stat('Heaviest / lightest row', (wmax / wmin).toFixed(0) + '×', '', 'weight ratio');
+  $('#t3_aformula').innerHTML = `<b>ε${sub(t)}</b> = Σ wᵢ over misclassified rows = ${e.toFixed(3)}
+<b>α${sub(t)}</b> = ½ · ln((1 − ε) / ε) = ½ · ln(${(1 - e).toFixed(3)} / ${e.toFixed(3)}) = ${a.toFixed(3)}
+<b>wᵢ</b> × e^(+α) = × ${Math.exp(a).toFixed(2)}  if misclassified
+<b>wᵢ</b> × e^(−α) = × ${Math.exp(-a).toFixed(2)}  if correct, then rescale to sum 1
+<b>F(x)</b> = Σ αₜ · hₜ(x),  hₜ = ±1,  predict sign F(x)`;
+  const bt = AB.teAcc.indexOf(Math.max(...AB.teAcc));
+  if (t === 1) verdict('t3_averdict', 'wa', `<b>One stump</b> is one straight cut: ${pct(AB.teAcc[0])} on test. Step forward and watch the ringed rows grow.`);
+  else if (AB.teAcc[k] < AB.teAcc[bt] - .03 && t > bt) verdict('t3_averdict', 'no', `<b>Chasing noise.</b> Test accuracy peaked at ${pct(AB.teAcc[bt])} in round ${bt + 1}. Heavy weights now sit on mislabelled rows the stumps can never fit.`);
+  else verdict('t3_averdict', 'ok', `<b>${t} stumps vote.</b> Each one alone is barely better than a coin (ε = ${e.toFixed(2)}), but their weighted vote reaches ${pct(AB.teAcc[k])} on test.`);
+  $('#t3_apy').innerHTML = `<b>from</b> sklearn.ensemble <b>import</b> AdaBoostClassifier
+ada = AdaBoostClassifier(
+        DecisionTreeClassifier(max_depth=${S.t3_ad}),
+        n_estimators=${t})
+<b># sklearn uses α = ln((1−ε)/ε), twice ours:</b>
+<b># same weights after rescaling, same predictions</b>`;
+}
+function renderCmp() {
+  fitT1(); ensureForest();
+  const k = Math.min(S.t2_B, F.trees.length), fa = k ? F.teAcc[k - 1] : NaN, ab = AB.teAcc[TAB - 1];
+  $('#t3_cmp').innerHTML = stat('Single tree (tab 1)', pct(T1.teA), '', `max_depth ${depF(S.t1_depth)}, min_samples_leaf ${S.t1_leaf}`) +
+    stat('Random forest (tab 2)', k ? pct(fa) : '…', '', `${k} trees, max_features ${Math.min(S.t2_mf, rfp())}`) +
+    stat('AdaBoost (3B)', pct(ab), 'hi', `all ${TAB} rounds, depth-${S.t3_ad} trees`);
+  $('#t3_cmpcap').textContent = `Test accuracy on the same ${NTE.toLocaleString()} test rows of the current dataset, using the settings in each tab. With ${pct(G.noise, 0)} label noise, no model can beat about ${pct(1 - G.noise, 0)}.`;
+}
+rerender[3] = () => { renderGB(); renderAB(); renderCmp(); };
+
+/* play buttons */
+const PL = {};
+function play(key, btn, sliderId, maxFn, stepFn) {
+  if (PL[key]) { clearInterval(PL[key]); PL[key] = 0; $('#' + btn).textContent = 'Play'; return; }
+  if (S[sliderId] >= maxFn()) setSlider(sliderId, 0);
+  $('#' + btn).textContent = 'Pause';
+  PL[key] = setInterval(() => {
+    const v = Math.min(maxFn(), S[sliderId] + stepFn());
+    setSlider(sliderId, v); schedule(3);
+    if (v >= maxFn()) { clearInterval(PL[key]); PL[key] = 0; $('#' + btn).textContent = 'Play'; }
+  }, 70);
+}
+function stopPlay() { for (const k in PL) if (PL[k]) { clearInterval(PL[k]); PL[k] = 0; } $('#t3_play').textContent = 'Play'; $('#t3_aplay').textContent = 'Play'; }
+
+/* ======================= quizzes ======================= */
+const QZ = {
+  1: [
+    {q: 'A node holds exactly half class 0 and half class 1. Its entropy is…', o: ['0 bits', '0.5 bits', '1 bit', '2 bits'], a: 2, fb: 'Entropy is −(0.5·log₂0.5 + 0.5·log₂0.5) = 1 bit, its maximum for two classes. A pure node has entropy 0.'},
+    {q: 'At each node, CART picks the split that…', o: ['makes the two children the same size', 'gives the largest weighted decrease in impurity', 'uses the feature with the largest variance', 'maximises accuracy of the left child only'], a: 1, fb: 'It tries every feature and threshold and keeps the one with the largest impurity decrease, weighting each child by its share of rows.'},
+    {q: 'Train accuracy 100%, test accuracy 78%. What most likely helps?', o: ['A larger max_depth', 'A larger min_samples_leaf or a smaller max_depth', 'Switching from Gini to entropy', 'Removing the test set'], a: 1, fb: 'The gap is overfitting. Pruning (shallower tree, bigger leaves) trades a little bias for much less variance.'},
+    {q: 'On XOR data, why does the root split look almost useless?', o: ['Trees cannot represent XOR', 'Each single split leaves both children about 50/50, and the search looks only one step ahead', 'Gini is the wrong criterion for XOR', 'The features need scaling'], a: 1, fb: 'Two splits together separate XOR perfectly, but greedy CART judges each split alone, and alone none of them helps.'}
+  ],
+  2: [
+    {q: 'Roughly what share of distinct training rows ends up in one bootstrap sample?', o: ['37%', '50%', '63%', '100%'], a: 2, fb: 'Each row is missed with probability (1 − 1/n)ⁿ ≈ e⁻¹ ≈ 0.37, so about 63% appear at least once. The rest are out-of-bag.'},
+    {q: 'What does max_features do in a random forest?', o: ['Caps how many features the whole forest may use', 'Limits the random set of features each split may consider, which decorrelates trees', 'Removes noisy features before training', 'Sets the depth of each tree'], a: 1, fb: 'At every split only max_features randomly chosen columns compete. Strong features can no longer dominate every tree, so trees disagree more and the average gets steadier.'},
+    {q: 'You keep adding trees to a random forest. Test error…', o: ['eventually rises because the forest overfits', 'levels off; more trees cost time but do not overfit', 'keeps falling linearly forever', 'jumps around more and more'], a: 1, fb: 'Averaging more trees only reduces the (1 − ρ)σ²/B term. Past some B the curve is flat.'},
+    {q: 'How is the out-of-bag (OOB) error computed?', o: ['On a separate test set', 'Each row is predicted only by the trees that did not see it in their bootstrap sample', 'By 5-fold cross-validation', 'On the training rows, using all trees'], a: 1, fb: 'Every tree leaves out about 37% of rows. Voting only with those trees gives an honest error estimate without a separate test set.'}
+  ],
+  3: [
+    {q: 'In gradient boosting with squared error, tree m is fitted to…', o: ['the original target y', 'the residuals y − Fₘ₋₁(x)', 'a bootstrap sample of y', 'only the rows the previous tree got wrong'], a: 1, fb: 'For squared error the negative gradient is the residual, so each tree learns what the current model still misses.'},
+    {q: 'You halve the learning rate λ. To reach a similar fit you usually need…', o: ['about twice as many trees', 'half as many trees', 'the same number of trees', 'deeper trees but fewer of them'], a: 0, fb: 'Each tree now contributes half as much, so roughly λ × M has to stay the same. Smaller steps often generalise better.'},
+    {q: 'In AdaBoost, after a round the misclassified rows…', o: ['are removed from the data', 'get larger weights', 'get smaller weights', 'are re-sampled with replacement'], a: 1, fb: 'Their weight is multiplied by e^α (and correct ones by e^−α), so the next weak learner focuses on them.'},
+    {q: 'Which statement is true?', o: ['Random forests train trees in sequence', 'Boosting mainly reduces bias with shallow trees; random forests mainly reduce variance with deep trees', 'Both methods can never overfit', 'Boosting needs bootstrap samples'], a: 1, fb: 'Forests average many low-bias, high-variance trees. Boosting builds a strong model out of many high-bias weak learners, which is why it can overfit when M is too large.'}
+  ]
+};
+function buildQuiz(t) {
+  const Q = QZ[t], box = $('#q' + t), sc = {};
+  box.innerHTML = Q.map((q, i) => `<div class="qcard"><span class="qn">Question ${i + 1}</span><div class="qq">${q.q}</div><div class="opts">${q.o.map((o, j) => `<button type="button" data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${t}_${i}" hidden></div></div>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, q = Q[i], right = +b.dataset.j === q.a;
+    box.querySelectorAll(`button[data-i="${i}"]`).forEach(x => { x.disabled = true; if (+x.dataset.j === q.a) x.classList.add('right'); });
+    if (!right) b.classList.add('wrong');
+    sc[i] = right; const fb = $(`#fb${t}_${i}`); fb.hidden = false;
+    fb.innerHTML = `<b style="color:var(--${right ? 'good' : 'bad'})">${right ? '✓ Correct.' : '✕ Not quite.'}</b> ${q.fb}`;
+    $('#q' + t + 's').textContent = `Score: ${Object.values(sc).filter(Boolean).length} / ${Q.length} correct (${Object.keys(sc).length} answered)`;
+  });
+}
+
+/* ======================= tabs, data, theme, wiring ======================= */
+let curTab = 1;
+const TABNAME = {1: 'trees', 2: 'forests', 3: 'boosting'};
+function showTab(t, focus) {
+  curTab = t; stopPlay(); hideTip();
+  $$('[role=tab]').forEach(b => { const on = +b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  for (let i = 1; i <= 3; i++) $('#lab' + i).hidden = i !== t;
+  try { history.replaceState(null, '', '#' + TABNAME[t]); } catch (e) { /* sandboxed */ }
+  rerender[t]();
+}
+$$('[role=tab]').forEach(b => {
+  b.onclick = () => showTab(+b.dataset.t);
+  b.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); showTab((curTab + (e.key === 'ArrowRight' ? 0 : 1)) % 3 + 1, true); } };
+});
+function dataChanged() { G.ds = $('#dsSel').value; G.n = +$('#nSel').value; G.noise = +$('#noiseSel').value; makeData(); T1.selPath = ''; rerender[curTab](); }
+$('#dsSel').onchange = dataChanged; $('#nSel').onchange = dataChanged; $('#noiseSel').onchange = dataChanged;
+$('#newBtn').onclick = () => { G.seed++; dataChanged(); };
+const clearCss = () => { for (const k in cssCache) delete cssCache[k]; LUT = null; };
+$('#themeBtn').onclick = () => { const d = document.documentElement; d.dataset.theme = isDark() ? 'light' : 'dark'; clearCss(); rerender[curTab](); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { clearCss(); rerender[curTab](); });
+new MutationObserver(() => { clearCss(); schedule(curTab); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => rerender[curTab](), 120); });
+
+function buildControls() {
+  $('#t1_ctl').innerHTML =
+    sl('t1_depth', 'max_depth', 1, 13, 1, 3, depF, 'How many questions in a row a path may ask. 13 = None (grow until leaves are pure).') +
+    sl('t1_leaf', 'min_samples_leaf', 1, 40, 1, 5, v => v, 'Every leaf must keep at least this many rows. Larger = smoother, simpler tree.');
+  $('#t1_ctl2').innerHTML = sl('t1_thr', 'Threshold', 0, 1, .001, .5, v => v.toFixed(3), 'Rows with the feature ≤ threshold go left.');
+  $('#t2_ctl').innerHTML =
+    sl('t2_B', 'Number of trees (n_estimators)', 1, NT, 1, 100, v => v) +
+    sl('t2_k', 'Noise features added', 0, NZ, 1, 4, v => `${v} → p = ${2 + v}`, 'Uniform random columns z₁, z₂… with no link to the class.') +
+    sl('t2_mf', 'max_features (per split)', 1, 2 + 4, 1, 2, v => { const p = rfp(); return `${v} of ${p}` + (v === Math.round(Math.sqrt(p)) ? ' · √p' : '') + (v >= p ? ' · all = bagging' : ''); }, 'Random forest default for classification: √p.') +
+    sl('t2_depth', 'max_depth', 1, 13, 1, 13, depF, '13 = None: forests usually grow deep trees.') +
+    sl('t2_leaf', 'min_samples_leaf', 1, 20, 1, 1, v => v);
+  $('#t2_ctl2').innerHTML = sl('t2_rho', 'Correlation between trees ρ', 0, 1, .01, .5, v => v.toFixed(2));
+  $('#t3_ctl').innerHTML =
+    sl('t3_m', 'Trees used m', 0, 200, 1, 3, v => `${v} of ${S.t3_M || 200}`) +
+    sl('t3_lr', 'Learning rate λ', 0, LRS.length - 1, 1, 3, v => LRS[v], 'Shrinkage: share of each tree that is added.') +
+    sl('t3_d', 'Tree depth d', 1, 4, 1, 1, v => v === 1 ? '1 · stump' : `${v} · up to ${2 ** v} leaves`) +
+    sl('t3_M', 'Total trees M', 10, 500, 10, 200, v => v) +
+    sl('t3_sig', 'Noise σ', .05, .6, .01, .3, v => v.toFixed(2));
+  $('#t3_ctl2').innerHTML =
+    sl('t3_t', 'Round t', 1, TAB, 1, 1, v => `${v} of ${TAB}`) +
+    sl('t3_ad', 'Weak learner depth', 1, 3, 1, 1, v => v === 1 ? '1 · stump' : String(v), 'AdaBoost classically uses stumps.');
+  for (const [k, v] of [['t1_crit', 'gini'], ['t1_f', '0']]) setSeg(k, k in SAVED ? SAVED[k] : v);
+  S.t1_test = !!SAVED.t1_test; $('#t1_test').checked = S.t1_test;
+  S.t2_boot = 't2_boot' in SAVED ? SAVED.t2_boot : true; $('#t2_boot').checked = S.t2_boot;
+  S.t3_fn = SAVED.t3_fn || 'wave'; $('#t3_fn').value = S.t3_fn;
+  S.t2_tree = 0;
+  setRange('t2_mf', 1, rfp()); setSlider('t2_mf', S.t2_mf);
+  setRange('t3_m', 0, S.t3_M); refreshLabel('t3_m');
+}
+hooks.t2_k = () => { const p = rfp(); setRange('t2_mf', 1, p); setSlider('t2_mf', Math.min(S.t2_mf, p)); };
+hooks.t3_M = () => { setRange('t3_m', 0, S.t3_M); setSlider('t3_m', Math.min(S.t3_m, S.t3_M)); };
+hooks.t1_crit = () => { T1.spKey = ''; };
+const presetRF = (B, mf, boot) => { stopPlay(); setSlider('t2_B', B); setSlider('t2_mf', mf); S.t2_boot = boot; $('#t2_boot').checked = boot; setSlider('t2_depth', 13); setSlider('t2_leaf', 1); schedule(2); };
+$('#t2_p1').onclick = () => { presetRF(1, rfp(), false); };
+$('#t2_p2').onclick = () => presetRF(100, rfp(), true);
+$('#t2_p3').onclick = () => presetRF(100, Math.max(1, Math.round(Math.sqrt(rfp()))), true);
+$('#t2_seed').onclick = () => { F.seed++; schedule(2); };
+$('#t2_draw1').onclick = () => { bsDraw(1); renderT2B(); };
+$('#t2_draw200').onclick = () => { bsDraw(200); renderT2B(); };
+$('#t2_drawR').onclick = () => { BS.hist = []; BS.cnt.fill(0); BS.rng = rngOf(42); bsDraw(1); renderT2B(); };
+$('#t1_best').onclick = () => { const s = T1.sc, b = s[0].best.gain >= s[1].best.gain ? s[0].best : s[1].best; if (!Number.isFinite(b.thr)) return; setSeg('t1_f', String(b.f)); setThrRange(b.f); setSlider('t1_thr', b.thr); schedule(1); };
+$('#t1_root').onclick = () => selectNode(T1.tree.root);
+$('#t1_up').onclick = () => selectNode(nodeByPath(T1.tree.root, T1.selPath.slice(0, -1)));
+$('#t3_step').onclick = () => { setSlider('t3_m', Math.min(S.t3_M, S.t3_m + 1)); schedule(3); };
+$('#t3_back').onclick = () => { setSlider('t3_m', Math.max(0, S.t3_m - 1)); schedule(3); };
+$('#t3_bestm').onclick = () => { stopPlay(); setSlider('t3_m', GB.best); schedule(3); };
+$('#t3_play').onclick = () => play('gb', 't3_play', 't3_m', () => S.t3_M, () => Math.max(1, Math.round(S.t3_M / 120)));
+$('#t3_astep').onclick = () => { setSlider('t3_t', Math.min(TAB, S.t3_t + 1)); schedule(3); };
+$('#t3_aback').onclick = () => { setSlider('t3_t', Math.max(1, S.t3_t - 1)); schedule(3); };
+$('#t3_aplay').onclick = () => play('ab', 't3_aplay', 't3_t', () => TAB, () => 1);
+$('#t3_new').onclick = () => { GB.seed++; schedule(3); };
+hooks.t3_m = () => {};
+
+/* canvas interaction */
+const cvOn = (id, fns) => { const c = $('#' + id); for (const k in fns) c.addEventListener(k, fns[k]); c.addEventListener('pointerleave', () => { hideTip(); if (fns.leave) fns.leave(); }); };
+cvOn('c1map', {
+  pointermove: ev => { const P = T1.P; if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } hideTip(); return; }
+    const lf = leafAt(T1.tree.root, a, b); if (lf.path !== T1.hoverPath) { T1.hoverPath = lf.path; drawT1Map(); drawT1Tree(); } showTip(nodeTip(lf), ev); },
+  click: ev => { const P = T1.P; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) return; selectNode(leafAt(T1.tree.root, a, b)); },
+  leave: () => { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } }
+});
+cvOn('c1tree', {
+  pointermove: ev => { const n = hitTree(ev); if (n) { showTip(nodeTip(n), ev); if (n.path !== T1.hoverPath) { T1.hoverPath = n.path; drawT1Map(); drawT1Tree(); } } else { hideTip(); if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } } },
+  click: ev => { const n = hitTree(ev); if (n) selectNode(n); },
+  leave: () => { if (T1.hoverPath != null) { T1.hoverPath = null; drawT1Map(); drawT1Tree(); } }
+});
+cvOn('c1dc', {click: ev => { const P = T1.dcP; if (!P) return; setSlider('t1_depth', clamp(Math.round(P.iX(ev.offsetX)), 1, 13)); schedule(1); },
+  pointermove: ev => { const P = T1.dcP; if (!P) return; const d = clamp(Math.round(P.iX(ev.offsetX)), 1, 13), c = T1.curve[d - 1]; showTip(`<b>max_depth ${depF(d)}</b><br>train ${pct(c[0])} · test ${pct(c[1])}<br>${c[2]} leaves`, ev); }});
+let dragSp = false;
+const spMove = ev => { const P = T1.spP; if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY), el = $('#t1_thr'); setSlider('t1_thr', clamp(+S.t1_f ? b : a, +el.min, +el.max)); schedule(1); };
+cvOn('c1sp', {pointerdown: ev => { dragSp = true; $('#c1sp').setPointerCapture(ev.pointerId); spMove(ev); }, pointermove: ev => { if (dragSp) spMove(ev); }, pointerup: () => { dragSp = false; }});
+cvOn('c1gc', {
+  click: ev => { const Q = T1.gcP; if (!Q) return; let best = null, bd = 1e9;
+    [0, 1].forEach(f => T1.sc[f].curve.forEach(p => { const d = Math.hypot(Q.X(p[0]) - ev.offsetX, Q.Y(p[1]) - ev.offsetY); if (d < bd) { bd = d; best = [f, p[0]]; } }));
+    if (best && bd < 40) { setSeg('t1_f', String(best[0])); setThrRange(best[0]); setSlider('t1_thr', best[1]); schedule(1); } },
+  pointermove: ev => { const Q = T1.gcP; if (!Q) return; const v = Q.iX(ev.offsetX); if (v < 0 || v > 1) return hideTip();
+    const g = f => { const cu = T1.sc[f].curve; let bp = null; for (const p of cu) if (!bp || Math.abs(p[0] - v) < Math.abs(bp[0] - v)) bp = p; return bp; };
+    const a = g(0), b = g(1); showTip(`threshold ≈ ${v.toFixed(2)}<br>${a ? `split on x₁: ${a[1].toFixed(3)}` : 'x₁: no split'}<br>${b ? `split on x₂: ${b[1].toFixed(3)}` : 'x₂: no split'}`, ev); }
+});
+const sqTip = (P, ev, fn) => { if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) return hideTip(); showTip(fn(a, b), ev); };
+const gAt = (g, a, b) => g[clamp(Math.floor(b * GR), 0, GR - 1) * GR + clamp(Math.floor(a * GR), 0, GR - 1)];
+cvOn('c2one', {pointermove: ev => sqTip(F.oneP, ev, (a, b) => { const v = gAt(F.grids[Math.min(S.t2_tree, F.trees.length - 1)], a, b); return `Tree #${S.t2_tree + 1} here: P(class 1) = ${v.toFixed(2)} → votes ${v > .5 ? '1 ▲' : '0 ●'}`; })});
+cvOn('c2all', {pointermove: ev => sqTip(F.allP, ev, (a, b) => { const v = gAt(F.avg, a, b), k = Math.min(S.t2_B, F.trees.length); return `${Math.round(v * k)} of ${k} trees vote class 1 (${pct(v, 0)})<br>Forest predicts ${v > .5 ? 'class 1 ▲' : 'class 0 ●'}`; })});
+cvOn('c2err', {pointermove: ev => { const Q = F.errP; if (!Q) return; const b = clamp(Math.round(Q.iX(ev.offsetX)), 1, F.trees.length); if (!b) return; showTip(`<b>${b} trees</b><br>forest test error ${pct(1 - F.teAcc[b - 1])}<br>OOB error ${pct(1 - F.oobAcc[b - 1])}<br>tree #${b} alone: ${pct(1 - F.treeAcc[b - 1])}`, ev); },
+  click: ev => { const Q = F.errP; if (!Q) return; setSlider('t2_B', clamp(Math.round(Q.iX(ev.offsetX)), 1, NT)); schedule(2); }});
+cvOn('c3err', {click: ev => { const P = GB.errP; if (!P) return; stopPlay(); setSlider('t3_m', clamp(Math.round(P.iX(ev.offsetX)), 0, S.t3_M)); schedule(3); },
+  pointermove: ev => { const P = GB.errP; if (!P) return; const m = clamp(Math.round(P.iX(ev.offsetX)), 0, S.t3_M); showTip(`<b>m = ${m}</b><br>train MSE ${GB.trM[m].toFixed(3)}<br>test MSE ${GB.teM[m].toFixed(3)}`, ev); }});
+cvOn('c3ac', {click: ev => { const P = AB.acP; if (!P) return; stopPlay(); setSlider('t3_t', clamp(Math.round(P.iX(ev.offsetX)), 1, TAB)); schedule(3); },
+  pointermove: ev => { const P = AB.acP; if (!P) return; const t = clamp(Math.round(P.iX(ev.offsetX)), 1, TAB); showTip(`<b>round ${t}</b><br>stump ε = ${AB.eps[t - 1].toFixed(3)}, α = ${AB.alpha[t - 1].toFixed(2)}<br>ensemble train ${pct(AB.trAcc[t - 1])} · test ${pct(AB.teAcc[t - 1])}`, ev); }});
+cvOn('c3ae', {pointermove: ev => sqTip(AB.aeP, ev, (a, b) => { const p = gAt(AB.pg, a, b); return `Weighted vote → ${p > .5 ? 'class 1 ▲' : 'class 0 ●'}<br>strength ${(Math.abs(p - .5) * 200).toFixed(0)}%`; })});
+cvOn('c3aw', {pointermove: ev => sqTip(AB.awP, ev, (a, b) => { const lf = leafAt(AB.trees[S.t3_t - 1].root, a, b); return `Stump ${S.t3_t} predicts ${lf.v > .5 ? 'class 1 ▲' : 'class 0 ●'} here`; })});
+['c3fit', 'c3res'].forEach(id => cvOn(id, {pointermove: ev => { const P = id === 'c3fit' ? GB.fitP : GB.resP; if (!P) return; const v = P.iX(ev.offsetX); if (v < 0 || v > 1) return hideTip(); const m = Math.min(S.t3_m, S.t3_M), g = Math.round(v * (NG - 1));
+  showTip(id === 'c3fit' ? `x = ${v.toFixed(2)}<br>true f(x) = ${fTrue(v).toFixed(2)}<br>F${sub(m)}(x) = ${GB.grid[m][g].toFixed(2)}` : (m ? `x = ${v.toFixed(2)}<br>tree ${m} predicts ${pred1(GB.trees[m - 1].root, v).toFixed(3)}<br>added: ${(GB.lr * pred1(GB.trees[m - 1].root, v)).toFixed(3)}` : 'No tree yet'), ev); }}));
+
+/* thumbnails */
+$('#t2_thumbs').innerHTML = Array.from({length: 12}, (_, i) => `<button type="button" data-tree="${i}" aria-label="Show tree ${i + 1}" aria-pressed="${i === 0}"><canvas id="c2t${i}"></canvas><span>#${i + 1}</span></button>`).join('');
+$$('#t2_thumbs button').forEach(b => b.onclick = () => { S.t2_tree = +b.dataset.tree; schedule(2); });
+
+/* keep state across page reloads in the viewer */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({S: Object.fromEntries(Object.entries(S).filter(([k]) => /^t\d_/.test(k))), G: {...G}, tab: curTab}));
+function start(data) {
+  if (data && data.S) SAVED = data.S;
+  if (data && data.G) { Object.assign(G, data.G); $('#dsSel').value = G.ds; $('#nSel').value = String(G.n); $('#noiseSel').value = String(G.noise); }
+  buildControls(); [1, 2, 3].forEach(buildQuiz);
+  makeData(); bsDraw(1);
+  const h = location.hash.slice(1), fromHash = +Object.keys(TABNAME).find(k => TABNAME[k] === h) || 0;
+  showTab(fromHash || (data && data.tab) || 1);
+}
+addEventListener('hashchange', () => { const h = location.hash.slice(1), t = +Object.keys(TABNAME).find(k => TABNAME[k] === h) || 0; if (t && t !== curTab) showTab(t); });
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+window.__lab = {S, T1, F, GB, AB, D, G, showTab, grow, fitGB, setSlider};
+}
+</script>
+</body>
+</html>
