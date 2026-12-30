@@ -1,149 +1,156 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <title>ML Demos — Landing</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    :root {
-      --bg:#0e1320; --panel:#101826; --text:#e6edf3; --muted:#9fb3c8;
-      --border:#1f2937; --accent:#38bdf8; --cardTitle:#93c5fd;
-    }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
-    header { padding:20px; border-bottom:1px solid var(--border); }
-    header h1 { margin:0; font-size:22px; }
-    header p { margin:6px 0 0; color:var(--muted); font-family:ui-monospace,Menlo,Consolas,monospace; }
-    main { max-width:1000px; margin:0 auto; padding:20px; }
-    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; }
-    .card h2 { margin:0 0 8px; font-size:18px; color:var(--cardTitle); }
-    .card p { margin:0 0 12px; color:var(--muted); line-height:1.5; }
-    .card a { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid var(--border);
-              background:#0b1220; color:var(--text); text-decoration:none; }
-    .card a:hover { filter:brightness(1.1); }
-    .card a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    footer { margin-top:18px; padding:14px 20px; color:var(--muted); border-top:1px solid var(--border); text-align:center; }
-    .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
-    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive ML Demos · IE University</title>
+<meta name="description" content="Interactive machine learning demos for Machine Learning I and II at IE University: data preparation, unsupervised learning, regression diagnostics, logistic regression, tree-based models and perceptrons. Everything runs in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="assets/lab.css">
 </head>
 <body>
-  <header>
-    <h1>Interactive ML Demos</h1>
-    <p class="mono">Hosted via GitHub Pages — open a demo below.</p>
-  </header>
 
-  <main>
-    <section class="grid">
-      <!-- Demo: trees, forests and boosting -->
-      <article class="card">
-        <h2>Trees, Forests and Boosting Lab</h2>
-        <p>Grow a decision tree and see how each split is chosen (Gini, entropy), then bootstrap and vote in a random forest (OOB error, max_features, feature importance), then step through gradient boosting and AdaBoost round by round.</p>
-        <a href="trees_forests_boosting/">Open <span class="mono">trees_forests_boosting/</span></a>
+<header class="mast">
+  <div class="wrap">
+    <div class="top">
+      <img src="assets/ie-logo-white.svg" alt="IE University">
+      <div class="tools"><button id="themeBtn" type="button">Light / dark</button></div>
+    </div>
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning I &amp; II · IE University</p>
+      <h1>Interactive ML Demos</h1>
+    </div>
+    <p>Hands-on labs for every module: move a slider, drag a point, and watch the model respond. Pick a lab below, or jump straight to one of its tabs.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>6 labs · 24 interactive demos</span><span>Light and dark mode</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hubintro">
+    <p class="lede">Each lab is one page with a tab per demo. The labs follow the order of the course, so you can open the one that matches today’s session.</p>
+    <nav class="jump" aria-label="Jump to a course"><a href="#ml1">Machine Learning I</a><a href="#ml2">Machine Learning II</a></nav>
+  </div>
+
+  <!-- ======================= ML I ======================= -->
+  <section class="course" id="ml1" aria-labelledby="ml1h">
+    <h2 id="ml1h">Machine Learning I</h2>
+    <p class="sub">From raw data to the first predictive models: preparing data, finding groups without labels, and linear and logistic regression.</p>
+    <div class="mods">
+
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 1 · Data manipulation</p>
+          <h3><a href="data_prep/">Data Preparation Lab</a></h3>
+          <p>Fill gaps, scale features, see why distances break in high dimensions, and spot a model that memorises.</p>
+        </div>
+        <ol>
+          <li><a href="data_prep/#missing"><span class="n">1</span><b>Missing values &amp; smoothing</b><span class="d">An animated rolling window fills nulls and smooths a seasonal series.</span></a></li>
+          <li><a href="data_prep/#scaling"><span class="n">2</span><b>Feature scaling</b><span class="d">Min-max versus z-score, and how each changes a customer’s nearest neighbour.</span></a></li>
+          <li><a href="data_prep/#dimensionality"><span class="n">3</span><b>Curse of dimensionality</b><span class="d">The same 10 points on a line, a square, a cube and beyond.</span></a></li>
+          <li><a href="data_prep/#overfitting"><span class="n">4</span><b>Under- &amp; overfitting</b><span class="d">Tune k in k-NN and read the gap between training and test accuracy.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="data_prep/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: Logistic regression -->
-      <article class="card">
-        <h2>Logistic Regression Playground</h2>
-        <p>Move the probability threshold and watch the confusion matrix, recall, precision, F1 and the ROC curve change, in three cases that each call for a different metric. Includes the S-curve as a straight line in log-odds.</p>
-        <a href="logit/">Open <span class="mono">logit/</span></a>
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 2 · Unsupervised analysis</p>
+          <h3><a href="unsupervised/">Unsupervised Learning Lab</a></h3>
+          <p>Decide what “similar” means, let the algorithms find the groups, and flag the points that fit nowhere.</p>
+        </div>
+        <ol>
+          <li><a href="unsupervised/#similarity"><span class="n">1</span><b>Cosine vs Euclidean</b><span class="d">Drag customer vectors: spending mix against spending size.</span></a></li>
+          <li><a href="unsupervised/#kmeans"><span class="n">2</span><b>k-means &amp; the elbow</b><span class="d">Cluster live and read the WCSS elbow to choose K.</span></a></li>
+          <li><a href="unsupervised/#hierarchical"><span class="n">3</span><b>Hierarchical clustering</b><span class="d">Agglomerative and divisive, with a dendrogram you can cut.</span></a></li>
+          <li><a href="unsupervised/#outliers"><span class="n">4</span><b>Outlier detection</b><span class="d">k-means plus Tukey’s fence on the distance to each centroid.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="unsupervised/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: Linear regression -->
-      <article class="card">
-        <h2>Regression Diagnostics Lab</h2>
-        <p>Residuals and least squares, taking logs to linearise, then heteroscedasticity, multicollinearity and autocorrelation on sliders. Includes a scored diagnosis round.</p>
-        <a href="linear_regression/">Open <span class="mono">linear_regression/</span></a>
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 5 · Linear regression</p>
+          <h3><a href="linear_regression/">Regression Diagnostics Lab</a></h3>
+          <p>Break a regression on purpose and learn to read the damage off the residuals. Then a scored diagnosis round and real wage data.</p>
+        </div>
+        <ol>
+          <li><a href="linear_regression/#residuals"><span class="n">1</span><b>Residuals</b><span class="d">Beat least squares by hand.</span></a></li>
+          <li><a href="linear_regression/#logs"><span class="n">2</span><b>Taking logs</b><span class="d">Linearise a curved relationship.</span></a></li>
+          <li><a href="linear_regression/#heteroscedasticity"><span class="n">3</span><b>Heteroscedasticity</b><span class="d">When the spread of the errors grows.</span></a></li>
+          <li><a href="linear_regression/#multicollinearity"><span class="n">4</span><b>Multicollinearity</b><span class="d">Correlated predictors and unstable coefficients.</span></a></li>
+          <li><a href="linear_regression/#autocorrelation"><span class="n">5</span><b>Autocorrelation</b><span class="d">Errors that remember the last one.</span></a></li>
+          <li><a href="linear_regression/#diagnose"><span class="n">6</span><b>Diagnose it</b><span class="d">Six residual plots, call the pathology.</span></a></li>
+          <li><a href="linear_regression/#wage"><span class="n">7</span><b>Wage challenge</b><span class="d">Team rounds on the real wage data.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="linear_regression/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: Overfit -->
-      <article class="card">
-        <h2>Overfitting Demo</h2>
-        <p>Explore visually overfitting when clustering with noise.</p>
-        <a href="overfit/">Open <span class="mono">overfit/</span></a>
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 6 · Logit regression</p>
+          <h3><a href="logit/">Logistic Regression Lab</a></h3>
+          <p>The model gives a probability; you choose the threshold. Three cases, three different metrics to protect.</p>
+        </div>
+        <ol>
+          <li><a href="logit/#medical"><span class="n">1</span><b>Medical test · recall</b><span class="d">Don’t miss an infection.</span></a></li>
+          <li><a href="logit/#plagiarism"><span class="n">2</span><b>Plagiarism detector · precision</b><span class="d">Never accuse an honest student.</span></a></li>
+          <li><a href="logit/#hiring"><span class="n">3</span><b>Hiring an ML lecturer · F1</b><span class="d">Two predictors in 3D; both errors hurt.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="logit/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: Weights & Bias -->
-      <article class="card">
-        <h2>Weights &amp; Bias — Decision Hyperplane</h2>
-        <p>Adjust w₁, w₂, and b; train with the perceptron rule; compare hard vs. logistic boundaries.</p>
-        <a href="weights_bias/">Open <span class="mono">weights_bias/</span></a>
+    </div>
+  </section>
+
+  <!-- ======================= ML II ======================= -->
+  <section class="course" id="ml2" aria-labelledby="ml2h">
+    <h2 id="ml2h">Machine Learning II</h2>
+    <p class="sub">More powerful classifiers: ensembles of trees and the neurons that neural networks are built from.</p>
+    <div class="mods">
+
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 2 · Decision trees and random forests</p>
+          <h3><a href="trees_forests_boosting/">Trees, Forests and Boosting Lab</a></h3>
+          <p>Grow a tree split by split, let hundreds of trees vote, then train them one after another to fix each other’s mistakes.</p>
+        </div>
+        <ol>
+          <li><a href="trees_forests_boosting/#trees"><span class="n">1</span><b>Decision trees</b><span class="d">Gini, entropy and how each split is chosen.</span></a></li>
+          <li><a href="trees_forests_boosting/#forests"><span class="n">2</span><b>Random forests</b><span class="d">Bootstrap, max_features, OOB error, feature importance.</span></a></li>
+          <li><a href="trees_forests_boosting/#boosting"><span class="n">3</span><b>Boosting</b><span class="d">Gradient boosting and AdaBoost, round by round.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="trees_forests_boosting/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: rolling window -->
-      <article class="card">
-        <h2>Animated Rolling Window</h2>
-        <p>Fill null values &amp; smooth a time series. The window moves across data; visualize fill &amp; rolling mean.</p>
-        <a href="rolling_window/">Open <span class="mono">rolling_window/</span></a>
+      <article class="mod">
+        <div class="mh">
+          <p class="eyebrow">Module 5 · Neural networks</p>
+          <h3><a href="neural_networks/">Perceptron Lab</a></h3>
+          <p>One neuron, two inputs: set the weights by hand, watch the loss, then let the learning rule do it.</p>
+        </div>
+        <ol>
+          <li><a href="neural_networks/#weights"><span class="n">1</span><b>Weights &amp; bias</b><span class="d">How w₁, w₂ and b set the decision boundary.</span></a></li>
+          <li><a href="neural_networks/#loss"><span class="n">2</span><b>Loss and the weights</b><span class="d">The misclassification loss along each weight.</span></a></li>
+          <li><a href="neural_networks/#learning"><span class="n">3</span><b>Perceptron learning rule</b><span class="d">Random sampling, updates only on mistakes.</span></a></li>
+        </ol>
+        <div class="mf"><a class="b" href="neural_networks/">Open the lab</a></div>
       </article>
 
-      <!-- Demo: outlier -->
-      <article class="card">
-        <h2>Outlier Demo</h2>
-        <p>Identify outliers with clustering</p>
-        <a href="outlier/">Open <span class="mono">outlier/</span></a>
-      </article>
+    </div>
+  </section>
+</main>
 
-      <!-- Demo: elbow -->
-      <article class="card">
-        <h2>Elbow Demo</h2>
-        <p>Determine the ideal number of clusters minimizing the distances between points and their cluster centroids</p>
-        <a href="elbow_kmeans/">Open <span class="mono">elbow_kmeans/</span></a>
-      </article>
+<footer class="foot"><div class="wrap"><span>© <span id="yr">2026</span> ML Demos · IE University</span><span>havi-muro.github.io/ML_demos</span></div></footer>
 
-      <!-- Demo: learning -->
-      <article class="card">
-        <h2>Perceptron learning demo</h2>
-        <p>Learn how weights are updated with every sample</p>
-        <a href="learning/">Open <span class="mono">learning/</span></a>
-      </article>
-
-      <!-- Demo: loss -->
-      <article class="card">
-        <h2>Loss and weights demo</h2>
-        <p>Demo that shows how the loss function varies when moving the weights</p>
-        <a href="loss/">Open <span class="mono">loss/</span></a>
-      </article>
-
-      <!-- Demo: dimensionality -->
-      <article class="card">
-        <h2>Curse of dimensionality demo</h2>
-        <p>Demo that shows how data spreads with increasing dimensions</p>
-        <a href="dimensionality/">Open <span class="mono">dimensionality/</span></a>
-      </article>
-
-      <!-- Demo: hierarchical -->
-      <article class="card">
-        <h2>Hierarchical agglomerative demo</h2>
-        <p>Demo that clusters points hierarchically</p>
-        <a href="hierarchical/">Open <span class="mono">hierarchical/</span></a>
-      </article>
-
-      <!-- Demo: cosine -->
-      <article class="card">
-        <h2>Cosine similarity demo</h2>
-        <p>Compare cosine similarity with Euclidean distance between vectors.</p>
-        <a href="cosine/">Open <span class="mono">cosine/</span></a>
-      </article>
-
-      <!-- Demo: scaling -->
-      <article class="card">
-        <h2>Scaling demo</h2>
-        <p>See what standardizing and normalizing do to the shape of the data.</p>
-        <a href="scaling/">Open <span class="mono">scaling/</span></a>
-      </article>
-
-    </section>
-  </main>
-
-  <footer>
-    © <span id="yr"></span> ML Demos · <span class="mono">https://havi-muro.github.io/ML_demos/</span>
-  </footer>
-
-  <script>
-    document.getElementById('yr').textContent = new Date().getFullYear();
-  </script>
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const d = document.documentElement, t = d.dataset.theme;
+  const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  d.dataset.theme = dark ? 'light' : 'dark';
+});
+</script>
 </body>
 </html>
