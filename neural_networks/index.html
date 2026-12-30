@@ -43,7 +43,7 @@
   <div class="labhead">
     <p class="eyebrow">Demo 1 · The decision boundary</p>
     <h2>What the weights and the bias do</h2>
-    <p class="lede">A perceptron computes a score <b>w₁·x + w₂·y + b</b> and predicts class +1 when the score is positive, −1 otherwise. The line where the score is exactly zero is the decision boundary. The weights set its <b>angle</b>; the bias <b>shifts</b> it.</p>
+    <p class="lede">A perceptron computes a score <b>w₁·x + w₂·y + b</b> and predicts class +1 when the score is zero or more, −1 when it is negative. The line where the score is exactly zero is the decision boundary. The weights set its <b>angle</b>; the bias <b>shifts</b> it.</p>
   </div>
   <div class="part">
     <h3 class="parth"><span class="pn">1A</span>Move the line by hand</h3>
@@ -169,7 +169,7 @@
       <ol>
         <li><b>False negative</b> (predicted −1, truly +1): add the point’s features to w and increase b.</li>
         <li><b>False positive</b> (predicted +1, truly −1): subtract the features and decrease b.</li>
-        <li><b>Correct</b>: no update. Because the data are linearly separable, the rule is guaranteed to converge.</li>
+        <li><b>Correct</b>: no update. These data are linearly separable, so the rule is guaranteed to converge in the end; the epoch limit may stop a run before that.</li>
         <li>Try a large η and a tiny η. Does it change <i>whether</i> the rule converges, or only <i>how</i> it gets there?</li>
       </ol>
     </div>
@@ -218,6 +218,21 @@ function arrow(x, x0, y0, x1, y1, col) {
 const sq = (id, xr, yr, maxH = 480) => { const c = $('#' + id), w = Math.max(240, c.clientWidth), m = { l: 38, r: 12, t: 10, b: 34 }, pw = w - m.l - m.r, h = Math.round(Math.min(maxH, pw * (yr[1] - yr[0]) / (xr[1] - xr[0]) + m.t + m.b)); return frame(id, h, xr, yr, { equal: true, m, xgrid: true }); };
 const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (first ? '' : '+')} ${Math.abs(v).toFixed(2)}${s}`; return `${t(w1, '·x', true)} ${t(w2, '·y')} ${t(b, '')} = 0`; };
 
+/* weight vector: starts on the boundary, at the point closest to (cx, cy), and points to the +1 side */
+function weightArrow(x, P, w1, w2, b, cx, cy, len) {
+  const n2 = w1 * w1 + w2 * w2; if (n2 < 1e-12) return;
+  const s = (w1 * cx + w2 * cy + b) / n2, fx = cx - s * w1, fy = cy - s * w2, L = len / Math.sqrt(n2);
+  if (fx < P.xr[0] || fx > P.xr[1] || fy < P.yr[0] || fy > P.yr[1]) return;
+  x.save(); x.beginPath(); x.rect(P.l, P.t, P.pw, P.ph); x.clip(); arrow(x, P.X(fx), P.Y(fy), P.X(fx + w1 * L), P.Y(fy + w2 * L), C('--k3')); x.restore();
+}
+/* write "predicted ±1" in the corner that lies deepest inside each region */
+function sideLabels(x, P, w1, w2, b) {
+  const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => ({ i, j, s: w1 * P.xr[i] + w2 * P.yr[j] + b })).sort((p, q) => q.s - p.s);
+  const put = (o, t) => text(x, t, o.i ? P.l + P.pw - 8 : P.l + 8, o.j ? P.t + 18 : P.t + P.ph - 10, { align: o.i ? 'right' : 'left', col: C('--ink-2') });
+  if (c[0].s >= 0) put(c[0], 'predicted +1');
+  if (c[3].s < 0) put(c[3], 'predicted −1');
+}
+
 /* =============== 1 · WEIGHTS & BIAS =============== */
 {
   const pts = [];
@@ -240,19 +255,14 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
     regions(x, P, w1, w2, b);
     x.strokeStyle = C('--line-2'); x.lineWidth = 1.2; x.beginPath(); x.moveTo(P.X(0), P.t); x.lineTo(P.X(0), P.t + P.ph); x.moveTo(P.l, P.Y(0)); x.lineTo(P.l + P.pw, P.Y(0)); x.stroke();
     boundary(x, P, w1, w2, b, C('--brand'), 3);
-    // weight vector, drawn from the point of the line closest to the plot centre
-    const n2 = w1 * w1 + w2 * w2;
-    if (n2 > 1e-9) {
-      const cx = 3.5, cy = 3.5, s = (w1 * cx + w2 * cy + b) / n2, fx = cx - s * w1, fy = cy - s * w2, L = 1.4 / Math.sqrt(n2);
-      if (fx > -1 && fx < 8 && fy > -1 && fy < 8) arrow(x, P.X(fx), P.Y(fy), P.X(fx + w1 * L), P.Y(fy + w2 * L), C('--k3'));
-    }
+    weightArrow(x, P, w1, w2, b, 3.5, 3.5, 1.4);
     let ok = 0;
     pts.forEach(p => {
       const pred = w1 * p.x + w2 * p.y + b >= 0 ? 1 : -1, mis = pred !== p.label; if (!mis) ok++;
-      mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
+      x.lineWidth = 1; mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
       if (mis) { x.lineWidth = 2; x.strokeStyle = C('--bad'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 9, 0, 7); x.stroke(); }
     });
-    text(x, 'predicted +1', P.l + P.pw - 8, P.t + 18, { align: 'right', col: C('--ink-2') });
+    sideLabels(x, P, w1, w2, b);
     $('#wb_eq').innerHTML = `<b>Score</b>     s = w₁·x + w₂·y + b\n<b>Boundary</b>  ${eqText(w1, w2, b)}\n<b>Predict</b>   +1 if s ≥ 0, otherwise −1`;
     const n = pts.length; $('#wb_acc').textContent = pct(ok / n); $('#wb_mis').textContent = `${n - ok} of ${n}`;
     if (ok === n) verdict('wb_verdict', 'ok', `<span class="ic">✓ Perfect separation.</span> Every point is on its own side of the line.`);
@@ -275,6 +285,7 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
     const cur = which === 1 ? w1 : w2, r = rate(w1, w2, b), L = r * r;
     vmark(E.x, E, cur);
     mark(E.x, E.X(cur), E.Y(L), 'dot', L === 0 ? C('--good') : C('--s2'), 7, C('--surface'));
+    curve.min = Math.min(curve.min, ...Ls);
     text(E.x, `${which === 1 ? 'w₁' : 'w₂'} = ${cur.toFixed(2)} · L = ${L.toFixed(3)}`, clamp(E.X(cur), E.l + 90, E.l + E.pw - 90), Math.max(E.t + 14, E.Y(L) - 12), { align: 'center', col: C('--ink'), w: 800 });
   }
   function draw() {
@@ -285,16 +296,16 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
     let mis = 0, ca = 0, cb = 0;
     D.forEach(d => {
       const ok = (w1 * d.x + w2 * d.y + b >= 0 ? 1 : -1) === d.y0; if (!ok) mis++; else if (d.y0 > 0) ca++; else cb++;
-      mark(x, P.X(d.x), P.Y(d.y), d.y0 > 0 ? 'tri' : 'dot', d.y0 > 0 ? POS() : NEG(), 5, C('--surface'));
+      x.lineWidth = 1; mark(x, P.X(d.x), P.Y(d.y), d.y0 > 0 ? 'tri' : 'dot', d.y0 > 0 ? POS() : NEG(), 5, C('--surface'));
       if (!ok) { x.lineWidth = 2; x.strokeStyle = C('--bad'); x.beginPath(); x.arc(P.X(d.x), P.Y(d.y), 9, 0, 7); x.stroke(); }
     });
     const r = mis / D.length, n = D.length / 2;
     $('#ls_mis').textContent = `${mis} of ${D.length}`; $('#ls_r').textContent = r.toFixed(2); $('#ls_L').textContent = (r * r).toFixed(3);
     const bar = (lb, v) => `<div class="r" style="grid-template-columns:70px minmax(0,1fr) 50px"><span>${lb}</span><span class="bar"><i style="width:${v * 100}%;background:${v >= .999 ? 'var(--good)' : 'var(--brand-2)'}"></i></span><span class="val">${Math.round(v * 100)}%</span></div>`;
     $('#ls_acc').innerHTML = bar('Overall', 1 - r) + bar('Class A', ca / n) + bar('Class B', cb / n);
-    curve("ls_c1", 1, w1, w2, b); curve("ls_c2", 2, w1, w2, b);
+    curve.min = 1; curve("ls_c1", 1, w1, w2, b); curve("ls_c2", 2, w1, w2, b);
     if (mis === 0) verdict('ls_verdict', 'ok', `<span class="ic">✓ Zero loss.</span> The boundary ${eqText(w1, w2, b)} separates the classes perfectly. Notice how wide the flat zero region is on each curve.`);
-    else verdict('ls_verdict', 'in', `<b>${mis}</b> misclassified → r = ${r.toFixed(2)}, L = ${(r * r).toFixed(3)}. Follow either curve down to a step at zero loss.`);
+    else verdict('ls_verdict', 'in', `<b>${mis}</b> misclassified → r = ${r.toFixed(2)}, L = ${(r * r).toFixed(3)}. ` + (curve.min === 0 ? 'At least one of the curves reaches zero: move that weight to the flat stretch at the bottom.' : `Neither curve reaches zero: changing one weight alone gets no lower than L = ${curve.min.toFixed(3)}. Change another parameter first; try b closer to 0.`));
   }
   ['ls_w1', 'ls_w2', 'ls_b'].forEach(id => onSl(id, draw));
   Lab.demo('loss', { render: draw });
@@ -307,13 +318,14 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
   $('#pl_ctl').innerHTML = sl('pl_eta', 'Learning rate η (weights)', .01, 1, .01, .2, v => v.toFixed(2)) + sl('pl_etab', 'Learning rate for the bias', .1, 2, .1, 1, v => v.toFixed(1)) +
     sl('pl_max', 'Max epochs per run', 5, 200, 5, 50, v => v) + sl('pl_delay', 'Delay per step', 0, 300, 10, 30, v => v + ' ms');
   const resetAcc = () => ({ dw: [0, 0], db: 0, mistakes: 0 });
+  /* The classes lie on either side of the line y = 1.05x, and no point comes closer to it than MARGIN,
+     so a separating line always exists. */
+  const SLOPE = 1.05, MARGIN = .3, gapTo = (x, y) => (y - SLOPE * x) / Math.hypot(1, SLOPE);
   function makeData() {
-    const rn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-    const cl = n => clamp(n, -.14, .14), out = [];
-    for (let i = 0; i < 24; i++) {
-      const bx = 1.5 + Math.random() * 8;
-      out.push({ x: Math.max(.05, bx + .1 * rn()), y: Math.max(.05, 1.15 * bx + cl(.15 * rn())), label: 1 });
-      out.push({ x: Math.max(.05, bx + .1 * rn()), y: Math.max(.05, .95 * bx + cl(.15 * rn())), label: -1 });
+    const out = [], h = Math.hypot(1, SLOPE);
+    for (let i = 0; i < 24; i++) for (const s of [1, -1]) {
+      const t = 1 + Math.random() * 8.3, d = MARGIN + Math.random() * (.25 + .07 * t);
+      out.push({ x: t - s * d * SLOPE / h, y: SLOPE * t + s * d / h, label: s });
     }
     return out;
   }
@@ -330,9 +342,9 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
     const c = $('#pl_cv'), wdt = Math.max(240, c.clientWidth), m = { l: 38, r: 12, t: 10, b: 34 };
     P = frame('pl_cv', Math.round(Math.min(540, (wdt - m.l - m.r) * 1.15 + m.t + m.b)), XR, YR, { equal: true, m, xgrid: true, xt: [0, 2, 4, 6, 8, 10], yt: [0, 2, 4, 6, 8, 10] });
     const x = P.x;
-    if (Math.hypot(w.x, w.y) > 1e-9) { regions(x, P, w.x, w.y, b); boundary(x, P, w.x, w.y, b, C('--brand'), 2.5, [7, 5]); { const nw = Math.hypot(w.x, w.y); arrow(x, P.X(0), P.Y(0), P.X(w.x / nw * 2), P.Y(w.y / nw * 2), C('--k3')); } }
+    if (Math.hypot(w.x, w.y) > 1e-9) { regions(x, P, w.x, w.y, b); boundary(x, P, w.x, w.y, b, C('--brand'), 2.5, [7, 5]); { weightArrow(x, P, w.x, w.y, b, 5, 5.5, 1.6); } }
     data.forEach((p, i) => {
-      mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
+      x.lineWidth = 1; mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
       if (i === curIdx) { x.lineWidth = 2.5; x.strokeStyle = C('--ink'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 10, 0, 7); x.stroke(); }
     });
     stats();
@@ -356,15 +368,18 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
     draw();
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function stopRun() { running = false; $('#pl_run').textContent = 'Run'; }
+  let runId = 0; // each run has its own number, so an old loop still sleeping cannot carry on beside a new one
+  function stopRun() { runId++; running = false; $('#pl_run').textContent = 'Run'; }
+  const done = () => status('ok', `<span class="ic">✓ Converged:</span> no point is misclassified after ${epoch} full epoch${epoch === 1 ? '' : 's'} and ${stepsIn} step${stepsIn === 1 ? '' : 's'}. More steps would change nothing.`);
   async function run() {
     if (running) { stopRun(); return; }
-    running = true; $('#pl_run').textContent = 'Stop';
-    const start = epoch, maxE = val('pl_max');
-    while (running) {
-      stepOnce(); await sleep(val('pl_delay'));
-      if (!mistakes()) { status('ok', `<span class="ic">✓ Converged:</span> no point is misclassified after ${epoch} epoch${epoch === 1 ? '' : 's'} and ${stepsIn} step${stepsIn === 1 ? '' : 's'}.`); stopRun(); break; }
-      if (epoch - start >= maxE) { log(`Stopped after ${maxE} epochs.`, true); stopRun(); break; }
+    if (!mistakes()) { done(); return; }
+    const id = ++runId, start = epoch, maxE = val('pl_max'); running = true; $('#pl_run').textContent = 'Stop';
+    while (id === runId) {
+      stepOnce();
+      if (!mistakes()) { done(); stopRun(); break; }
+      if (epoch - start >= maxE) { log(`Stopped after ${maxE} epochs.`, true); status('wa', `<span class="ic">⚠ Stopped at the limit</span> of ${maxE} epochs with ${mistakes()} point${mistakes() === 1 ? '' : 's'} still wrong. The data are separable, so it would get there: press Run again.`); stopRun(); break; }
+      await sleep(val('pl_delay'));
     }
   }
   function resetW(msg) { stopRun(); w = { x: 0, y: 0 }; b = 0; curIdx = -1; epoch = 0; stepsIn = 0; acc0 = resetAcc(); $('#pl_log').innerHTML = ''; status('in', msg || 'Weights reset to w = (0, 0), b = 0. Press <b>Step</b> to sample one point.'); draw(); }
@@ -375,8 +390,9 @@ const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (f
   $('#pl_cv').addEventListener('click', e => {
     if (!P) return; const [px, py] = pos(e, P.c), xv = P.iX(px), yv = P.iY(py);
     if (xv < XR[0] || xv > XR[1] || yv < YR[0] || yv > YR[1]) return;
-    const lbl = yv > 1.05 * xv ? 1 : -1; // labelled by a line between the two class slopes, so the data stay separable
-    data.push({ x: Math.max(.05, xv), y: Math.max(.05, yv), label: lbl });
+    const g = gapTo(xv, yv), lbl = g > 0 ? 1 : -1;
+    if (Math.abs(g) < MARGIN) { status('wa', '<span class="ic">⚠ Too close.</span> A point there could make the classes impossible to separate with a line. Click further from the gap between them.'); return; }
+    data.push({ x: xv, y: yv, label: lbl });
     status('in', `Added a point at (${xv.toFixed(2)}, ${yv.toFixed(2)}) with label ${lbl > 0 ? '+1' : '−1'}.`); draw();
   });
   Lab.demo('learning', { init() { data = makeData(); resetW('Ready. Initial w = (0, 0), b = 0. Each step samples one point at random.'); }, render: draw, leave: stopRun });
