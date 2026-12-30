@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unsupervised Learning Lab · ML Demos</title>
+<meta name="description" content="Interactive lab for unsupervised learning: cosine versus Euclidean similarity, k-means and the elbow method, hierarchical clustering with a live dendrogram, and clustering-based outlier detection. Machine Learning I, IE University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="top">
+      <img src="../assets/ie-logo-white.svg" alt="IE University">
+      <div class="tools"><a href="../">← All demos</a><button id="themeBtn" type="button">Light / dark</button></div>
+    </div>
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning I · Module 2 · Unsupervised analysis</p>
+      <h1>Unsupervised Learning Lab</h1>
+    </div>
+    <p>No labels, only distances. Decide what “similar” means, let k-means and hierarchical clustering find the groups, and use those groups to spot the customers that fit nowhere.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>k-means, agglomerative and divisive clustering run live</span><span>Pairs with the segmentation slides and the k-means notebooks</span></div>
+  </div>
+</header>
+
+<nav class="tabsbar"><div class="wrap" role="tablist" aria-label="Demos">
+  <button role="tab" data-t="similarity" id="t-similarity" aria-controls="p-similarity" aria-selected="true"><span class="num">1</span>Cosine vs Euclidean</button>
+  <button role="tab" data-t="kmeans" id="t-kmeans" aria-controls="p-kmeans" aria-selected="false" tabindex="-1"><span class="num">2</span>k-means &amp; the elbow</button>
+  <button role="tab" data-t="hierarchical" id="t-hierarchical" aria-controls="p-hierarchical" aria-selected="false" tabindex="-1"><span class="num">3</span>Hierarchical clustering</button>
+  <button role="tab" data-t="outliers" id="t-outliers" aria-controls="p-outliers" aria-selected="false" tabindex="-1"><span class="num">4</span>Outlier detection</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ======================= 1 · SIMILARITY ======================= -->
+<section class="lab" id="p-similarity" role="tabpanel" aria-labelledby="t-similarity">
+  <div class="labhead">
+    <p class="eyebrow">Demo 1 · Similarity measures</p>
+    <h2>Direction or position? Cosine versus Euclidean</h2>
+    <p class="lede">Three customers, two spending categories. Cosine similarity compares the <b>mix</b> of what they buy (the angle between their vectors). Euclidean distance compares <b>how much</b> they spend (the gap between the points). The two often disagree.</p>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">1A</span>Drag the customers</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard">
+          <h4>Customer vectors · monthly spend in €</h4>
+          <svg id="cos_svg" class="plot" viewBox="0 0 560 470" role="img" aria-label="Customer spending vectors. Drag the dots to move them."></svg>
+          <div class="legend">
+            <span><i class="key dot" style="background:var(--k3)"></i>Ana</span>
+            <span><i class="key dot" style="background:var(--k4)"></i>Bruno</span>
+            <span><i class="key dot" style="background:var(--k2)"></i>Carla</span>
+            <span><i class="key dash" style="color:var(--ink-3)"></i>Euclidean distance</span>
+            <span>Arcs = angle between vectors</span>
+          </div>
+        </div>
+        <div class="plotcard">
+          <h4>Similarity results</h4>
+          <div class="tblwrap"><table class="tbl"><thead><tr><th>Pair</th><th>Cosine</th><th>Angle</th><th>Euclidean</th></tr></thead><tbody id="cos_tbl"></tbody></table></div>
+          <div id="cos_verdict" class="verdict in"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ctl"><span class="lbl">Reference customer</span>
+          <div class="seg" id="cos_ref" role="group" aria-label="Reference customer"><button type="button" data-v="ana" aria-pressed="true">Ana</button><button type="button" data-v="bruno" aria-pressed="false">Bruno</button><button type="button" data-v="carla" aria-pressed="false">Carla</button></div>
+        </div>
+        <div class="ctl"><span class="lbl">Scenarios</span></div>
+        <div class="btnrow">
+          <button class="b" type="button" data-preset="0">Taste vs wallet</button>
+          <button class="b alt" type="button" data-preset="1">Ana spends 5× more</button>
+          <button class="b alt" type="button" data-preset="2">Ana turns techie</button>
+          <button class="b alt" type="button" data-preset="3">Metrics agree</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="cos_ang" checked>Show angles (cosine view)</label>
+        <label class="chk"><input type="checkbox" id="cos_dist" checked>Show distances (Euclidean view)</label>
+        <label class="chk"><input type="checkbox" id="cos_unit"><span>Normalise to unit length<span class="hint">Every customer is projected onto the unit circle. After that, cosine and Euclidean rankings agree.</span></span></label>
+        <div id="cos_sliders"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part">
+    <h3 class="parth"><span class="pn">1B</span>The calculation, step by step</h3>
+    <div class="cols">
+      <div>
+        <p class="eqn">cos(θ) = <span class="frac"><span>A · B</span><span>‖A‖ ‖B‖</span></span> = <span class="frac"><span>Σ a<sub>i</sub>b<sub>i</sub></span><span>√Σa<sub>i</sub>² · √Σb<sub>i</sub>²</span></span></p>
+        <span class="codeh">Reference against its most similar customer (by cosine)</span>
+        <div class="formula" id="cos_calc"></div>
+      </div>
+      <div class="task">
+        <h4>Business takeaway</h4>
+        <ul class="take">
+          <li><b>Cosine</b> compares the <i>mix</i>: what customers spend on. Good for recommenders, share-of-wallet segmentation and text similarity.</li>
+          <li><b>Euclidean</b> compares absolute <i>position</i>: how much they spend. Use it when volume matters (credit risk, pricing tiers).</li>
+          <li>Cosine = 1 means the same proportions, whatever the size. With non-negative data it ranges from 0 to 1.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 2 · K-MEANS ======================= -->
+<section class="lab" id="p-kmeans" role="tabpanel" aria-labelledby="t-kmeans" hidden>
+  <div class="labhead">
+    <p class="eyebrow">Demo 2 · Partitional clustering</p>
+    <h2>k-means and the elbow: how many clusters?</h2>
+    <p class="lede">k-means splits the data into K groups so that the within-cluster sum of squares (WCSS) is as small as possible. WCSS always falls when you add clusters, so you look for the <b>elbow</b>: the K after which extra clusters buy very little.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">2A</span>Cluster, then read the elbow</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard">
+          <h4>Scatter · click to add points</h4>
+          <canvas id="km_sc" class="hov" aria-label="Scatter plot of the points coloured by k-means cluster. Click to add a point."></canvas>
+          <div class="legend"><span>Colour = cluster</span><span><i class="key" style="background:var(--ink);width:12px;height:12px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 2px var(--ink)"></i>Centroid (numbered)</span></div>
+        </div>
+        <div class="plotcard">
+          <h4>Elbow chart · WCSS against K</h4>
+          <canvas id="km_el" aria-label="Line chart of the within-cluster sum of squares for each number of clusters"></canvas>
+          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>WCSS (best of 8 random starts)</span><span><i class="key dash" style="color:var(--ink-2)"></i>Current K</span><span><i class="key dot" style="background:var(--s2)"></i>Suggested elbow</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="km_ctl"></div>
+        <div class="btnrow">
+          <button class="b" type="button" id="km_rand">Random sample</button>
+          <button class="b alt" type="button" id="km_rerun">New random start</button>
+          <button class="b alt" type="button" id="km_clear">Clear points</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="k">WCSS at current K</span><span class="v" id="km_w">—</span><span class="s" id="km_ws"></span></div>
+          <div class="stat hi"><span class="k">Suggested K (elbow)</span><span class="v" id="km_e">—</span><span class="s">largest distance to the chord</span></div>
+        </div>
+        <div class="verdict in" id="km_verdict"></div>
+        <p class="cap">The suggested elbow is the K whose point lies farthest from the straight line joining the first and last points of the curve. It is a heuristic: always look at the chart and at the clusters too.</p>
+      </div>
+    </div>
+    <div class="task">
+      <h4>Try this</h4>
+      <ol>
+        <li>Press <b>Random sample</b> a few times. Does the suggested elbow match the number of blobs you can see?</li>
+        <li>Set K above the elbow. Watch a real cluster get cut in half for a small drop in WCSS.</li>
+        <li>Click to add a tight new group far away from the rest. How does the elbow move?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3 · HIERARCHICAL ======================= -->
+<section class="lab" id="p-hierarchical" role="tabpanel" aria-labelledby="t-hierarchical" hidden>
+  <div class="labhead">
+    <p class="eyebrow">Demo 3 · Hierarchical clustering</p>
+    <h2>Build the dendrogram, then cut it</h2>
+    <p class="lede"><b>Agglomerative</b> clustering starts with every point alone and merges the two closest clusters, again and again. <b>Divisive</b> clustering starts with one big cluster and splits it. The dendrogram records every step; the threshold line decides how many clusters you keep.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">3A</span>Merge or split, step by step</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard">
+          <h4>Scatter · click to add points <span id="hc_k" style="float:right;color:var(--brand)"></span></h4>
+          <svg id="hc_sc" class="plot" viewBox="0 0 600 400" role="img" aria-label="Scatter plot of the points coloured by cluster. Click to add a point." style="cursor:crosshair"></svg>
+          <div class="legend" id="hc_legend"></div>
+        </div>
+        <div class="plotcard">
+          <h4>Dendrogram · root on top, leaves at the bottom</h4>
+          <svg id="hc_dn" class="plot" viewBox="0 0 600 340" role="img" aria-label="Dendrogram with the distance threshold as a dashed line"></svg>
+          <div class="legend"><span><i class="key dash" style="color:var(--bad)"></i>Distance threshold</span><span id="hc_dnote" hidden>Shaded triangles = clusters not split yet; divisive height = cluster diameter</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ctl"><span class="lbl">Method</span>
+          <div class="seg" id="hc_method" role="group" aria-label="Method"><button type="button" data-v="agglomerative" aria-pressed="true">Agglomerative</button><button type="button" data-v="divisive" aria-pressed="false">Divisive</button></div>
+        </div>
+        <div class="ctl" id="hc_aggBox"><label for="hc_link">Linkage</label>
+          <select id="hc_link"><option value="single">Single (closest pair)</option><option value="average" selected>Average</option><option value="complete">Complete (farthest pair)</option></select>
+        </div>
+        <div class="ctl" id="hc_divBox" hidden><label for="hc_split">Split heuristic</label>
+          <select id="hc_split"><option value="farthestSeeds" selected>Farthest seeds (2-means style)</option><option value="maxDiameter">DIANA splinter group</option></select>
+        </div>
+        <div class="ctl"><label for="hc_thr">Distance threshold<span class="v" id="hc_thr_v"></span></label>
+          <input type="range" id="hc_thr" min="0" max="1" step="0.005" value="0.25">
+          <span class="hint">The animation stops <b>before</b> crossing the threshold. Try moving it while it runs.</span>
+        </div>
+        <label class="chk"><input type="checkbox" id="hc_sync" checked>Sync colours to the animation</label>
+        <div class="btnrow">
+          <button class="b" type="button" id="hc_build">Build &amp; animate</button>
+          <button class="b alt" type="button" id="hc_play">Play</button>
+          <button class="b alt" type="button" id="hc_pause" disabled>Pause</button>
+          <button class="b alt" type="button" id="hc_step">Step</button>
+          <button class="b alt" type="button" id="hc_reset">Reset</button>
+        </div>
+        <p class="status" id="hc_status" aria-live="polite"></p>
+        <div class="ctl" style="margin-top:12px"><label for="hc_n">Random points to add<span class="v" id="hc_n_v">60</span></label>
+          <input type="range" id="hc_n" min="5" max="150" step="5" value="60">
+        </div>
+        <div class="btnrow">
+          <button class="b alt" type="button" id="hc_add">Add points</button>
+          <button class="b alt" type="button" id="hc_undo">Undo last</button>
+          <button class="b alt" type="button" id="hc_clear">Clear</button>
+        </div>
+        <div class="btnrow">
+          <button class="b alt" type="button" id="hc_png">Export PNG</button>
+          <button class="b alt" type="button" id="hc_json">Copy data JSON</button>
+        </div>
+      </div>
+    </div>
+    <div class="task">
+      <h4>Try this</h4>
+      <ol>
+        <li>Compare <b>single</b> and <b>complete</b> linkage on the same points. Single linkage chains points into long, straggly clusters.</li>
+        <li>Drag the threshold up and down after the build finishes. Each horizontal cut of the dendrogram is one clustering.</li>
+        <li>Switch to <b>divisive</b>. The tree is revealed from the top: the biggest split comes first.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 4 · OUTLIERS ======================= -->
+<section class="lab" id="p-outliers" role="tabpanel" aria-labelledby="t-outliers" hidden>
+  <div class="labhead">
+    <p class="eyebrow">Demo 4 · Clustering for outlier detection</p>
+    <h2>Points that belong to no cluster</h2>
+    <p class="lede">Cluster with k-means, then measure each point’s distance to its own centroid. Within each cluster, any distance beyond Tukey’s fence, <b>Q3 + 1.5 × IQR</b>, flags an outlier. On the scatter the fence is a circle around each centroid.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">4A</span>Cluster and detect</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard">
+          <h4>Scatter · click to add points</h4>
+          <canvas id="od_sc" class="hov" aria-label="Scatter plot with a fence circle around each cluster centroid; outliers marked with a cross. Click to add a point."></canvas>
+          <div class="legend"><span>Colour = cluster</span><span><i class="key" style="background:none;border:2px solid var(--ink-2);width:14px;height:14px;border-radius:50%"></i>Fence radius</span><span><b style="color:var(--bad)">✕</b> Outlier</span></div>
+        </div>
+        <div class="plotcard">
+          <h4>Distance to own centroid, per cluster</h4>
+          <canvas id="od_box" aria-label="Strip plot of distances to the cluster centroid with the interquartile box and the fence"></canvas>
+          <div class="legend"><span><i class="key sq" style="background:var(--accent-soft);border:1px solid var(--brand-2)"></i>Q1 to Q3 (IQR)</span><span><i class="key" style="background:var(--bad)"></i>Fence = Q3 + m × IQR</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="od_ctl"></div>
+        <div class="btnrow">
+          <button class="b" type="button" id="od_rand">Random sample</button>
+          <button class="b alt" type="button" id="od_rerun">New random start</button>
+          <button class="b alt" type="button" id="od_clear">Clear points</button>
+        </div>
+        <div class="stats">
+          <div class="stat no"><span class="k">Outliers</span><span class="v" id="od_out">—</span></div>
+          <div class="stat ok"><span class="k">Inliers</span><span class="v" id="od_in">—</span></div>
+        </div>
+        <div class="verdict in" id="od_verdict"></div>
+        <p class="cap">Each fence comes from that cluster’s own distances, so a loose cluster gets a wider circle than a tight one.</p>
+      </div>
+    </div>
+    <div class="task">
+      <h4>Try this</h4>
+      <ol>
+        <li>Set K lower than the number of blobs. A centroid lands between two groups and the fence balloons: outliers hide inside it.</li>
+        <li>Lower the fence multiplier to 1.0. How many “outliers” are just the edge of a cluster?</li>
+        <li>Click a lone point far from everything. Then add a few more next to it: when does it stop being an outlier and start being a cluster?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot"><div class="wrap"><span>Machine Learning I · IE University · Unsupervised learning lab</span><span>Data are simulated. Every model runs live in your browser.</span></div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+"use strict";
+{
+const { $, $$, clamp, f1, f2, C, K, FONT, cv, frame, mark, text, pos, svg, svgClear, halo, sl, val, onSl, seg, setSeg, segVal, verdict } = Lab;
+
+/* =============== shared: k-means with k-means++ and several restarts =============== */
+function kmeansOnce(data, k, r, maxIter = 80) {
+  const n = data.length, d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  const cents = [{ ...data[Math.floor(r() * n)] }];
+  while (cents.length < k) {
+    const dd = data.map(p => Math.min(...cents.map(c => d2(p, c))));
+    let s = dd.reduce((a, b) => a + b, 0), t = r() * s, i = 0;
+    for (; i < n - 1 && t > dd[i]; i++) t -= dd[i];
+    cents.push({ ...data[i] });
+  }
+  let asg = new Array(n).fill(-1);
+  for (let it = 0; it < maxIter; it++) {
+    let changed = false;
+    for (let i = 0; i < n; i++) { let b = 0, bd = Infinity; for (let j = 0; j < k; j++) { const d = d2(data[i], cents[j]); if (d < bd) { bd = d; b = j; } } if (b !== asg[i]) { asg[i] = b; changed = true; } }
+    const S = cents.map(() => ({ x: 0, y: 0, c: 0 }));
+    data.forEach((p, i) => { const s = S[asg[i]]; s.x += p.x; s.y += p.y; s.c++; });
+    S.forEach((s, j) => { if (s.c) cents[j] = { x: s.x / s.c, y: s.y / s.c }; else cents[j] = { ...data[Math.floor(r() * n)] }; });
+    if (!changed) break;
+  }
+  let wcss = 0; data.forEach((p, i) => wcss += d2(p, cents[asg[i]]));
+  return { asg, cents, wcss };
+}
+function kmeans(data, k, r, nInit = 8) {
+  let best = null;
+  for (let s = 0; s < nInit; s++) { const res = kmeansOnce(data, k, r); if (!best || res.wcss < best.wcss) best = res; }
+  return best;
+}
+/* blobs plus uniform noise in a 150 × 100 box */
+function blobs(r, nBlobs, per, spreadLo, spreadHi, noise) {
+  const pts = [], rn = Lab.randnFrom(r), cs = [];
+  for (let b = 0; b < nBlobs; b++) {
+    let c, tries = 0;
+    do { c = { x: 22 + r() * 106, y: 20 + r() * 60 }; tries++; } while (tries < 60 && cs.some(o => Math.hypot(o.x - c.x, o.y - c.y) < 34));
+    cs.push(c);
+    const s = spreadLo + r() * (spreadHi - spreadLo);
+    for (let i = 0; i < per; i++) pts.push({ x: clamp(c.x + rn() * s, 2, 148), y: clamp(c.y + rn() * s, 2, 98) });
+  }
+  for (let i = 0; i < noise; i++) pts.push({ x: 3 + r() * 144, y: 3 + r() * 94 });
+  return pts;
+}
+/* equal-scale scatter frame on [0,150] × [0,100] */
+function scatterFrame(id) {
+  const c = $('#' + id), w = Math.max(240, c.clientWidth), m = { l: 34, r: 10, t: 10, b: 30 };
+  const pw = w - m.l - m.r, h = Math.round(Math.min(460, pw / 1.5 + m.t + m.b));
+  return frame(id, h, [0, 150], [0, 100], { equal: true, m, ny: 4, xt: [0, 25, 50, 75, 100, 125, 150], xgrid: true });
+}
+function clickToData(e, P) { const [px, py] = pos(e, P.c); const x = P.iX(px), y = P.iY(py); return (x < 0 || x > 150 || y < 0 || y > 100) ? null : { x, y }; }
+function quantile(arr, q) { if (!arr.length) return 0; const s = arr.slice().sort((a, b) => a - b), p = (s.length - 1) * q, b = Math.floor(p); return s[b] + (s[b + 1] !== undefined ? (p - b) * (s[b + 1] - s[b]) : 0); }
+
+/* =============== 1 · COSINE VS EUCLIDEAN =============== */
+{
+  const MAX = 100, VW = 560, VH = 470, M = 54;
+  const cust = [
+    { key: 'ana', name: 'Ana', tok: '--k3', x: 8, y: 2 },
+    { key: 'bruno', name: 'Bruno', tok: '--k4', x: 80, y: 20 },
+    { key: 'carla', name: 'Carla', tok: '--k2', x: 10, y: 30 }];
+  const PRE = [[[8, 2], [80, 20], [10, 30]], [[40, 10], [80, 20], [10, 30]], [[6, 20], [80, 20], [10, 30]], [[70, 15], [80, 20], [10, 30]]];
+  const byKey = k => cust.find(c => c.key === k);
+  const dot = (a, b) => a.x * b.x + a.y * b.y, norm = a => Math.hypot(a.x, a.y);
+  const cosSim = (a, b) => { const n = norm(a) * norm(b); return n ? dot(a, b) / n : 0; };
+  const angle = (a, b) => Math.acos(clamp(cosSim(a, b), -1, 1)) * 180 / Math.PI;
+  const euc = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const unit = a => { const n = norm(a) || 1; return { x: a.x / n, y: a.y / n }; };
+  const S = (Math.min(VW, VH) - 2 * M) / MAX, ox = M + (VW - 2 * M - S * MAX) / 2, oy = VH - M;
+  const X = v => ox + v * S, Y = v => oy - v * S;
+  const root = $('#cos_svg');
+  let dragging = null;
+
+  $('#cos_sliders').innerHTML = cust.map(c =>
+    `<div class="ctl" style="margin-bottom:6px"><span class="lbl"><span><i class="sw" style="background:var(${c.tok})"></i>${c.name}</span></span></div>` +
+    sl(`cos_${c.key}_x`, 'Fashion', 0, MAX, 1, c.x, v => '€' + v) + sl(`cos_${c.key}_y`, 'Electronics', 0, MAX, 1, c.y, v => '€' + v)).join('');
+  cust.forEach(c => { onSl(`cos_${c.key}_x`, v => { c.x = v; draw(); }); onSl(`cos_${c.key}_y`, v => { c.y = v; draw(); }); });
+  function syncSliders() { cust.forEach(c => { Lab.setVal(`cos_${c.key}_x`, c.x); Lab.setVal(`cos_${c.key}_y`, c.y); }); }
+  seg('cos_ref', () => draw());
+  ['cos_ang', 'cos_dist', 'cos_unit'].forEach(id => $('#' + id).addEventListener('change', () => draw()));
+  $$('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    PRE[+b.dataset.preset].forEach((p, i) => { cust[i].x = p[0]; cust[i].y = p[1]; });
+    $$('[data-preset]').forEach(o => o.classList.toggle('alt', o !== b));
+    setSeg('cos_ref', 'ana'); syncSliders(); draw();
+  }));
+
+  function draw() {
+    svgClear(root);
+    const unitMode = $('#cos_unit').checked, R = 50;
+    const col = c => C(c.tok);
+    const P = c => unitMode ? { x: unit(c).x * R, y: unit(c).y * R } : { x: c.x, y: c.y };
+    const defs = svg(root, 'defs');
+    cust.forEach(c => { const m = svg(defs, 'marker', { id: 'ah_' + c.key, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }); svg(m, 'path', { d: 'M0,0 L10,5 L0,10 z', fill: col(c) }); });
+    for (let i = 0; i <= MAX; i += 10) {
+      svg(root, 'line', { x1: X(i), y1: Y(0), x2: X(i), y2: Y(MAX), stroke: C('--line'), 'stroke-width': 1 });
+      svg(root, 'line', { x1: X(0), y1: Y(i), x2: X(MAX), y2: Y(i), stroke: C('--line'), 'stroke-width': 1 });
+      if (i % 20 === 0) {
+        svg(root, 'text', { x: X(i), y: Y(0) + 17, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: C('--ink-3') }, i);
+        svg(root, 'text', { x: X(0) - 8, y: Y(i) + 4, 'text-anchor': 'end', 'font-size': 11, 'font-weight': 600, fill: C('--ink-3') }, i);
+      }
+    }
+    svg(root, 'line', { x1: X(0), y1: Y(0), x2: X(MAX), y2: Y(0), stroke: C('--line-2'), 'stroke-width': 1.5 });
+    svg(root, 'line', { x1: X(0), y1: Y(0), x2: X(0), y2: Y(MAX), stroke: C('--line-2'), 'stroke-width': 1.5 });
+    svg(root, 'text', { x: X(MAX / 2), y: Y(0) + 38, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 700, fill: C('--ink-2') }, 'Fashion spend (€/month)');
+    const yl = svg(root, 'text', { x: X(0) - 36, y: Y(MAX / 2), 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 700, fill: C('--ink-2') }, 'Electronics spend (€/month)');
+    yl.setAttribute('transform', `rotate(-90 ${X(0) - 36} ${Y(MAX / 2)})`);
+    if (unitMode) {
+      svg(root, 'path', { d: `M ${X(R)} ${Y(0)} A ${R * S} ${R * S} 0 0 0 ${X(0)} ${Y(R)}`, fill: 'none', stroke: C('--ink-3'), 'stroke-dasharray': '4 4', 'stroke-width': 1.5 });
+      halo(svg(root, 'text', { x: X(R * .72) + 6, y: Y(R * .72) - 6, 'font-size': 11.5, 'font-weight': 700, fill: C('--ink-3') }, '‖v‖ = 1'));
+    }
+    const ref = byKey(segVal('cos_ref')), others = cust.filter(c => c !== ref);
+    if ($('#cos_dist').checked) others.forEach(o => {
+      const a = P(ref), b = P(o);
+      svg(root, 'line', { x1: X(a.x), y1: Y(a.y), x2: X(b.x), y2: Y(b.y), stroke: C('--ink-3'), 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
+      const d = unitMode ? euc(unit(ref), unit(o)) : euc(ref, o);
+      halo(svg(root, 'text', { x: (X(a.x) + X(b.x)) / 2 + 6, y: (Y(a.y) + Y(b.y)) / 2 - 6, 'font-size': 12, 'font-weight': 700, fill: C('--ink-2') }, `d = ${unitMode ? f2(d) : f1(d)}`));
+    });
+    if ($('#cos_ang').checked && norm(ref) > 0) others.forEach((o, i) => {
+      if (!norm(o)) return;
+      const r = 34 + i * 24, a1 = Math.atan2(ref.y, ref.x), a2 = Math.atan2(o.y, o.x), lo = Math.min(a1, a2), hi = Math.max(a1, a2);
+      svg(root, 'path', { d: `M ${ox + r * Math.cos(lo)} ${oy - r * Math.sin(lo)} A ${r} ${r} 0 0 0 ${ox + r * Math.cos(hi)} ${oy - r * Math.sin(hi)}`, fill: 'none', stroke: col(o), 'stroke-width': 2 });
+      const mid = (lo + hi) / 2;
+      halo(svg(root, 'text', { x: ox + (r + 15) * Math.cos(mid), y: oy - (r + 15) * Math.sin(mid) + 4, 'font-size': 11.5, 'font-weight': 800, fill: col(o), 'text-anchor': 'middle' }, `${f1(angle(ref, o))}°`));
+    });
+    cust.forEach(c => {
+      const p = P(c);
+      svg(root, 'line', { x1: ox, y1: oy, x2: X(p.x), y2: Y(p.y), stroke: col(c), 'stroke-width': c === ref ? 3.5 : 2.5, 'marker-end': `url(#ah_${c.key})` });
+      const h = svg(root, 'circle', { cx: X(c.x), cy: Y(c.y), r: 9, fill: col(c), stroke: C('--surface'), 'stroke-width': 2, style: 'cursor:grab', tabindex: 0, role: 'button', 'aria-label': `${c.name}: drag to move` });
+      h.dataset.key = c.key; if (unitMode) h.setAttribute('fill-opacity', .4);
+      halo(svg(root, 'text', { x: X(c.x) + 12, y: Y(c.y) - 11, 'font-size': 13, 'font-weight': 800, fill: col(c) }, `${c.name} (${c.x}, ${c.y})`));
+    });
+    svg(root, 'circle', { cx: ox, cy: oy, r: 3, fill: C('--ink') });
+    results(ref, others);
+  }
+  function results(ref, others) {
+    const pairs = [[cust[0], cust[1]], [cust[0], cust[2]], [cust[1], cust[2]]];
+    const cv = others.map(o => cosSim(ref, o)), dv = others.map(o => euc(ref, o));
+    const bestCos = others[cv[0] >= cv[1] ? 0 : 1], bestD = others[dv[0] <= dv[1] ? 0 : 1];
+    $('#cos_tbl').innerHTML = pairs.map(([a, b]) => {
+      const inv = a === ref || b === ref, other = a === ref ? b : (b === ref ? a : null);
+      const c = cosSim(a, b), d = euc(a, b);
+      return `<tr class="${inv ? '' : 'dim'}"><td><i class="sw" style="background:var(${a.tok})"></i><i class="sw" style="background:var(${b.tok})"></i>${a.name}–${b.name}</td>` +
+        `<td>${inv && other === bestCos ? `<span class="best">${f2(c)}</span>` : f2(c)}</td><td>${f1(angle(a, b))}°</td>` +
+        `<td>${inv && other === bestD ? `<span class="best">${f1(d)}</span>` : f1(d)}</td></tr>`;
+    }).join('');
+    const nm = c => `<b style="color:var(${c.tok})">${c.name}</b>`;
+    if (bestCos === bestD) verdict('cos_verdict', 'ok', `<span class="ic">✓ Both metrics agree:</span> ${ref.name} is most similar to ${nm(bestCos)}.`);
+    else verdict('cos_verdict', 'wa', `<span class="ic">⚠ The metrics disagree.</span> Cosine says ${ref.name}’s <i>taste</i> (spending mix) matches ${nm(bestCos)}. Euclidean says ${ref.name}’s <i>wallet size</i> is closer to ${nm(bestD)}. For a recommender, which one would you trust?`);
+    const A = ref, o = bestCos, dp = dot(A, o), nA = norm(A), nO = norm(o), uA = unit(A), uO = unit(o);
+    $('#cos_calc').innerHTML =
+`${A.name} = (${A.x}, ${A.y})     ${o.name} = (${o.x}, ${o.y})
+
+<b>Dot product</b>  A·B = ${A.x}×${o.x} + ${A.y}×${o.y} = ${f1(dp)}
+<b>Norm</b>         ‖A‖ = √(${A.x}² + ${A.y}²) = ${f2(nA)}
+<b>Norm</b>         ‖B‖ = √(${o.x}² + ${o.y}²) = ${f2(nO)}
+
+<b>cos(θ)</b> = ${f1(dp)} / (${f2(nA)} × ${f2(nO)}) = ${f2(cosSim(A, o))}
+<b>θ</b>      = ${f1(angle(A, o))}°
+
+Unit vectors   Â = (${f2(uA.x)}, ${f2(uA.y)})   B̂ = (${f2(uO.x)}, ${f2(uO.y)})
+Spending mix   ${A.name} ${Math.round(100 * A.x / (A.x + A.y || 1))}% fashion · ${o.name} ${Math.round(100 * o.x / (o.x + o.y || 1))}% fashion`;
+  }
+  const toData = e => { const r = root.getBoundingClientRect(); const px = (e.clientX - r.left) * VW / r.width, py = (e.clientY - r.top) * VH / r.height; return { x: Math.round(clamp((px - ox) / S, 0, MAX)), y: Math.round(clamp((oy - py) / S, 0, MAX)) }; };
+  root.addEventListener('pointerdown', e => { const k = e.target.dataset && e.target.dataset.key; if (!k) return; dragging = byKey(k); root.setPointerCapture(e.pointerId); e.preventDefault(); });
+  root.addEventListener('pointermove', e => { if (!dragging) return; const p = toData(e); dragging.x = p.x; dragging.y = p.y; syncSliders(); draw(); });
+  root.addEventListener('pointerup', () => { dragging = null; });
+  root.addEventListener('keydown', e => { // keyboard: arrows move the focused customer
+    const k = e.target.dataset && e.target.dataset.key; if (!k) return;
+    const c = byKey(k), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return;
+    e.preventDefault(); c.x = clamp(c.x + d[0] * 2, 0, MAX); c.y = clamp(c.y + d[1] * 2, 0, MAX); syncSliders(); draw();
+    const h = root.querySelector(`[data-key="${k}"]`); if (h) h.focus();
+  });
+  Lab.demo('similarity', { render: draw });
+}
+
+/* =============== 2 · K-MEANS AND THE ELBOW =============== */
+{
+  let seed = 11, r = Lab.rng(seed), pts = [], res = null, elbow = [], P = null;
+  $('#km_ctl').innerHTML = sl('km_k', 'Number of clusters K', 1, 10, 1, 3, v => v) + sl('km_kmax', 'Elbow chart up to K =', 3, 12, 1, 9, v => v);
+  function sample() { const g = Lab.rng(seed); pts = blobs(g, 2 + Math.floor(g() * 3), 40, 6, 11, 10); }
+  function fitAll() {
+    r = Lab.rng(seed * 7 + 3);
+    const kmax = Math.min(val('km_kmax'), pts.length);
+    elbow = []; for (let k = 1; k <= kmax; k++) elbow.push({ k, w: kmeans(pts, k, r).wcss });
+    fitK();
+  }
+  function fitK() { const k = val('km_k'); res = pts.length >= k ? kmeans(pts, k, Lab.rng(seed * 13 + k)) : null; }
+  function knee() {
+    if (elbow.length < 3) return null;
+    const A = elbow[0], B = elbow[elbow.length - 1], ys = elbow.map(e => e.w), ymax = Math.max(...ys) || 1;
+    const nx = k => (k - A.k) / (B.k - A.k), ny = w => w / ymax; // normalise both axes before measuring distance
+    const vx = nx(B.k) - nx(A.k), vy = ny(B.w) - ny(A.w), L = Math.hypot(vx, vy) || 1;
+    let best = null;
+    for (const e of elbow) { const d = Math.abs((nx(e.k) - nx(A.k)) * vy - (ny(e.w) - ny(A.w)) * vx) / L; if (!best || d > best.d) best = { k: e.k, w: e.w, d }; }
+    return best;
+  }
+  function draw() {
+    P = scatterFrame('km_sc'); const x = P.x;
+    pts.forEach((p, i) => mark(x, P.X(p.x), P.Y(p.y), 'dot', res ? K(res.asg[i]) : C('--ink-3'), 4.2, C('--surface')));
+    if (res) res.cents.forEach((c, j) => {
+      mark(x, P.X(c.x), P.Y(c.y), 'dot', C('--ink'), 11, C('--surface')); x.lineWidth = 2.5; x.strokeStyle = K(j); x.beginPath(); x.arc(P.X(c.x), P.Y(c.y), 13, 0, 7); x.stroke();
+      text(x, String(j + 1), P.X(c.x), P.Y(c.y) + .5, { align: 'center', base: 'middle', col: C('--surface'), size: 12, w: 800, halo: false });
+    });
+    if (!pts.length) text(x, 'Click to add points, or press Random sample', P.l + P.pw / 2, P.t + P.ph / 2, { align: 'center', col: C('--ink-3'), size: 13 });
+    // elbow chart
+    const kmax = val('km_kmax'), ymax = elbow.length ? Math.max(...elbow.map(e => e.w)) * 1.08 : 1;
+    const E = frame('km_el', 260, [.6, kmax + .4], [0, ymax], { xt: Array.from({ length: kmax }, (_, i) => i + 1), xl: 'Number of clusters K', yl: 'WCSS', yf: v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : String(Math.round(v)) });
+    const kn = knee(), kc = val('km_k');
+    if (elbow.length) {
+      Lab.vmark(E.x, E, kc, C('--ink-2'));
+      Lab.line(E.x, E, elbow.map(e => e.k), elbow.map(e => e.w), C('--s1'), 2.5);
+      elbow.forEach(e => mark(E.x, E.X(e.k), E.Y(e.w), 'dot', C('--s1'), 4, C('--surface')));
+      if (kn) { mark(E.x, E.X(kn.k), E.Y(kn.w), 'dot', C('--s2'), 7, C('--surface')); text(E.x, `elbow ≈ K = ${kn.k}`, E.X(kn.k) + 10, E.Y(kn.w) - 10, { col: C('--s2'), w: 800 }); }
+      text(E.x, `K = ${kc}`, E.X(kc) + 5, E.t + 12, { col: C('--ink-2'), w: 800 });
+    } else text(E.x, 'Need at least 3 points', E.l + E.pw / 2, E.t + E.ph / 2, { align: 'center', col: C('--ink-3') });
+    // stats
+    const wk = res ? res.wcss : NaN, prev = elbow.find(e => e.k === kc - 1);
+    $('#km_w').textContent = Number.isFinite(wk) ? Math.round(wk).toLocaleString('en') : '—';
+    $('#km_ws').textContent = res && prev ? `−${Math.round(100 * (1 - wk / prev.w))}% vs K = ${kc - 1}` : (res ? `${pts.length} points` : '');
+    $('#km_e').textContent = kn ? kn.k : '—';
+    if (!res) verdict('km_verdict', 'wa', `<span class="ic">⚠</span> Add at least ${kc} points to fit K = ${kc}.`);
+    else if (kn && kc === kn.k) verdict('km_verdict', 'ok', `<span class="ic">✓</span> K = ${kc} sits on the elbow: one more cluster would cut WCSS by much less than the last one did.`);
+    else if (kn && kc < kn.k) verdict('km_verdict', 'wa', `<span class="ic">↑</span> Below the elbow: WCSS still drops steeply. Some clusters are probably merging separate groups.`);
+    else if (kn) verdict('km_verdict', 'in', `<span class="ic">↓</span> Past the elbow: each extra cluster buys little. You may be splitting real groups to chase noise.`);
+    else verdict('km_verdict', 'in', `Fitted K = ${kc}.`);
+  }
+  onSl('km_k', () => { fitK(); draw(); });
+  onSl('km_kmax', () => { if (val('km_k') > val('km_kmax')) Lab.setVal('km_k', val('km_kmax')); fitAll(); draw(); });
+  $('#km_rand').onclick = () => { seed++; sample(); fitAll(); draw(); };
+  $('#km_rerun').onclick = () => { seed += 1000; fitAll(); draw(); };
+  $('#km_clear').onclick = () => { pts = []; res = null; elbow = []; draw(); };
+  $('#km_sc').addEventListener('click', e => { if (!P) return; const p = clickToData(e, P); if (!p) return; pts.push(p); fitAll(); draw(); });
+  Lab.demo('kmeans', { init() { sample(); fitAll(); }, render: draw });
+}
+
+/* =============== 3 · HIERARCHICAL =============== */
+{
+  const SC = $('#hc_sc'), DN = $('#hc_dn'), SW = 600, SH = 400, DW = 600, DH = 340, PAD = 14;
+  const thr = $('#hc_thr'), thrV = $('#hc_thr_v');
+  let points = [], timer = null, built = null, uid = 0;
+  const colorMap = new Map();               // point id → palette index (−1 = not yet in a coloured cluster)
+  const aggCol = new Map(), divCol = new Map();
+  let nextAgg = 0, nextDiv = 0;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fmt3 = v => (Math.round(v * 1000) / 1000).toFixed(3);
+  const newId = () => 'p' + (uid++);
+  const method = () => segVal('hc_method');
+  const status = s => { $('#hc_status').textContent = s; };
+  const colOf = i => i < 0 ? C('--ink') : K(i);
+
+  function addRandom(n) { for (let i = 0; i < n; i++) points.push({ id: newId(), x: Math.random(), y: Math.random() }); resetBuild(); draw(); }
+  function resetBuild() {
+    built = null; stopAnim();
+    colorMap.clear(); points.forEach(p => colorMap.set(p.id, -1));
+    aggCol.clear(); divCol.clear(); nextAgg = nextDiv = 0;
+    $('#hc_k').textContent = ''; status('');
+  }
+  function thrLabel() {
+    const abs = +thr.value;
+    thrV.textContent = built ? `${fmt3(abs)} · ${Math.round(abs / (built.maxHeight || 1) * 100)}% of max` : fmt3(abs);
+  }
+  function build() {
+    if (points.length < 2) { status('Add at least two points first.'); return; }
+    stopAnim();
+    built = method() === 'agglomerative' ? buildAgg(points, $('#hc_link').value) : buildDiv(points, $('#hc_split').value);
+    built.revealed = 0; built.applied = 0;
+    const maxH = built.maxHeight || 1e-6, cur = parseFloat(thr.value);
+    thr.min = 0; thr.max = fmt3(maxH); thr.step = fmt3(maxH / 200);
+    if (!(cur >= 0 && cur <= maxH)) thr.value = fmt3(.25 * maxH);
+    thrLabel();
+    points.forEach(p => colorMap.set(p.id, -1));
+    if (built.mode === 'divisive') { divCol.set(built.root.id, -1); recolorDiv(); }
+    draw(); startAnim();
+  }
+  function startAnim() {
+    if (!built) return;
+    $('#hc_play').disabled = true; $('#hc_pause').disabled = false;
+    if (timer) return;
+    timer = setInterval(() => { if (!step()) { stopAnim(); built.mode === 'agglomerative' ? recolorAgg() : recolorDiv(); draw(); } }, 600);
+  }
+  function stopAnim() { if (timer) { clearInterval(timer); timer = null; } $('#hc_play').disabled = false; $('#hc_pause').disabled = true; }
+  function step() {
+    if (!built || built.revealed >= built.steps.length) return false;
+    const t = parseFloat(thr.value), s = built.steps[built.revealed];
+    const allow = built.mode === 'agglomerative' ? s.height <= t : s.height > t;
+    if (!allow) { status(`Stopped at the threshold (next ${built.mode === 'agglomerative' ? 'merge' : 'split'} at h = ${fmt3(s.height)}).`); return false; }
+    built.revealed++; built.applied = s.height;
+    if (built.mode === 'agglomerative') { applyMerge(s); if ($('#hc_sync').checked) recolorAgg(); }
+    else { applySplit(s); if ($('#hc_sync').checked) recolorDiv(); }
+    status(`Step ${built.revealed} of ${built.steps.length}: ${built.mode === 'agglomerative' ? 'merge' : 'split'} at h = ${fmt3(s.height)}`);
+    draw();
+    return built.revealed < built.steps.length;
+  }
+
+  /* --- agglomerative --- */
+  function buildAgg(pts, linkage) {
+    const leaves = pts.map(p => ({ type: 'leaf', id: 'L_' + p.id, height: 0, leaves: [p], point: p }));
+    let cl = leaves.slice(); const steps = [];
+    const pd = new Map(), key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) pd.set(key(pts[i].id, pts[j].id), dist(pts[i], pts[j]));
+    const pD = (a, b) => pd.get(key(a.id, b.id)) || 0;
+    const cD = (A, B) => {
+      if (linkage === 'single') { let m = Infinity; for (const a of A.leaves) for (const b of B.leaves) m = Math.min(m, pD(a, b)); return m; }
+      if (linkage === 'complete') { let m = 0; for (const a of A.leaves) for (const b of B.leaves) m = Math.max(m, pD(a, b)); return m; }
+      let s = 0, c = 0; for (const a of A.leaves) for (const b of B.leaves) { s += pD(a, b); c++; } return s / c;
+    };
+    while (cl.length > 1) {
+      let bi = -1, bj = -1, bd = Infinity;
+      for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const d = cD(cl[i], cl[j]); if (d < bd) { bd = d; bi = i; bj = j; } }
+      const A = cl[bi], B = cl[bj], Mn = { type: 'merge', id: 'N_' + newId(), height: bd, left: A, right: B, leaves: [...A.leaves, ...B.leaves] };
+      steps.push({ left: A, right: B, node: Mn, height: bd });
+      cl.splice(bj, 1); cl.splice(bi, 1); cl.push(Mn);
+    }
+    return { mode: 'agglomerative', root: cl[0], steps, maxHeight: steps.length ? Math.max(...steps.map(s => s.height)) : 1 };
+  }
+  function leafColor(node) { const s = new Set(node.leaves.map(p => colorMap.get(p.id))); return s.size === 1 ? [...s][0] : null; }
+  function applyMerge(s) {
+    const cL = aggCol.has(s.left.id) ? aggCol.get(s.left.id) : leafColor(s.left);
+    const cR = aggCol.has(s.right.id) ? aggCol.get(s.right.id) : leafColor(s.right);
+    let w = null;
+    if (cL !== null && cL >= 0) w = cL; else if (cR !== null && cR >= 0) w = cR; else w = nextAgg++;
+    aggCol.set(s.node.id, w); s.node.leaves.forEach(p => colorMap.set(p.id, w));
+  }
+  function recolorAgg() {
+    if (!built || built.mode !== 'agglomerative') return;
+    const allowed = Math.min(built.applied || 0, parseFloat(thr.value) || 0);
+    aggCol.clear(); nextAgg = 0; points.forEach(p => colorMap.set(p.id, -1));
+    for (const s of built.steps) { if (s.height <= allowed) applyMerge(s); else break; }
+    // k = clusters at this cut (singletons count)
+    const k = points.length - built.steps.filter(s => s.height <= allowed).length;
+    $('#hc_k').textContent = `k = ${k}`;
+  }
+  /* --- divisive --- */
+  function diameter(a) { let m = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) m = Math.max(m, dist(a[i], a[j])); return m; }
+  function buildDiv(pts, heur) {
+    // node height = cluster diameter, so heights are monotone and the dendrogram never crosses itself
+    const mk = lv => ({ type: 'node', id: 'N_' + newId(), height: diameter(lv), left: null, right: null, leaves: lv });
+    const root = mk([...pts]); const steps = [], open = [root];
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].height > open[bi].height) bi = i; // DIANA: split the widest cluster next
+      const Cn = open.splice(bi, 1)[0];
+      if (Cn.leaves.length <= 1 || Cn.height <= 0) continue;
+      const sp = heur === 'farthestSeeds' ? splitSeeds(Cn.leaves) : splitDiana(Cn.leaves);
+      if (!sp || !sp.left.length || !sp.right.length) continue;
+      Cn.type = 'split'; Cn.left = mk(sp.left); Cn.right = mk(sp.right);
+      steps.push({ parent: Cn, left: Cn.left, right: Cn.right, height: Cn.height });
+      if (Cn.left.leaves.length > 1) open.push(Cn.left);
+      if (Cn.right.leaves.length > 1) open.push(Cn.right);
+    }
+    return { mode: 'divisive', root, steps, maxHeight: Math.max(root.height, 1e-6) };
+  }
+  function splitSeeds(a) {
+    let i0 = 0, j0 = 1, b = 0;
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const d = dist(a[i], a[j]); if (d > b) { b = d; i0 = i; j0 = j; } }
+    const L = [], R = []; a.forEach(p => (dist(p, a[i0]) <= dist(p, a[j0]) ? L : R).push(p)); return { left: L, right: R };
+  }
+  // DIANA splinter group: seed with the point farthest on average, then move points that are closer to the splinter group
+  function splitDiana(a) {
+    const n = a.length; if (n < 2) return null;
+    const inS = new Array(n).fill(false), rest = new Array(n).fill(0), spl = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) rest[i] += dist(a[i], a[j]);
+    let first = 0; for (let i = 1; i < n; i++) if (rest[i] > rest[first]) first = i;
+    const move = k => { inS[k] = true; for (let i = 0; i < n; i++) if (i !== k) { const d = dist(a[i], a[k]); rest[i] -= d; spl[i] += d; } };
+    move(first); let nS = 1;
+    while (n - nS > 1) {
+      let best = -1, bg = 0;
+      for (let i = 0; i < n; i++) { if (inS[i]) continue; const g = rest[i] / (n - nS - 1) - spl[i] / nS; if (g > bg) { bg = g; best = i; } }
+      if (best < 0) break; move(best); nS++;
+    }
+    const L = [], R = []; for (let i = 0; i < n; i++) (inS[i] ? L : R).push(a[i]); return { left: L, right: R };
+  }
+  function applySplit(s) {
+    const pc = divCol.has(s.parent.id) ? divCol.get(s.parent.id) : -1;
+    const peeled = s.left.leaves.length <= s.right.leaves.length ? s.left : s.right, stay = peeled === s.left ? s.right : s.left;
+    divCol.set(stay.id, pc); stay.leaves.forEach(p => colorMap.set(p.id, pc));
+    const nc = nextDiv++; divCol.set(peeled.id, nc); peeled.leaves.forEach(p => colorMap.set(p.id, nc));
+  }
+  function cutDiv(node, t) { if (!node.left && !node.right) return [node.leaves]; if (node.height <= t) return [node.leaves]; return [...cutDiv(node.left, t), ...cutDiv(node.right, t)]; }
+  function recolorDiv() {
+    if (!built || built.mode !== 'divisive') return;
+    const t = parseFloat(thr.value) || 0;
+    divCol.clear(); nextDiv = 0; points.forEach(p => colorMap.set(p.id, -1));
+    built.steps.forEach((s, i) => { if (s.height > t && i < built.revealed) { if (!divCol.has(s.parent.id)) divCol.set(s.parent.id, -1); applySplit(s); } });
+    // clusters on screen = 1 + splits revealed so far above the threshold (equals the full cut once the animation ends)
+    $('#hc_k').textContent = `k = ${Math.min(cutDiv(built.root, t).length, 1 + built.steps.slice(0, built.revealed).filter(st => st.height > t).length)}`;
+  }
+
+  /* --- drawing --- */
+  function getLeaves(n) { if (!n) return []; if (n.type === 'leaf') return [n.point]; if (!n.left && !n.right) return n.leaves; return [...getLeaves(n.left), ...getLeaves(n.right)]; }
+  const ln = (s, x1, y1, x2, y2, st, w) => svg(s, 'line', { x1, y1, x2, y2, stroke: st, 'stroke-width': w });
+  function drawScatter() {
+    svgClear(SC);
+    svg(SC, 'rect', { x: .5, y: .5, width: SW - 1, height: SH - 1, fill: 'none', stroke: C('--line'), rx: 6 });
+    const sx = x => PAD + x * (SW - 2 * PAD), sy = y => PAD + y * (SH - 2 * PAD);
+    for (const p of points) svg(SC, 'circle', { cx: sx(p.x), cy: sy(p.y), r: 5, fill: colOf(colorMap.has(p.id) ? colorMap.get(p.id) : -1), stroke: C('--surface'), 'stroke-width': 1 });
+    if (!points.length) halo(svg(SC, 'text', { x: SW / 2, y: SH / 2, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C('--ink-3') }, 'Click to add points, or press Add points'));
+    const by = new Map(); points.forEach(p => { const c = colorMap.has(p.id) ? colorMap.get(p.id) : -1; by.set(c, (by.get(c) || 0) + 1); });
+    $('#hc_legend').innerHTML = [...by.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span><i class="sw" style="background:${colOf(c)};border-radius:50%"></i>${n} point${n > 1 ? 's' : ''}${c < 0 ? ' · not merged yet' : ''}</span>`).join('');
+  }
+  function drawDendro() {
+    svgClear(DN);
+    if (!built) { halo(svg(DN, 'text', { x: DW / 2, y: DH / 2, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C('--ink-3') }, 'Press Build & animate')); return; }
+    const leaves = getLeaves(built.root), X = new Map();
+    const mL = 52, mR = 14, top = 14, iw = DW - mL - mR, ih = DH - top - 28, dx = iw / Math.max(1, leaves.length - 1);
+    leaves.forEach((p, i) => X.set(p.id, mL + (leaves.length > 1 ? i * dx : iw / 2)));
+    const maxH = built.maxHeight || 1e-6, yS = h => top + (1 - h / maxH) * ih, ink = C('--ink-2'), faint = C('--line-2');
+    ln(DN, mL - 8, top, mL - 8, top + ih, faint, 1);
+    for (let k = 0; k <= 4; k++) {
+      const h = maxH * k / 4, y = yS(h); ln(DN, mL - 12, y, mL - 8, y, faint, 1);
+      svg(DN, 'text', { x: mL - 15, y: y + 4, 'text-anchor': 'end', 'font-size': 10.5, 'font-weight': 600, fill: C('--ink-3') }, h.toFixed(2));
+    }
+    const lab = svg(DN, 'text', { x: 11, y: top + ih / 2, 'font-size': 11, 'font-weight': 700, fill: C('--ink-2'), 'text-anchor': 'middle' }, built.mode === 'agglomerative' ? 'merge distance (linkage)' : 'cluster diameter');
+    lab.setAttribute('transform', `rotate(-90 11 ${top + ih / 2})`);
+    const yb = yS(0);
+    if (built.mode === 'agglomerative') {
+      const revealH = built.revealed > 0 ? built.steps[built.revealed - 1].height : -1;
+      const ax = n => n.type === 'leaf' ? X.get(n.point.id) : (ax(n.left) + ax(n.right)) / 2;
+      const rec = n => {
+        if (n.type === 'leaf') { const x = X.get(n.point.id); ln(DN, x, yb, x, yb + 6, faint, 1); return; }
+        rec(n.left); rec(n.right);
+        if (n.height <= revealH) {
+          const xl = ax(n.left), xr = ax(n.right), yn = yS(n.height);
+          ln(DN, xl, yS(n.left.height || 0), xl, yn, ink, 1.2); ln(DN, xr, yS(n.right.height || 0), xr, yn, ink, 1.2); ln(DN, xl, yn, xr, yn, ink, 1.6);
+        }
+      };
+      rec(built.root);
+    } else {
+      const rev = new Set(built.steps.slice(0, built.revealed).map(s => s.parent.id));
+      const dxm = n => { const xs = getLeaves(n).map(p => X.get(p.id)); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+      const rec = n => {
+        const lv = getLeaves(n);
+        if (n.left && n.right && rev.has(n.id)) {
+          const yn = yS(n.height), xl = dxm(n.left), xr = dxm(n.right);
+          ln(DN, xl, yn, xr, yn, ink, 1.6); ln(DN, xl, yn, xl, yS(n.left.height || 0), ink, 1.2); ln(DN, xr, yn, xr, yS(n.right.height || 0), ink, 1.2);
+          rec(n.left); rec(n.right); return;
+        }
+        if (lv.length > 1) {
+          const xs = lv.map(p => X.get(p.id)), col = colOf(divCol.has(n.id) ? divCol.get(n.id) : -1);
+          svg(DN, 'polygon', { points: `${dxm(n)},${yS(n.height || 0)} ${Math.min(...xs)},${yb} ${Math.max(...xs)},${yb}`, fill: col, 'fill-opacity': .16, stroke: col, 'stroke-opacity': .6, 'stroke-width': 1 });
+        }
+        lv.forEach(p => { const x = X.get(p.id); ln(DN, x, yb, x, yb + 6, faint, 1); });
+      };
+      rec(built.root);
+    }
+    const y = yS(parseFloat(thr.value)); const L = ln(DN, mL - 8, y, DW, y, C('--bad'), 2); L.setAttribute('stroke-dasharray', '6 4');
+  }
+  function draw() { thrLabel(); drawScatter(); drawDendro(); }
+
+  /* --- events --- */
+  seg('hc_method', m => { $('#hc_aggBox').hidden = m !== 'agglomerative'; $('#hc_divBox').hidden = m !== 'divisive'; $('#hc_dnote').hidden = m !== 'divisive'; resetBuild(); draw(); });
+  $('#hc_link').onchange = () => { resetBuild(); draw(); };
+  $('#hc_split').onchange = () => { resetBuild(); draw(); };
+  thr.addEventListener('input', () => { if (built) built.mode === 'agglomerative' ? recolorAgg() : recolorDiv(); draw(); });
+  $('#hc_build').onclick = build;
+  $('#hc_play').onclick = startAnim;
+  $('#hc_pause').onclick = stopAnim;
+  $('#hc_step').onclick = () => { if (!built) { build(); stopAnim(); return; } stopAnim(); if (!step()) { built.mode === 'agglomerative' ? recolorAgg() : recolorDiv(); draw(); } };
+  $('#hc_reset').onclick = () => { resetBuild(); draw(); };
+  onSl('hc_n', () => {});
+  $('#hc_add').onclick = () => addRandom(val('hc_n'));
+  $('#hc_undo').onclick = () => { if (points.length) { points.pop(); resetBuild(); draw(); } };
+  $('#hc_clear').onclick = () => { points = []; resetBuild(); thr.min = 0; thr.max = 1; thr.step = .005; thr.value = .25; draw(); };
+  $('#hc_json').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(points.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4) })))).then(() => status('Point coordinates copied to the clipboard.'), () => status('Copy failed: the browser blocked clipboard access.')); };
+  $('#hc_png').onclick = () => { // both SVGs side by side on the page background
+    const sc = 2, gap = 16, W = SW + DW + gap * 3, H = Math.max(SH, DH) + gap * 2, c = document.createElement('canvas');
+    c.width = W * sc; c.height = H * sc; const x = c.getContext('2d'); x.scale(sc, sc); x.fillStyle = C('--surface'); x.fillRect(0, 0, W, H);
+    const load = (s, dx, w, h) => new Promise(res => { const img = new Image(), url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(s)], { type: 'image/svg+xml;charset=utf-8' })); img.onload = () => { x.drawImage(img, dx, gap, w, h); URL.revokeObjectURL(url); res(); }; img.onerror = () => res(); img.src = url; });
+    [SC, DN].forEach(s => { s.setAttribute('xmlns', Lab.NS); s.setAttribute('width', s.viewBox.baseVal.width); s.setAttribute('height', s.viewBox.baseVal.height); });
+    Promise.all([load(SC, gap, SW, SH), load(DN, SW + gap * 2, DW, DH)]).then(() => {
+      [SC, DN].forEach(s => { s.removeAttribute('width'); s.removeAttribute('height'); });
+      const a = document.createElement('a'); a.download = 'hierarchical-clustering.png'; a.href = c.toDataURL('image/png'); a.click();
+    });
+  };
+  SC.addEventListener('pointerdown', e => {
+    const r = SC.getBoundingClientRect(), px = (e.clientX - r.left) * SW / r.width, py = (e.clientY - r.top) * SH / r.height;
+    points.push({ id: newId(), x: clamp((px - PAD) / (SW - 2 * PAD), 0, 1), y: clamp((py - PAD) / (SH - 2 * PAD), 0, 1) });
+    resetBuild(); draw();
+  });
+  Lab.demo('hierarchical', { init() { addRandom(60); build(); }, render: draw, leave: stopAnim });
+}
+
+/* =============== 4 · OUTLIER DETECTION =============== */
+{
+  let seed = 37, pts = [], res = null, radii = [], fences = [], P = null;
+  $('#od_ctl').innerHTML = sl('od_k', 'Number of clusters K', 1, 6, 1, 3, v => v) + sl('od_m', 'Fence multiplier m', 1, 3, .1, 1.5, v => v.toFixed(1), 'Fence = Q3 + m × IQR of the distances in each cluster. 1.5 is Tukey’s rule.');
+  function sample() {
+    const g = Lab.rng(seed), nb = 2 + Math.floor(g() * 3);
+    pts = blobs(g, nb, 32, 5, 8, 0);
+    for (let i = 0; i < 6; i++) pts.push({ x: g() < .5 ? 4 + g() * 16 : 130 + g() * 16, y: g() < .5 ? 4 + g() * 16 : 80 + g() * 16 });
+  }
+  function fit() {
+    const k = val('od_k'); res = pts.length >= k ? kmeans(pts, k, Lab.rng(seed * 17 + k)) : null;
+    radii = []; fences = [];
+    if (!res) return;
+    const m = val('od_m');
+    for (let j = 0; j < k; j++) {
+      const d = pts.map((p, i) => res.asg[i] === j ? Math.hypot(p.x - res.cents[j].x, p.y - res.cents[j].y) : null).filter(v => v !== null);
+      const q1 = quantile(d, .25), q3 = quantile(d, .75), f = d.length ? Math.max(q3 + m * (q3 - q1), 2) : 0;
+      fences.push({ d, q1, q3, f }); radii.push(f);
+    }
+  }
+  const isOut = i => res && Math.hypot(pts[i].x - res.cents[res.asg[i]].x, pts[i].y - res.cents[res.asg[i]].y) > radii[res.asg[i]];
+  function draw() {
+    P = scatterFrame('od_sc'); const x = P.x, s = P.pw / 150;
+    if (res) res.cents.forEach((c, j) => {
+      x.save(); x.beginPath(); x.rect(P.l, P.t, P.pw, P.ph); x.clip();
+      x.fillStyle = Lab.alpha(K(j), .07); x.strokeStyle = K(j); x.lineWidth = 2; x.setLineDash([6, 4]);
+      x.beginPath(); x.arc(P.X(c.x), P.Y(c.y), radii[j] * s, 0, 7); x.fill(); x.stroke(); x.restore();
+    });
+    let nOut = 0;
+    pts.forEach((p, i) => {
+      const o = isOut(i); if (o) nOut++;
+      const px = P.X(p.x), py = P.Y(p.y);
+      if (o) { x.strokeStyle = C('--bad'); x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 5, py - 5); x.lineTo(px + 5, py + 5); x.moveTo(px + 5, py - 5); x.lineTo(px - 5, py + 5); x.stroke(); x.beginPath(); x.arc(px, py, 8, 0, 7); x.lineWidth = 1.5; x.stroke(); }
+      else mark(x, px, py, 'dot', res ? K(res.asg[i]) : C('--ink-3'), 4.2, C('--surface'));
+    });
+    if (res) res.cents.forEach((c, j) => { mark(x, P.X(c.x), P.Y(c.y), 'dot', C('--ink'), 6, C('--surface')); text(x, String(j + 1), P.X(c.x) + 9, P.Y(c.y) - 7, { col: K(j), w: 800, size: 12 }); });
+    if (!pts.length) text(x, 'Click to add points, or press Random sample', P.l + P.pw / 2, P.t + P.ph / 2, { align: 'center', col: C('--ink-3'), size: 13 });
+    // distance strip plot
+    const k = res ? fences.length : 0, rowH = 40, h = Math.max(110, 34 + k * rowH);
+    const dmax = res ? Math.max(10, ...fences.map(f => Math.max(f.f, ...f.d))) * 1.08 : 50;
+    const B = frame('od_box', h, [0, dmax], [0, Math.max(1, k)], { yt: [], xl: 'Distance to own centroid', m: { l: 70, r: 14, t: 6, b: 36 }, xgrid: true });
+    for (let j = 0; j < k; j++) {
+      const f = fences[j], yc = B.Y(k - j - .5), bx = B.x;
+      bx.fillStyle = C('--accent-soft'); bx.strokeStyle = C('--brand-2'); bx.lineWidth = 1;
+      bx.fillRect(B.X(f.q1), yc - 11, B.X(f.q3) - B.X(f.q1), 22); bx.strokeRect(B.X(f.q1), yc - 11, B.X(f.q3) - B.X(f.q1), 22);
+      bx.strokeStyle = C('--bad'); bx.lineWidth = 2.5; bx.beginPath(); bx.moveTo(B.X(f.f), yc - 15); bx.lineTo(B.X(f.f), yc + 15); bx.stroke();
+      f.d.forEach((d, i) => { const jit = ((i * 37) % 13 - 6) * 1.1; if (d > f.f) { bx.strokeStyle = C('--bad'); bx.lineWidth = 2; bx.beginPath(); bx.moveTo(B.X(d) - 4, yc + jit - 4); bx.lineTo(B.X(d) + 4, yc + jit + 4); bx.moveTo(B.X(d) + 4, yc + jit - 4); bx.lineTo(B.X(d) - 4, yc + jit + 4); bx.stroke(); } else mark(bx, B.X(d), yc + jit, 'dot', K(j), 3); });
+      text(bx, `Cluster ${j + 1}`, B.l - 8, yc + 4, { align: 'right', col: K(j), w: 800, halo: false });
+    }
+    if (!k) text(B.x, 'No clusters yet', B.l + B.pw / 2, B.t + 30, { align: 'center', col: C('--ink-3') });
+    // stats + verdict
+    $('#od_out').textContent = res ? nOut : '—'; $('#od_in').textContent = res ? pts.length - nOut : '—';
+    if (!res) verdict('od_verdict', 'wa', `<span class="ic">⚠</span> Add at least ${val('od_k')} points.`);
+    else {
+      const big = fences.reduce((a, f, j) => f.f > a.f ? { f: f.f, j } : a, { f: 0, j: 0 });
+      verdict('od_verdict', nOut ? 'no' : 'ok', nOut
+        ? `<span class="ic">✕ ${nOut} outlier${nOut > 1 ? 's' : ''}</span> lie beyond their cluster’s fence. The widest fence belongs to cluster ${big.j + 1} (radius ${f1(big.f)}).`
+        : `<span class="ic">✓ No outliers</span> at m = ${val('od_m').toFixed(1)}: every point sits inside its cluster’s fence.`);
+    }
+  }
+  onSl('od_k', () => { fit(); draw(); });
+  onSl('od_m', () => { fit(); draw(); });
+  $('#od_rand').onclick = () => { seed++; sample(); fit(); draw(); };
+  $('#od_rerun').onclick = () => { seed += 1000; fit(); draw(); };
+  $('#od_clear').onclick = () => { pts = []; res = null; draw(); };
+  $('#od_sc').addEventListener('click', e => { if (!P) return; const p = clickToData(e, P); if (!p) return; pts.push(p); fit(); draw(); });
+  Lab.demo('outliers', { init() { sample(); fit(); }, render: draw });
+}
+
+Lab.start();
+}
+</script>
+</body>
+</html>
