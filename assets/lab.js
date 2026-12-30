@@ -144,10 +144,17 @@ window.Lab = (() => {
     const leaving = cur; cur = name;
     if (leaving && leaving !== name && demos[leaving].leave) demos[leaving].leave();
     $$('[role=tab]').forEach(b => { const on = b.dataset.t === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    revealTab();
     $$('[role=tabpanel]').forEach(p => { p.hidden = p.id !== 'p-' + name; });
     try { history.replaceState(null, '', '#' + name); } catch (e) { /* sandboxed */ }
     if (!inited.has(name)) { inited.add(name); if (demos[name].init) demos[name].init(); }
     render(name);
+  }
+  /* on narrow screens, bring the selected tab into view inside its own bar (never scrolls the page) */
+  function revealTab() {
+    const b = $('[role=tab][aria-selected=true]'), bar = b && b.parentElement; if (!bar) return;
+    const r = b.getBoundingClientRect(), q = bar.getBoundingClientRect();
+    if (r.left < q.left || r.right > q.right) bar.scrollLeft += r.left - q.left - (q.width - r.width) / 2;
   }
   function start() {
     const tabs = $$('[role=tab]');
@@ -162,6 +169,8 @@ window.Lab = (() => {
         if (n !== null) { e.preventDefault(); show(tabs[n].dataset.t, true); }
       });
     });
+    // every slider built with sl() keeps its value label current, even if a demo only reads it later
+    document.addEventListener('input', e => { if (e.target.type === 'range' && FMT[e.target.id]) showVal(e.target.id); });
     const tb = $('#themeBtn');
     if (tb) tb.addEventListener('click', () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; });
     const reTheme = () => { refresh(); schedule(); };
@@ -179,5 +188,5 @@ window.Lab = (() => {
 
   return { $, $$, clamp, f1, f2, pct, FONT, C, K, isDark, alpha, hex2rgb, pArr, pCol, rng, randnFrom,
     cv, niceTicks, tfmt, frame, line, vmark, mark, text, pos, NS, svg, svgClear, halo,
-    sl, val, setVal, showVal, onSl, seg, setSeg, segVal, verdict, demo, render, schedule, start, current, refresh };
+    sl, val, setVal, showVal, onSl, seg, setSeg, segVal, verdict, demo, render, schedule, start, current, refresh, revealTab };
 })();

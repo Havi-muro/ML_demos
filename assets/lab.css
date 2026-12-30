@@ -211,6 +211,8 @@ button.b:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .tabsbar [role=tab] .num{font-variant-numeric:tabular-nums}
 svg.plot{width:100%;display:block;height:auto;touch-action:manipulation}
 svg.plot text{font-family:var(--ui)}
+/* things you drag must not scroll the page on touch screens */
+svg.plot.dragall{touch-action:none}
 .wide{max-width:none}
 .lede b,.sub b{color:var(--ink)}
 .status{color:var(--ink-2);font-weight:600}
