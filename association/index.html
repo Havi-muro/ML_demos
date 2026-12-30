@@ -98,7 +98,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .labhead{max-width:70ch;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
 .labhead .lede{font-family:var(--ed);font-size:19px;line-height:1.5;color:var(--ink-2)}
 .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:860px){.cols{grid-template-columns:1fr}}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
 .plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
 .plotcard + .plotcard{margin-top:14px}
@@ -294,7 +294,7 @@ canvas.hov{cursor:crosshair}
       <div class="formula" id="t1_formula"></div>
       <div class="verdict wa" id="t1_verdict"></div>
       <div class="task"><h4>Try this</h4><ol>
-        <li>Press <b>Trivial rule</b>. Confidence is high, yet lift is about 1. Why is that rule useless?</li>
+        <li>Press <b>Trivial rule</b>. Compare its confidence with Support(C): they are almost equal, so lift is about 1. Why is that rule useless, however high the confidence looks?</li>
         <li>Press <b>Highest-lift rule</b>. Swap A and C. What changes and what stays the same?</li>
         <li>Add a second product to A. Support can only shrink. Does confidence?</li>
       </ol></div>
@@ -352,7 +352,7 @@ canvas.hov{cursor:crosshair}
       <div class="task"><h4>Try this</h4><ol>
         <li>Plot support (x) against confidence (y). Where do the high-lift rules sit?</li>
         <li>Raise min lift to 1.2. How many rules are left?</li>
-        <li>Switch to the lift map. Which products pull each other, and which push apart (blue)?</li>
+        <li>Switch to the lift map. Which pairs pull each other most (orange)? Does any pair clearly push apart (blue)?</li>
       </ol></div>
     </div>
   </div>
@@ -408,7 +408,7 @@ canvas.hov{cursor:crosshair}
       <div class="verdict wa" id="t5_verdict"></div>
       <div class="task"><h4>Try this</h4><ol>
         <li>Set planted lift to 1 (no real rule) and 100 tickets. How many “strong” rules appear anyway?</li>
-        <li>Grow to 2,000 tickets. Do the spurious rules vanish? Does the planted one stay?</li>
+        <li>Set planted lift back to 2.5 and grow to 3,000 tickets. Do the spurious rules vanish? Does the planted one stay?</li>
         <li>Switch on the χ² filter at small N. What does it keep?</li>
       </ol></div>
     </div>
@@ -505,11 +505,20 @@ function loadText5() {
   const bk = [['Bread', 'Milk'], ['Bread', 'Diapers', 'Beer', 'Eggs'], ['Milk', 'Diapers', 'Beer', 'Cola'], ['Bread', 'Milk', 'Diapers', 'Beer'], ['Bread', 'Milk', 'Diapers', 'Cola']];
   buildDS('Textbook baskets', it, bk.map(b => it.map(x => b.includes(x) ? 1 : 0)));
 }
+function splitCsv(line, d) { // keeps delimiters inside "quotes" and turns "" into "
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === d && !q) { out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  out.push(cur.trim()); return out;
+}
 function parseUpload(txt, fname) {
   const lines = txt.split(/\r?\n/).filter(l => l.trim());
   if (lines.length < 3) throw new Error('Need a header and at least two rows.');
-  const delim = [';', '\t', ','].find(d => lines[0].includes(d)) || ',';
-  const rows = lines.map(l => l.split(delim).map(s => s.trim().replace(/^"|"$/g, '')));
+  const bare = lines[0].replace(/"[^"]*"/g, ''), delim = [';', '\t', ','].find(d => bare.includes(d)) || ',';
+  const rows = lines.map(l => splitCsv(l, delim));
   const head = rows[0], body = rows.slice(1);
   const isBin = j => body.every(r => /^(0|1|true|false|)$/i.test(r[j] || ''));
   const bin = head.map((_, j) => j).filter(isBin);
@@ -518,7 +527,7 @@ function parseUpload(txt, fname) {
   } else if (head.length >= 2) { // long format: transaction id, item
     const m = new Map(), its = new Map();
     body.forEach(r => { const t = r[0], it = r[1]; if (!it) return; if (!its.has(it)) its.set(it, its.size); if (!m.has(t)) m.set(t, new Set()); m.get(t).add(it); });
-    const list = [...its.keys()];
+    const list = [...its.keys()]; if (list.length < 2) throw new Error('Need at least two different products.');
     buildDS(fname, list, [...m.values()].map(s => list.map(x => s.has(x) ? 1 : 0)));
   } else throw new Error('Could not recognise the format.');
 }
@@ -575,7 +584,7 @@ const rname = r => names(r.a) + ' → ' + names(r.c);
 const MET = {
   support: {l: 'Support', f: r => r.sAC, d: 3}, confidence: {l: 'Confidence', f: r => r.conf, d: 3},
   lift: {l: 'Lift', f: r => r.lift, d: 2}, leverage: {l: 'Leverage', f: r => r.lev, d: 3},
-  conviction: {l: 'Conviction', f: r => Math.min(r.conv, 10), d: 2}
+  conviction: {l: 'Conviction (capped at 10)', f: r => Math.min(r.conv, 10), d: 2}
 };
 
 /* ---------- generic controls ---------- */
@@ -706,14 +715,15 @@ function bestPair() {
   return best;
 }
 function trivialPair() {
-  let best = null;
-  for (let j = 0; j < DS.n; j++) for (let i = 0; i < DS.n; i++) if (i !== j) {
-    const sC = DS.cnt1[j] / DS.N; if (sC < 0.5) continue;
-    const cij = cnt([i, j].sort((a, b) => a - b)), conf = cij / DS.cnt1[i], sup = cij / DS.N;
-    if (sup < 0.05) continue; const score = conf - Math.abs(conf / sC - 1);
-    if (!best || score > best.score) best = {i, j, score};
+  // the rule with the highest confidence among those whose lift is about 1; if there is none, the lift closest to 1
+  let best = null, near = null;
+  for (let j = 0; j < DS.n; j++) for (let i = 0; i < DS.n; i++) if (i !== j && DS.cnt1[i] && DS.cnt1[j]) {
+    const sC = DS.cnt1[j] / DS.N, cij = cnt([i, j].sort((a, b) => a - b)), conf = cij / DS.cnt1[i];
+    if (cij / DS.N < 0.05) continue; const off = Math.abs(conf / sC - 1);
+    if (off <= 0.05 && (!best || conf > best.conf)) best = {i, j, conf};
+    if (!near || off < near.off) near = {i, j, off};
   }
-  return best;
+  return best || near;
 }
 function setRule(p) { T1.A = new Set(p ? [p.i] : []); T1.C = new Set(p ? [p.j] : []); renderT1(); }
 function lensArea(d, r1, r2) {
@@ -974,7 +984,7 @@ $('#t3_vs').onclick = () => { T3.view = 's'; renderT3(); };
 $('#t3_vh').onclick = () => { T3.view = 'h'; renderT3(); };
 $('#t3_csv').onclick = () => download('association_rules.csv', csvOf(sortRules(T3.rules || [], T3.sort)));
 function pyCode() {
-  return `from mlxtend.frequent_patterns import apriori, association_rules\n\nbasket = df.drop(columns="TICKET").astype(bool)\nfreq = apriori(basket, min_support=${S.t3_sup.toFixed(3)}, max_len=${S.t3_len}, use_colnames=True)\nrules = association_rules(freq, metric="lift", min_threshold=${S.t3_lift.toFixed(2)})\nrules = rules[(rules["confidence"] >= ${S.t3_conf.toFixed(2)}) &\n              (rules["antecedents"].apply(len) <= ${S.t3_ant})]\nrules.sort_values("lift", ascending=False)`;
+  return `from mlxtend.frequent_patterns import apriori, association_rules\n\nbasket = df.drop(columns="TICKET").astype(bool)\nfreq = apriori(basket, min_support=${S.t3_sup.toFixed(3)}, max_len=${S.t3_len}, use_colnames=True)\nrules = association_rules(freq, metric="lift", min_threshold=${S.t3_lift.toFixed(2)})\nrules = rules[(rules["confidence"] >= ${S.t3_conf.toFixed(2)}) &\n              (rules["antecedents"].apply(len) <= ${S.t3_ant})${S.t3_cons === 'any' ? '' : ` &\n              (rules["consequents"].apply(lambda c: set(c) == {${JSON.stringify(DS.items[+S.t3_cons.slice(1)])}}))`}]\nrules.sort_values("lift", ascending=False)`;
 }
 $('#t3_py').onclick = () => { const e = $('#t3_code'); e.hidden = !e.hidden; $('#t3_py').textContent = e.hidden ? 'Show Python' : 'Hide Python'; if (!e.hidden) e.textContent = pyCode(); };
 rerender[3] = renderT3;
@@ -1051,7 +1061,7 @@ function renderT4() {
   let extra = '';
   if (T4.sel) {
     const r = T4.sel;
-    extra = r.pruned ? `<div class="verdict no" style="margin-top:10px"><b>Pruned by: ${STAGES.find(s => s[0] === r.pruned)[1]}.</b> ` + (r.pruned === 'red' && r.dom ? `The simpler rule <b>${esc((r.dom.a.length ? names(r.dom.a) : '(anything)') + ' → ' + names(r.c))}</b> already has confidence ${fmt(r.dom.conf)}; adding the extra items only improves it by ${fmt(r.imp)}, below δ = ${fmt(S.t4_delta)}.` : r.pruned === 'sig' ? `χ² p-value ${fmt(r.p, 4)} exceeds α = ${fmt(R.alpha, 5)}.` : '') + '</div>' : '<div class="verdict ok" style="margin-top:10px"><b>Kept.</b> It passes every active stage.</div>';
+    extra = r.pruned ? `<div class="verdict no" style="margin-top:10px"><b>Pruned by: ${STAGES.find(s => s[0] === r.pruned)[1]}.</b> ` + (r.pruned === 'red' && r.dom ? `The simpler rule <b>${esc((r.dom.a.length ? names(r.dom.a) : '(anything)') + ' → ' + names(r.c))}</b> already has confidence ${fmt(r.dom.conf)}; adding the extra items ${r.imp > 0 ? 'only improves it by ' + fmt(r.imp) + ', below' : r.imp < 0 ? 'lowers it by ' + fmt(-r.imp) + ', so it falls short of' : 'does not improve it, so it falls short of'} δ = ${fmt(S.t4_delta)}.` : r.pruned === 'sig' ? `χ² p-value ${fmt(r.p, 4)} exceeds α = ${fmt(R.alpha, 5)}.` : '') + '</div>' : '<div class="verdict ok" style="margin-top:10px"><b>Kept.</b> It passes every active stage.</div>';
   }
   $('#t4_detail').innerHTML = T4.sel ? ruleDetail(T4.sel, extra) : 'Click a point or a table row.';
 }
@@ -1084,13 +1094,16 @@ function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let 
 let seed5 = 7;
 function simulate(N, n, p, L, rng) {
   const probs = Array.from({length: n}, (_, i) => clamp(p * (0.6 + 0.8 * rng()), 0.01, 0.9));
+  /* Plant a rule with lift L and keep item 2's overall probability fixed: raise it when item 1 is
+     bought and lower it when it is not. A lift above 1/P(1) or 1/P(2) is impossible, so cap it. */
+  const p1 = probs[0], p2 = probs[1], Lt = Math.max(1, Math.min(L, 0.98 / p1, 0.98 / p2)), qIn = p2 * Lt, qOut = p2 * (1 - p1 * Lt) / (1 - p1);
   const X = new Uint8Array(N * n);
   for (let t = 0; t < N; t++) {
-    for (let i = 0; i < n; i++) { let q = probs[i]; if (i === 1 && L > 1 && X[t * n]) q = Math.min(0.95, probs[1] * L); X[t * n + i] = rng() < q ? 1 : 0; }
+    for (let i = 0; i < n; i++) { const q = i === 1 ? (X[t * n] ? qIn : qOut) : probs[i]; X[t * n + i] = rng() < q ? 1 : 0; }
   }
   const c1 = new Array(n).fill(0), c2 = Array.from({length: n}, () => new Array(n).fill(0));
   for (let t = 0; t < N; t++) { const o = t * n; for (let i = 0; i < n; i++) if (X[o + i]) { c1[i]++; for (let j = 0; j < n; j++) if (j !== i && X[o + j]) c2[i][j]++; } }
-  return {c1, c2, N, n};
+  return {c1, c2, N, n, Lt};
 }
 function rules5(sim, minSup, sig) {
   const {c1, c2, N, n} = sim, out = []; const total = n * (n - 1);
@@ -1098,7 +1111,7 @@ function rules5(sim, minSup, sig) {
     const cAC = c2[i][j]; if (cAC < Math.max(1, Math.ceil(minSup * N - 1e-9)) || !c1[i] || !c1[j]) continue;
     const sC = c1[j] / N, conf = cAC / c1[i], lift = conf / sC, den = c1[i] * (N - c1[i]) * c1[j] * (N - c1[j]);
     const chi2 = den > 0 ? N * Math.pow(cAC * (N - c1[i] - c1[j] + cAC) - (c1[i] - cAC) * (c1[j] - cAC), 2) / den : 0, p = erfc(Math.sqrt(chi2 / 2));
-    out.push({i, j, sup: cAC / N, conf, lift, p, planted: i === 0 && j === 1, tot: total});
+    out.push({i, j, sup: cAC / N, conf, lift, p, planted: sim.Lt > 1 && i + j === 1, tot: total});
   }
   return out;
 }
@@ -1114,14 +1127,15 @@ function renderT5() {
   const ys = rs.map(r => r.lift), yhi = Math.max(2, ...ys) * 1.06, xhi = Math.max(0.05, ...rs.map(r => r.sup)) * 1.08;
   scatter('c5', 360, {pts, xr: [0, xhi], yr: [0, yhi], xl: 'Support', yl: 'Lift', lines: [{axis: 'y', v: 1, l: 'lift = 1'}, {axis: 'y', v: S.t5_thr, l: 'strong ≥ ' + S.t5_thr.toFixed(2)}]});
   const spur = rs.filter(r => !r.planted && pass(r)).length, pl = rs.find(r => r.planted), plFound = pl && pass(pl), strong = rs.filter(pass).length;
-  $('#l5').innerHTML = `<span><i class="key dot" style="background:var(--s2)"></i>planted rule</span><span><i class="key dot" style="background:var(--s1)"></i>spurious but “strong”</span><span><i class="key dot" style="background:${isDark() ? '#6C6E78' : '#A9ABB0'}"></i>weaker rules</span>`;
-  $('#t5_stats').innerHTML = stat('Strong rules', strong, 'hi') + stat('Spurious', spur, spur ? 'no' : 'ok') + stat('Planted found?', S.t5_plant <= 1 ? 'n/a' : plFound ? 'Yes' : 'No', plFound ? 'ok' : S.t5_plant <= 1 ? '' : 'no') + stat('Planted lift (seen)', pl ? fmt(pl.lift, 2) : 'below support');
+  $('#l5').innerHTML = `<span><i class="key dot" style="background:var(--s2)"></i>planted pair, both directions (1 → 2 and 2 → 1)</span><span><i class="key dot" style="background:var(--s1)"></i>spurious but “strong”</span><span><i class="key dot" style="background:${isDark() ? '#6C6E78' : '#A9ABB0'}"></i>weaker rules</span>`;
+  $('#t5_stats').innerHTML = stat('Strong rules', strong, 'hi') + stat('Spurious', spur, spur ? 'no' : 'ok') + stat('Planted found?', S.t5_plant <= 1 ? 'n/a' : plFound ? 'Yes' : 'No', plFound ? 'ok' : S.t5_plant <= 1 ? '' : 'no') + stat('Planted lift (seen)', S.t5_plant <= 1 ? 'n/a' : pl ? fmt(pl.lift, 2) : 'below support');
   const v = $('#t5_verdict'); const prec = strong ? (strong - spur) / strong : NaN;
   if (spur > 0 && (!plFound || spur >= strong - spur)) { v.className = 'verdict no'; v.innerHTML = `<b>Mostly noise.</b> ${spur} of ${strong} “strong” rules are accidents of a small sample. Add tickets, raise min support or switch on the χ² filter.`; }
-  else if (spur > 0) { v.className = 'verdict wa'; v.innerHTML = `<b>Some noise.</b> The planted rule is found, but ${spur} spurious rule${spur > 1 ? 's' : ''} sneak in beside it.`; }
-  else if (S.t5_plant > 1 && plFound) { v.className = 'verdict ok'; v.innerHTML = '<b>Clean.</b> Only the real rule passes.'; }
+  else if (spur > 0) { v.className = 'verdict wa'; v.innerHTML = `<b>Some noise.</b> The planted pair is found, but ${spur} spurious rule${spur > 1 ? 's sneak' : ' sneaks'} in beside it.`; }
+  else if (S.t5_plant > 1 && plFound) { v.className = 'verdict ok'; v.innerHTML = '<b>Clean.</b> Only the planted pair passes (it counts twice, once in each direction).'; }
   else if (S.t5_plant > 1) { v.className = 'verdict wa'; v.innerHTML = '<b>Signal lost.</b> No spurious rules, but the planted one is also missing (too few tickets, or support below the threshold).'; }
   else { v.className = 'verdict ok'; v.innerHTML = '<b>Nothing to find, and nothing found.</b> With no planted rule and these settings, no rule passes.'; }
+  if (sim5.Lt < S.t5_plant - 0.005) v.innerHTML += ` <i>A lift of ${S.t5_plant.toFixed(1)} is impossible with products this common, so the planted lift is ${sim5.Lt.toFixed(2)}.</i>`;
   drawT5b();
 }
 function drawT5b() {
@@ -1193,14 +1207,25 @@ function afterLoad() {
   const bp = bestPair(); T1.A = new Set(bp ? [bp.i] : []); T1.C = new Set(bp ? [bp.j] : []);
   rerender[curTab] && rerender[curTab]();
 }
+/* The menu always shows the data in use. "Upload your own…" only opens the file dialog, so it goes
+   back to the current choice at once; a loaded file gets its own entry. */
+let dsCur = 'shop', upFile = null;
 $('#dsSel').onchange = e => {
   const v = e.target.value;
-  if (v === 'shop') { loadShop(); afterLoad(); } else if (v === 'text5') { loadText5(); afterLoad(); } else $('#dsFile').click();
+  if (v === 'up') { e.target.value = dsCur; $('#dsFile').value = ''; $('#dsFile').click(); return; }
+  if (v === 'shop') loadShop(); else if (v === 'text5') loadText5(); else parseUpload(upFile.txt, upFile.name);
+  dsCur = v; afterLoad();
 };
 $('#dsFile').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { parseUpload(r.result, f.name); afterLoad(); } catch (err) { alert('Could not read file: ' + err.message); $('#dsSel').value = 'shop'; loadShop(); afterLoad(); } };
+  r.onload = () => {
+    try {
+      parseUpload(r.result, f.name); upFile = {txt: r.result, name: f.name};
+      let o = $('#dsSel option[value=file]'); if (!o) { o = document.createElement('option'); o.value = 'file'; $('#dsSel').insertBefore(o, $('#dsSel option[value=up]')); }
+      o.textContent = f.name; dsCur = 'file'; $('#dsSel').value = 'file'; afterLoad();
+    } catch (err) { $('#dsInfo').innerHTML = `<b style="color:var(--bad)">Could not read ${esc(f.name)}:</b> ${esc(err.message)} Still using ${esc(DS.name)}.`; }
+  };
   r.readAsText(f);
 };
 $('#themeBtn').onclick = () => { const d = document.documentElement; d.dataset.theme = isDark() ? 'light' : 'dark'; Object.keys(cssCache).forEach(k => delete cssCache[k]); rerender[curTab] && rerender[curTab](); };
