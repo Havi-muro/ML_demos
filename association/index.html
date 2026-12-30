@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Interactive lab for association analysis: support, confidence, lift, Apriori and rule pruning. Machine Learning I, IE University.">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+body{margin:0;font:14px system-ui,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>Association Rules Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: masthead, horizontal lab switcher, then each lab as plot-left / controls-right,
+   stacking to one column at phone width. IE University tokens throughout. */
+:root{
+  --ink:#0F0F0F; --ink-2:#434445; --ink-3:#6E7072; --line:#D6D8DA; --line-2:#BFC1C3;
+  --surface:#FFFFFF; --surface-2:#F8F8F8; --surface-3:#F1F2F4;
+  --brand:#000066; --brand-2:#0032A0; --accent:#0000DB; --accent-soft:#E6F7FF;
+  --s1:#0057D9; --s2:#FF5C00; --s3:#921AD4;
+  --good:#146B3A; --bad:#A80D22; --warn:#8A5A00;
+  --good-bg:#E6F6EC; --bad-bg:#FDECEE; --warn-bg:#FDF6E3;
+  --mast-bg:#000066; --on-brand:#FFFFFF;
+  --ui:"Montserrat",Arial,Helvetica,sans-serif;
+  --ed:"PT Serif",Georgia,"Times New Roman",serif;
+  --r:10px; --shadow:0 1px 2px rgba(15,15,15,.06), 0 8px 24px rgba(15,15,15,.05);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#A867DE;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --ink:#F4F4F4; --ink-2:#C5C7CA; --ink-3:#9A9DA1; --line:#2E2E3A; --line-2:#3C3C4A;
+  --surface:#0D0D14; --surface-2:#15151E; --surface-3:#1C1C27;
+  --brand:#BDE8FF; --brand-2:#8FD4FF; --accent:#47BFFF; --accent-soft:#102030;
+  --s1:#3D8BF0; --s2:#F0762E; --s3:#A867DE;
+  --good:#5BD98D; --bad:#FF7A8A; --warn:#F3C64B;
+  --good-bg:#10261A; --bad-bg:#2A1015; --warn-bg:#2A2210;
+  --mast-bg:#00003D; --on-brand:#06060C;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--surface);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.55;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(21px,3vw,30px);line-height:1.2;font-weight:600;color:var(--brand)}
+h3{font-size:19px;font-weight:700;line-height:1.3}
+h4{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--accent)}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+
+/* masthead */
+.mast{background:var(--mast-bg);color:#fff;margin-top:calc(-1 * env(safe-area-inset-top,0px))}
+.mast .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:26px;display:flex;flex-direction:column;gap:16px}
+.mast img{height:60px;width:auto}
+.mast h1{color:#fff}
+.mast p{color:#D9E0FF;max-width:62ch;font-family:var(--ed);font-size:18px;line-height:1.5}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;font-weight:600;color:#BDE8FF}
+
+/* run sheet */
+.runsheet{background:var(--surface-2);border-bottom:1px solid var(--line)}
+.runsheet .wrap{padding-block:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.block{border-left:3px solid var(--s1);padding-left:12px;min-width:0}
+.block:nth-child(2){border-color:var(--s2)}.block:nth-child(3){border-color:var(--s3)}.block:nth-child(4){border-color:var(--brand-2)}
+.block .t{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.block .n{display:block;font-weight:700;font-size:15px;margin-top:3px;line-height:1.3}
+.block .d{display:block;font-size:14px;color:var(--ink-2);margin-top:3px}
+
+/* tabs */
+.tabsbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:11;background:var(--surface)}
+.tabsbar .wrap{padding-block:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+[role=tab]{flex:0 0 auto;appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--ink-2);
+  font-family:var(--ui);font-size:13px;font-weight:700;padding:14px 12px;cursor:pointer;white-space:nowrap;min-height:44px}
+[role=tab]:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+[role=tab] .num{font-size:11px;font-weight:800;color:var(--ink-3);margin-right:6px}
+[role=tab][aria-selected=true] .num{color:var(--brand-2)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* lab layout */
+.lab{padding-block:28px 48px}
+.labhead{max-width:70ch;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.labhead .lede{font-family:var(--ed);font-size:19px;line-height:1.5;color:var(--ink-2)}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
+.plotcard + .plotcard{margin-top:14px}
+.plotcard h4{font-size:13px;letter-spacing:.02em;color:var(--ink-2);margin-bottom:8px}
+canvas{width:100%;display:block;touch-action:manipulation}
+.cap{font-size:13px;color:var(--ink-2);margin-top:8px}
+
+/* controls */
+.ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.ctl label{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ctl .v{font-variant-numeric:tabular-nums;font-weight:800;color:var(--brand);background:var(--surface-3);padding:1px 7px;border-radius:5px;font-size:13px}
+.ctl .hint{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:24px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+button.b{appearance:none;font-family:var(--ui);font-size:13px;font-weight:800;letter-spacing:.02em;padding:10px 14px;min-height:40px;
+  border-radius:7px;border:1.5px solid var(--brand);background:var(--brand);color:var(--on-brand);cursor:pointer}
+button.b.alt{background:transparent;color:var(--brand);border-color:var(--line-2)}
+button.b:hover{filter:brightness(1.12)}
+button.b:disabled{opacity:.5;cursor:progress}
+
+/* readouts */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);display:block}
+.stat .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25;display:block;overflow-wrap:anywhere}
+.stat.hi .v{color:var(--s2)}
+.stat.ok .v{color:var(--good)}
+.stat.no .v{color:var(--bad)}
+.verdict{margin-top:14px;border-radius:8px;padding:11px 13px;font-size:14px;line-height:1.5;border:1px solid}
+.verdict.ok{background:var(--good-bg);border-color:var(--good);color:var(--ink)}
+.verdict.no{background:var(--bad-bg);border-color:var(--bad);color:var(--ink)}
+.verdict.wa{background:var(--warn-bg);border-color:var(--warn);color:var(--ink)}
+.verdict b{display:inline-flex;gap:6px;align-items:center}
+.task{background:var(--accent-soft);border:1px solid var(--line);border-left:4px solid var(--brand-2);border-radius:8px;padding:13px 15px;margin-top:16px}
+.task h4{color:var(--brand);margin-bottom:5px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.task ol,.task ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6}
+.task li+li{margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink-2);margin-top:8px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:14px;height:3px;border-radius:2px;flex:0 0 auto}
+.key.dot{width:9px;height:9px;border-radius:50%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* quiz */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.qcard .qn{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.opts{display:flex;flex-direction:column;gap:5px}
+.opts button{appearance:none;text-align:left;font-family:var(--ui);font-size:13.5px;font-weight:600;padding:8px 10px;min-height:38px;
+  border:1.5px solid var(--line-2);background:var(--surface-2);color:var(--ink);border-radius:6px;cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--brand-2)}
+.opts button:disabled{cursor:default}
+.opts button.right{border-color:var(--good);background:var(--good-bg)}
+.opts button.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.fb{font-size:13.5px;line-height:1.5;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px}
+.score{font-size:15px;font-weight:700}
+
+/* challenge */
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:16px}
+.round{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.round .rn{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.round .rn .tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-brand);background:var(--brand-2);padding:3px 7px;border-radius:4px}
+.round .mins{font-size:12px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.round ol{margin:0;padding-left:19px;font-size:14.5px;line-height:1.6}
+.round li+li{margin-top:4px}
+code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.92em;background:var(--surface-3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.note{border:1px dashed var(--warn);background:var(--warn-bg);border-radius:8px;padding:11px 13px;font-size:14px;line-height:1.55}
+.note .nt{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);display:block;margin-bottom:4px}
+.tblwrap{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+td.num{text-align:right}
+.foot{border-top:1px solid var(--line);background:var(--surface-2)}
+.foot .wrap{padding-block:22px;font-size:13.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<style>
+/* ---- Association lab additions ---- */
+.dsbar{background:var(--surface-3);border-bottom:1px solid var(--line)}
+.dsbar .wrap{padding-block:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px}
+.dsbar label{font-weight:800;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.dsbar select,.dsbar input[type=file]{font:600 13px var(--ui);padding:6px 8px;border:1.5px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);min-height:36px;max-width:100%}
+.dsbar .info{color:var(--ink-2);flex:1 1 260px}
+.dsbar .info b{color:var(--ink)}
+select.sel,.ctl select{font:600 13px var(--ui);padding:7px 8px;border:1.5px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);min-height:36px;width:100%}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--accent);width:16px;height:16px;flex:0 0 auto}
+.seg{display:inline-flex;border:1.5px solid var(--line-2);border-radius:7px;overflow:hidden;margin-bottom:8px}
+.seg button{appearance:none;border:0;background:var(--surface);color:var(--ink-2);font:700 12.5px var(--ui);padding:7px 12px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
+.items{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 74px 34px 34px;gap:8px;align-items:center;font-size:13.5px;font-weight:600}
+.irow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.irow .bar{height:8px;background:var(--surface-3);border-radius:4px;position:relative;overflow:hidden}
+.irow .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink-3);border-radius:4px}
+.irow button{appearance:none;font:800 12px var(--ui);border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink-2);border-radius:6px;min-height:30px;cursor:pointer}
+.irow button.onA{background:var(--s1);border-color:var(--s1);color:#fff}
+.irow button.onC{background:var(--s3);border-color:var(--s3);color:#fff}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:12px;overflow-x:auto;white-space:pre}
+.formula b{color:var(--brand)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:7px;max-width:300px;box-shadow:var(--shadow);display:none}
+tbody tr.clk{cursor:pointer}
+tbody tr.clk:hover{background:var(--surface-3)}
+tbody tr.sel{background:var(--accent-soft)}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--ink)}
+th .ar{color:var(--brand)}
+.tag2{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:10px;background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+.tag2.keep{background:var(--good-bg);color:var(--good)}
+.tag2.drop{background:var(--bad-bg);color:var(--bad)}
+.stage{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:10px 12px;margin-bottom:10px}
+.stage .sh{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.stage .sn{font-size:11px;font-weight:800;background:var(--brand-2);color:#fff;border-radius:4px;padding:1px 6px}
+.stage .ctl{margin:8px 0 0}
+.stage p.hint{font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.stage.off{opacity:.55}
+.numin{font:700 15px var(--ui);width:110px;padding:7px 9px;border:1.5px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tt span{font-size:12.5px;font-weight:600;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+canvas.hov{cursor:crosshair}
+.mini{font-size:12.5px;color:var(--ink-3)}
+.ctl label.chk{justify-content:flex-start}
+</style>
+
+<body>
+<style>
+.mast .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mast .tools{display:flex;gap:8px;flex-wrap:wrap}
+.mast .tools a{font:800 13px var(--ui);letter-spacing:.02em;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:7px;padding:8px 13px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.mast .tools a:hover{background:rgba(255,255,255,.12)}
+.mast .tools a:focus-visible{outline-color:#BDE8FF}
+.mast p.eyebrow{max-width:none;font-family:var(--ui);font-size:12px;line-height:1.4}
+</style>
+<header class="mast">
+  <div class="wrap">
+    <div class="top"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University"><div class="tools"><a href="../index.html">← All demos</a></div></div>
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning I · Module 3 · Association analysis</p>
+      <h1>Association Rules Lab</h1>
+    </div>
+    <p>Pick products, watch support, confidence and lift change on real tickets. See how Apriori skips itemsets it never needs to count, then prune a flood of rules down to the few worth reading.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>Runs Apriori live on your data</span><span>Pairs with Shopping_tabular.txt</span></div>
+  </div>
+</header>
+
+<div class="dsbar"><div class="wrap">
+  <label for="dsSel">Dataset</label>
+  <select id="dsSel">
+    <option value="shop">Course shopping tickets (786 × 10)</option>
+    <option value="text5">Textbook: 5 baskets</option>
+    <option value="up">Upload your own…</option>
+  </select>
+  <input type="file" id="dsFile" accept=".txt,.csv,.tsv" hidden aria-label="Upload CSV">
+  <span class="info" id="dsInfo"></span>
+  <button class="b alt" id="themeBtn" type="button" style="min-height:34px;padding:6px 11px">Light / dark</button>
+</div></div>
+
+<div class="tabsbar"><div class="wrap" role="tablist" aria-label="Labs" id="tabs">
+  <button role="tab" aria-selected="true" data-t="1" id="tab1"><span class="num">1</span>Support · Confidence · Lift</button>
+  <button role="tab" aria-selected="false" data-t="2" id="tab2"><span class="num">2</span>Apriori &amp; min support</button>
+  <button role="tab" aria-selected="false" data-t="3" id="tab3"><span class="num">3</span>Rule explorer</button>
+  <button role="tab" aria-selected="false" data-t="4" id="tab4"><span class="num">4</span>Rule pruning</button>
+  <button role="tab" aria-selected="false" data-t="5" id="tab5"><span class="num">5</span>Chance vs signal</button>
+  <button role="tab" aria-selected="false" data-t="6" id="tab6"><span class="num">6</span>Check yourself</button>
+</div></div>
+
+<main class="wrap">
+
+<!-- ============ LAB 1 ============ -->
+<section class="lab" id="lab1" role="tabpanel" aria-labelledby="tab1">
+  <div class="labhead">
+    <span class="eyebrow">Lab 1</span>
+    <h2>One rule, three numbers</h2>
+    <p class="lede">Mark products as the antecedent <b>A</b> (if the basket has…) and the consequent <b>C</b> (…then it also has). Every ticket falls into one of four boxes, and all three metrics are just ratios of those boxes.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard"><h4>Overlap of A and C (circle area ∝ number of tickets) and observed vs expected co-purchases</h4><canvas id="c1v" class="hov"></canvas>
+        <div class="legend" id="l1v"></div></div>
+      <div class="plotcard"><h4>Every ticket, one square each</h4><canvas id="c1s" class="hov"></canvas>
+        <div class="legend"><span><i class="key dot" style="background:var(--s2)"></i>A and C</span><span><i class="key dot" style="background:var(--s1)"></i>A only</span><span><i class="key dot" style="background:var(--s3)"></i>C only</span><span><i class="key dot" style="background:var(--line-2)"></i>neither</span>
+        <label class="chk" style="margin-left:auto"><input type="checkbox" id="t1_sort"> group by box</label></div></div>
+    </div>
+    <div class="panel">
+      <div class="btnrow"><button class="b alt" id="t1_best">Highest-lift rule</button><button class="b alt" id="t1_triv">Trivial rule</button><button class="b alt" id="t1_rand">Random rule</button><button class="b alt" id="t1_clear">Clear</button></div>
+      <div class="items" id="t1_items"></div>
+      <div class="stats" id="t1_stats"></div>
+      <div class="formula" id="t1_formula"></div>
+      <div class="verdict wa" id="t1_verdict"></div>
+      <div class="task"><h4>Try this</h4><ol>
+        <li>Press <b>Trivial rule</b>. Compare its confidence with Support(C): they are almost equal, so lift is about 1. Why is that rule useless, however high the confidence looks?</li>
+        <li>Press <b>Highest-lift rule</b>. Swap A and C. What changes and what stays the same?</li>
+        <li>Add a second product to A. Support can only shrink. Does confidence?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 2 ============ -->
+<section class="lab" id="lab2" role="tabpanel" aria-labelledby="tab2" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Lab 2</span>
+    <h2>Apriori: count less, lose nothing</h2>
+    <p class="lede">Every possible itemset is a square. If an itemset is infrequent, every superset must be too, so Apriori never counts them. Raise the minimum support and watch the grey squares multiply. Hover any square to see its supersets and subsets.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard"><h4>Itemset lattice, level by level</h4><canvas id="c2" class="hov"></canvas>
+        <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>frequent</span><span><i class="key dot" style="background:var(--s2)"></i>counted, infrequent</span><span><i class="key dot" style="background:var(--surface-3);outline:1.5px solid var(--line-2)"></i>never counted (a subset was infrequent)</span></div>
+        <div class="cap" id="t2_hover">Hover a square.</div></div>
+      <div class="plotcard"><h4>What each level cost</h4><div class="tblwrap"><table id="t2_levels"></table></div></div>
+    </div>
+    <div class="panel">
+      <div id="c2c"></div>
+      <div class="stats" id="t2_stats"></div>
+      <div class="plotcard" style="margin-top:14px;box-shadow:none"><h4>Most frequent itemsets (2+ items)</h4><div class="tblwrap"><table id="t2_top" style="min-width:0"></table></div></div>
+      <div class="task"><h4>Try this</h4><ol>
+        <li>Drag min support up slowly. At what value do all pairs disappear?</li>
+        <li>Hover a grey square at level 3. Which smaller itemset made Apriori skip it?</li>
+        <li>Compare “counted” with “possible”. How much work did the Apriori property save?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 3 ============ -->
+<section class="lab" id="lab3" role="tabpanel" aria-labelledby="tab3" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Lab 3</span>
+    <h2>Rule explorer</h2>
+    <p class="lede">Every frequent itemset splits into many rules. Set thresholds on support, confidence and lift and see which survive. Choose any metric for each axis, or switch to the item-by-item lift map.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <div class="seg" role="group" aria-label="View"><button id="t3_vs" aria-pressed="true">Scatter</button><button id="t3_vh" aria-pressed="false">Lift map (1 → 1 rules)</button></div>
+        <canvas id="c3" class="hov"></canvas><div class="legend" id="l3"></div></div>
+      <div class="plotcard"><h4 id="t3_tt">Rules</h4><div class="tblwrap"><table id="t3_tbl"></table></div><div class="cap" id="t3_more"></div></div>
+    </div>
+    <div class="panel">
+      <div id="c3c"></div>
+      <div class="stats" id="t3_stats"></div>
+      <div class="plotcard" style="margin-top:14px;box-shadow:none"><h4>Selected rule</h4><div id="t3_detail" class="cap">Click a point, a cell or a table row.</div></div>
+      <div class="btnrow" style="margin-top:12px"><button class="b" id="t3_csv">Export rules (CSV)</button><button class="b alt" id="t3_py">Show Python</button></div>
+      <div class="formula" id="t3_code" hidden></div>
+      <div class="task"><h4>Try this</h4><ol>
+        <li>Plot support (x) against confidence (y). Where do the high-lift rules sit?</li>
+        <li>Raise min lift to 1.2. How many rules are left?</li>
+        <li>Switch to the lift map. Which pairs pull each other most (orange)? Does any pair clearly push apart (blue)?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 4 ============ -->
+<section class="lab" id="lab4" role="tabpanel" aria-labelledby="tab4" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Lab 4</span>
+    <h2>Rule pruning</h2>
+    <p class="lede">Low thresholds give thousands of rules, most of them redundant or accidental. Switch pruning stages on one at a time and watch the funnel. Each rule is removed by the first stage it fails.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard"><h4>Rules surviving each stage</h4><canvas id="c4f"></canvas></div>
+      <div class="plotcard"><h4>Support vs confidence: kept (blue) and pruned (grey)</h4><canvas id="c4" class="hov"></canvas>
+        <div class="legend" id="l4"></div></div>
+      <div class="plotcard">
+        <div class="seg" role="group" aria-label="Filter"><button id="t4_fk" aria-pressed="true">Kept</button><button id="t4_fp" aria-pressed="false">Pruned</button><button id="t4_fa" aria-pressed="false">All</button></div>
+        <div class="tblwrap"><table id="t4_tbl"></table></div><div class="cap" id="t4_more"></div></div>
+    </div>
+    <div class="panel">
+      <div class="btnrow"><button class="b alt" id="t4_p0">No pruning</button><button class="b alt" id="t4_p1">Gentle</button><button class="b alt" id="t4_p2">Strict</button></div>
+      <div id="c4c"></div>
+      <div class="stats" id="t4_stats"></div>
+      <div class="plotcard" style="margin-top:14px;box-shadow:none"><h4>Selected rule</h4><div id="t4_detail" class="cap">Click a point or a table row.</div></div>
+      <div class="btnrow" style="margin-top:12px"><button class="b" id="t4_csv">Export kept rules (CSV)</button></div>
+      <div class="task"><h4>Try this</h4><ol>
+        <li>Start from <b>No pruning</b>, then switch stages on one by one. Which stage removes the most rules?</li>
+        <li>Under <b>Pruned</b>, find a redundant rule. Which simpler rule beat it?</li>
+        <li>Turn on the χ² test with Bonferroni. Do any rules with a decent lift get dropped? Why?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 5 ============ -->
+<section class="lab" id="lab5" role="tabpanel" aria-labelledby="tab5" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Lab 5</span>
+    <h2>Chance versus signal</h2>
+    <p class="lede">Here the items are generated independently, apart from one planted pair. With few tickets, random pairs look like strong rules. Add tickets and the noise shrinks. This is why minimum support and significance tests exist.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard"><h4>Every 1 → 1 rule: support vs lift (orange diamond = the planted rule)</h4><canvas id="c5" class="hov"></canvas><div class="legend" id="l5"></div></div>
+      <div class="plotcard"><h4>Average number of spurious rules (lift ≥ threshold) as tickets grow</h4><canvas id="c5b"></canvas><div class="cap">Averaged over 6 simulated datasets per point, using your item count, base probability, min support and lift threshold. The vertical line marks your current ticket count.</div></div>
+    </div>
+    <div class="panel">
+      <div id="c5c"></div>
+      <div class="btnrow"><button class="b" id="t5_roll">Re-roll data</button></div>
+      <div class="stats" id="t5_stats"></div>
+      <div class="verdict wa" id="t5_verdict"></div>
+      <div class="task"><h4>Try this</h4><ol>
+        <li>Set planted lift to 1 (no real rule) and 100 tickets. How many “strong” rules appear anyway?</li>
+        <li>Set planted lift back to 2.5 and grow to 3,000 tickets. Do the spurious rules vanish? Does the planted one stay?</li>
+        <li>Switch on the χ² filter at small N. What does it keep?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB 6 ============ -->
+<section class="lab" id="lab6" role="tabpanel" aria-labelledby="tab6" hidden>
+  <div class="labhead">
+    <span class="eyebrow">Lab 6</span>
+    <h2>Check yourself</h2>
+    <p class="lede">The classic five-basket example. Work out the numbers by hand, then check them. Numeric answers accept ±0.01.</p>
+  </div>
+  <div class="plotcard" style="margin-bottom:16px"><h4>The five baskets</h4><div class="tblwrap"><table id="t6_tbl" style="min-width:360px"></table></div></div>
+  <div class="qgrid" id="t6_q"></div>
+  <p class="score" id="t6_score" style="margin-top:14px"></p>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap"><span>Machine Learning I · IE University · Association analysis lab</span><span>Support, confidence, lift, leverage, conviction and χ² are computed live in your browser.</span></div></footer>
+<div id="tip" role="status"></div>
+
+<script>
+"use strict";
+const SHOP = {"items": ["Alcohol", "Bakery goods", "Fresh Vegetables", "Fresh meat", "Frozen foods", "Milk", "Ready made", "Snacks", "Tinned Goods", "Toiletries"], "rows": ["0000001100", "0000001001", "0000001101", "0100011000", "0000001000", "0100001110", "0100001000", "0000001000", "0000011110", "0000001000", "0000001000", "1100111100", "0000001000", "0000001110", "0000001000", "1000001000", "0000001000", "0000001100", "0100001010", "0010001010", "0000001000", "0000001000", "0000001000", "0100001101", "0000001100", "1000011100", "0000001000", "0000101100", "0100001100", "1100001000", "0000001000", "0000001010", "0000101010", "0000101100", "0000001000", "0100001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001100", "0000001000", "0000001000", "0000001000", "0000001000", "0000001110", "0000001000", "0000001010", "0000001000", "1000101100", "0000001000", "0000001010", "0000001100", "0100001100", "1000101001", "0000001000", "0100001000", "1000101100", "0000001100", "1000001000", "0000001000", "0000001110", "0101101010", "0000001100", "0000001100", "0000001000", "0000001100", "0100101100", "0000001000", "0100001000", "0100001000", "0100101011", "0000011100", "0100001000", "0000001000", "0000001110", "1000001000", "0000001100", "0000001000", "1000101001", "0000101000", "0000001000", "0000101000", "0100001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001000", "0000001100", "0000001110", "0000001000", "0100001000", "0000101010", "0100001000", "0000001000", "1000101000", "0000001110", "0000001100", "0000001000", "0000001000", "0000001100", "1000101100", "0000001000", "0000001000", "0000011100", "1100001000", "0000101101", "0000001000", "0100001000", "0000001110", "0100001111", "1000001100", "0000101000", "0000001000", "0100001000", "0000001100", "0100001100", "0100011100", "0100101000", "1000011000", "0000001000", "0000001000", "0100001000", "0000001000", "0100001000", "0000001000", "0000001000", "0000001000", "0000001000", "0100011101", "0001101110", "0000001100", "1000101100", "0000001000", "1000101100", "0000001000", "1000001100", "1100111010", "0000001000", "0000101000", "1000101110", "1111101110", "1100101111", "1100101010", "1100111010", "1100111110", "1000111111", "1100101110", "0000000010", "1000100010", "0000000010", "0000000010", "0000001010", "1000001010", "0000100010", "1101111110", "1000000010", "0000000010", "0000000010", "0000010010", "0000000010", "0010000010", "0000000010", "0000000010", "1100000010", "0000000010", "0000000010", "1100001110", "0100000010", "0000000010", "0010000110", "0000000010", "0000000010", "0000000010", "1000000110", "0000000010", "0000100010", "0000000010", "0000001010", "0000000010", "1000011110", "0000101110", "0100001010", "0000001010", "0000000010", "1010000010", "0000000010", "0000000010", "0000000110", "0000001110", "0100100010", "0000000010", "0000100010", "0000000110", "0000000010", "0000000010", "0100000010", "0000000010", "0100011010", "0000000010", "0000000010", "0000000010", "0000010110", "0000000010", "0000101010", "0100000111", "0000000110", "1100100010", "0000000010", "0000001010", "0000000110", "0000000010", "0010001110", "0000000010", "1110111110", "0000001010", "0100011010", "0100011010", "0000000010", "0000000110", "0000000110", "1100111111", "0000000010", "1100001010", "0000001110", "0000000010", "0100110110", "0110100110", "0000001010", "0000000010", "0000000010", "0100000010", "0000000110", "0000100010", "0110011110", "0000100010", "1000100010", "0100000010", "1100100010", "0000000010", "0110100110", "1000001110", "0000001110", "0000001110", "0100100010", "0000000010", "0000000110", "0000000010", "0000000010", "0100001110", "0100000010", "0000000010", "0000100110", "0000000010", "0000000110", "1100001111", "0100100010", "0000000010", "0100000110", "1000010110", "0000000011", "0001001110", "0000000010", "0000010010", "0000000010", "0100100110", "0000000010", "0000000010", "1100000010", "0000000010", "0000001110", "0100000010", "0100010010", "0000100010", "0100100010", "0000000010", "1000000010", "0000000010", "0100100110", "0000000010", "0000000110", "1100001010", "1110101110", "0000000010", "1100000010", "1100111111", "0000001110", "0000000010", "0111101110", "1100001110", "0000000010", "0100001110", "0110010110", "0000000110", "0100001010", "0000101110", "0000000110", "0000000010", "0100100010", "0000100010", "0010000010", "0110011110", "0000000110", "0000101010", "0000011110", "0100000010", "0000000010", "0000000010", "1001111101", "0000001100", "1100111101", "1100001110", "1100011110", "0000001101", "1100001001", "1111111110", "1100001000", "0110111010", "1000001110", "1100101010", "0000001100", "0100011001", "0100001000", "1100111101", "1110011110", "1100111000", "1101111110", "1100001110", "1100111110", "1100111110", "1110111000", "0100001000", "0000001100", "1100001000", "0100001000", "1100101100", "1000111100", "0111111111", "1100011100", "1100101110", "1100111110", "1110011110", "1101111110", "1100011110", "1110101110", "1110111010", "1110111110", "1100101110", "1100110110", "1000111010", "1100011110", "1110110011", "1000111110", "1100111010", "1100111010", "1110111111", "1100111010", "1001111110", "0100111110", "1101111111", "1001111111", "1100111110", "1101111110", "1110111010", "1110111111", "1110111111", "1100101110", "0000010010", "1100111110", "1100111110", "1110101111", "0100011110", "1001011010", "1100011110", "1011101110", "1100001110", "1100111110", "1101101110", "1010011010", "0000110010", "0000100011", "1110110011", "1010101110", "0100111010", "1000101010", "0000010110", "0000100010", "0000101010", "1000100110", "0100000110", "1100011101", "0010000110", "0100001100", "1000100101", "0100101000", "1100110110", "0000000100", "0100001000", "1100101110", "0110000000", "0100000000", "1000000110", "0100011100", "0100100111", "1100100111", "1100101010", "1000000110", "0000000100", "0010000100", "0101011010", "0000000100", "0000000110", "0100100000", "1100100000", "0000000100", "0000000100", "0100000100", "1100110100", "0100010100", "1000000100", "0100100110", "1110110110", "0100000000", "0100111010", "0100101010", "0100000000", "0100000000", "0100000100", "0000101100", "0000000100", "0100000101", "0100000000", "0000000100", "0000000100", "0100000101", "0100110111", "0000010000", "0110010110", "1100000101", "0110100100", "0100001000", "0100011000", "0100001010", "0100000100", "0100000000", "0000000100", "0100011000", "1100010000", "0100000110", "0100001100", "0100101100", "1100000000", "0000000100", "0100000101", "0000011010", "0100101010", "0000100100", "0100000000", "0100000000", "0011010100", "0100100010", "1101111110", "0000000100", "0000000100", "0100000000", "1100100111", "0100001000", "1100100100", "0000000110", "1100111111", "0000000100", "0100101100", "0000000110", "1100000010", "0000000100", "1100001101", "1100000100", "0100100110", "1000000110", "0000000100", "0100101110", "0110111111", "0100011010", "1100101000", "1100111110", "0100011110", "1100100100", "0100100110", "1100101110", "0000000100", "1100001110", "0100000000", "0000000100", "0100011100", "0100001000", "0000000100", "0100101110", "0000111100", "1010000111", "0100001000", "1100010110", "1100110101", "0000000100", "1100101110", "0010110010", "1100100101", "0100001100", "0100100000", "1100111111", "0100000000", "1010100110", "1100011100", "0100111010", "0010010100", "0000000100", "1110010000", "0100100010", "1100001010", "0100000000", "0100111011", "0100100100", "0000000100", "1110101110", "0110000110", "1100101011", "0000000111", "0100010001", "0100000110", "0100000100", "0110001010", "1100001100", "0000000100", "0100110110", "0100000010", "0110011111", "0010000111", "0100000100", "0000000100", "0000100100", "0110010010", "1100000100", "1100100100", "1100011110", "0000000100", "0000000100", "0000000100", "0000000100", "0100100110", "0000000100", "0100000000", "1110101100", "0000010110", "0000000100", "0000000100", "0000000100", "1100111011", "1100000000", "0100001101", "0000101110", "0100100011", "0100001000", "0000000100", "0000000100", "1100110111", "0100010000", "1111101000", "0100000100", "0100000110", "0000000110", "0100100010", "0100000100", "0000000100", "0000000100", "0100100110", "0100001101", "0100100000", "0000000100", "0100001101", "0100000010", "1100001100", "1100101100", "1110110010", "1100111111", "1000100100", "1000000100", "1100110100", "1100111100", "0000111000", "1100000000", "1100011110", "1110111110", "0000100100", "1100110101", "1100101100", "1100111000", "0000100100", "1000000110", "1100000000", "1000000100", "0000100100", "1100000100", "1000000000", "0110100010", "1000011100", "1100001000", "1000101100", "0000100000", "1000001001", "0000101010", "0000100100", "1100100000", "1000101100", "1100101101", "1100101000", "1000000100", "1000100010", "1110111111", "1000100000", "1100100000", "0000100100", "1100100000", "1000010000", "1100001000", "0000100100", "0000100000", "0000101001", "1000101000", "1110101111", "1100100000", "1000100110", "0000100000", "1000100000", "1000100100", "1110110110", "0000100000", "1100101000", "1000000000", "0000100010", "0000100000", "1000001000", "1000100000", "1000000000", "1000000010", "1000000110", "1000000100", "1000100001", "0000100000", "1100100010", "1000101000", "1000101110", "1000100100", "1000110100", "1000100100", "1000000000", "0000100010", "1000000000", "1000100010", "0000101000", "1000000000", "1000100010", "1100000000", "1101100101", "1000101000", "1100001100", "1100000101", "1000000000", "1100100101", "1000000000", "1100000100", "1100101010", "1000000000", "1000110000", "1000000000", "1100100100", "1000100000", "0000100000", "1000100010", "0000100000", "1000101000", "1000000000", "1000000000", "0000100000", "0000100000", "1000100000", "1100101010", "1100000101", "1000000000", "0000100000", "1000100100", "1100101010", "1100101110", "0000100100", "1100000000", "1100000000", "0000100100", "0000100000", "1000100101", "1110101000", "0100101000", "1000001000", "1000000000", "1000100000", "1000100101", "0100110110", "1100000100", "1000001000", "0100101111", "1000000100", "0100100010", "1000000000", "1000000000", "1000100000", "1000010100", "1100000100", "1000000100", "0100110100", "1010100010", "1000101000", "1000101100", "0000101100", "0000100000", "1000000000", "1000000000", "0100100100", "0000101000", "1000101000", "1100100000", "1100111100", "0100100000", "1000011000", "0000100000", "0000101100", "1000000000", "1000100100", "1000001000", "0000100000", "0100100010", "1000100100", "1000100100", "1000100100", "1000001000", "1100001100", "0000100100", "1000100000", "0100111100", "1000101000", "1000000100", "1000000000", "1000000000", "1000000000", "0000100001", "1000000100", "0000111010", "0000100000", "0000100100", "0000100000", "1110101110", "1000101100", "1100101000", "1100101000", "0100101000", "1000100100", "0010100000", "1000100000", "0100101100", "0100101010", "1000000100", "1100101110", "1000000000", "1000000000", "0100100100", "1100111100", "1000000100", "1100000000", "0000100000", "1000100000", "1000100011", "1000000000", "0100101100", "1000000000", "1000100100", "0000100000"]};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (v, d = 3) => (v === Infinity ? '∞' : (Number.isFinite(v) ? v.toFixed(d) : '—'));
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+/* ---------- theme / canvas helpers ---------- */
+const cssCache = {};
+const C = n => cssCache[n] || (cssCache[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function hex2rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+function lerpHex(a, b, t) { const A = hex2rgb(a), B = hex2rgb(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; }
+const seq = t => isDark() ? lerpHex('#1D3A6E', '#9ED8FF', clamp(t, 0, 1)) : lerpHex('#D2E3FF', '#00124D', clamp(t, 0, 1));
+const divc = t => { // t in [-1,1], negative blue, positive orange, gray midpoint
+  const mid = isDark() ? '#2A2A36' : '#E4E5E7';
+  return t < 0 ? lerpHex(mid, isDark() ? '#5FA3FF' : '#0057D9', clamp(-t, 0, 1)) : lerpHex(mid, isDark() ? '#FF8A3D' : '#E85400', clamp(t, 0, 1));
+};
+function cv(id, h) {
+  const c = $('#' + id), w = Math.max(240, c.clientWidth), dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px';
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  return {c, x, w, h};
+}
+const FONT = '"Montserrat",system-ui,sans-serif';
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const tip = $('#tip');
+function showTip(html, ev) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+/* ---------- dataset ---------- */
+let DS = null;
+const cntCache = new Map();
+function pc(v) { v = v - ((v >>> 1) & 0x55555555); v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0xF0F0F0F) * 0x1010101) >>> 24; }
+function buildDS(name, items, rows) { // rows: array of arrays of 0/1 (length n)
+  const keep = items.map((_, j) => rows.some(r => r[j])), idx = keep.map((k, j) => k ? j : -1).filter(j => j >= 0);
+  const N = rows.length, n = idx.length, W = Math.ceil(N / 32);
+  const bits = idx.map(() => new Uint32Array(W));
+  rows.forEach((r, t) => idx.forEach((j, i) => { if (r[j]) bits[i][t >> 5] |= (1 << (t & 31)); }));
+  DS = {name, items: idx.map(j => items[j]), N, n, W, bits, cnt1: bits.map(b => b.reduce((s, v) => s + pc(v), 0))};
+  cntCache.clear();
+}
+const has = (i, t) => (DS.bits[i][t >> 5] >>> (t & 31)) & 1;
+function cnt(arr) {
+  if (!arr.length) return DS.N;
+  if (arr.length === 1) return DS.cnt1[arr[0]];
+  const key = arr.join(','); if (cntCache.has(key)) return cntCache.get(key);
+  const b = arr.map(i => DS.bits[i]); let tot = 0;
+  for (let w = 0; w < DS.W; w++) { let v = b[0][w]; for (let j = 1; j < b.length; j++) v &= b[j][w]; tot += pc(v); }
+  cntCache.set(key, tot); return tot;
+}
+const names = a => a.map(i => DS.items[i]).join(' + ');
+const sortedKey = a => a.slice().sort((x, y) => x - y).join(',');
+
+function loadShop() { buildDS('Course shopping tickets', SHOP.items, SHOP.rows.map(r => [...r].map(Number))); }
+function loadText5() {
+  const it = ['Bread', 'Milk', 'Diapers', 'Beer', 'Eggs', 'Cola'];
+  const bk = [['Bread', 'Milk'], ['Bread', 'Diapers', 'Beer', 'Eggs'], ['Milk', 'Diapers', 'Beer', 'Cola'], ['Bread', 'Milk', 'Diapers', 'Beer'], ['Bread', 'Milk', 'Diapers', 'Cola']];
+  buildDS('Textbook baskets', it, bk.map(b => it.map(x => b.includes(x) ? 1 : 0)));
+}
+function splitCsv(line, d) { // keeps delimiters inside "quotes" and turns "" into "
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === d && !q) { out.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  out.push(cur.trim()); return out;
+}
+function parseUpload(txt, fname) {
+  const lines = txt.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 3) throw new Error('Need a header and at least two rows.');
+  const bare = lines[0].replace(/"[^"]*"/g, ''), delim = [';', '\t', ','].find(d => bare.includes(d)) || ',';
+  const rows = lines.map(l => splitCsv(l, delim));
+  const head = rows[0], body = rows.slice(1);
+  const isBin = j => body.every(r => /^(0|1|true|false|)$/i.test(r[j] || ''));
+  const bin = head.map((_, j) => j).filter(isBin);
+  if (bin.length >= 2 && bin.length >= head.length - 1) {
+    buildDS(fname, bin.map(j => head[j]), body.map(r => bin.map(j => /^(1|true)$/i.test(r[j] || '') ? 1 : 0)));
+  } else if (head.length >= 2) { // long format: transaction id, item
+    const m = new Map(), its = new Map();
+    body.forEach(r => { const t = r[0], it = r[1]; if (!it) return; if (!its.has(it)) its.set(it, its.size); if (!m.has(t)) m.set(t, new Set()); m.get(t).add(it); });
+    const list = [...its.keys()]; if (list.length < 2) throw new Error('Need at least two different products.');
+    buildDS(fname, list, [...m.values()].map(s => list.map(x => s.has(x) ? 1 : 0)));
+  } else throw new Error('Could not recognise the format.');
+}
+
+/* ---------- Apriori + rules ---------- */
+const binom = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return Math.round(r); };
+function apriori(minCount, maxLen) {
+  const n = DS.n, freq = new Map(), levels = [];
+  let cur = [], truncated = false;
+  for (let i = 0; i < n; i++) if (DS.cnt1[i] >= minCount) { cur.push([i]); freq.set(String(i), DS.cnt1[i]); }
+  levels.push({k: 1, possible: n, joined: n, counted: n, frequent: cur.length});
+  for (let k = 2; k <= maxLen && cur.length; k++) {
+    const cand = []; let joined = 0;
+    for (let a = 0; a < cur.length; a++) for (let b = a + 1; b < cur.length; b++) {
+      const A = cur[a], B = cur[b]; let ok = true;
+      for (let t = 0; t < k - 2; t++) if (A[t] !== B[t]) { ok = false; break; }
+      if (!ok) break;
+      joined++;
+      const c = A.concat(B[k - 2]); let good = true;
+      for (let d = 0; d < k - 2; d++) { if (!freq.has(c.filter((_, i) => i !== d).join(','))) { good = false; break; } }
+      if (good) cand.push(c);
+      if (cand.length > 150000) { truncated = true; break; }
+    }
+    const next = [];
+    for (const c of cand) { const v = cnt(c); if (v >= minCount) { next.push(c); freq.set(c.join(','), v); } }
+    levels.push({k, possible: binom(n, k), joined, counted: cand.length, frequent: next.length});
+    cur = next; if (truncated) break;
+  }
+  return {freq, levels, truncated};
+}
+function erfc(x) { const z = Math.abs(x), t = 1 / (1 + 0.5 * z); const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? r : 2 - r; }
+function mkRule(a, c, cAC, cA, cC) {
+  const N = DS.N, sAC = cAC / N, sA = cA / N, sC = cC / N, conf = cAC / cA, lift = conf / sC;
+  const n11 = cAC, n10 = cA - cAC, n01 = cC - cAC, n00 = N - cA - cC + cAC;
+  const den = cA * (N - cA) * cC * (N - cC);
+  const chi2 = den > 0 ? N * Math.pow(n11 * n00 - n10 * n01, 2) / den : 0;
+  return {a, c, cAC, cA, cC, sAC, sA, sC, conf, lift, lev: sAC - sA * sC, conv: conf >= 1 ? Infinity : (1 - sC) / (1 - conf), chi2, p: erfc(Math.sqrt(chi2 / 2)), key: a.join(',') + '>' + c.join(',')};
+}
+function genRules(freq, maxLen) {
+  const out = [];
+  for (const [key, cAC] of freq) {
+    const set = key.split(',').map(Number), k = set.length;
+    if (k < 2 || k > maxLen) continue;
+    for (let m = 1; m < (1 << k) - 1; m++) {
+      const a = [], c = [];
+      for (let j = 0; j < k; j++) ((m >> j) & 1 ? a : c).push(set[j]);
+      out.push(mkRule(a, c, cAC, freq.get(a.join(',')), freq.get(c.join(','))));
+    }
+  }
+  return out;
+}
+const minCountOf = s => Math.max(1, Math.ceil(s * DS.N - 1e-9));
+const rname = r => names(r.a) + ' → ' + names(r.c);
+const MET = {
+  support: {l: 'Support', f: r => r.sAC, d: 3}, confidence: {l: 'Confidence', f: r => r.conf, d: 3},
+  lift: {l: 'Lift', f: r => r.lift, d: 2}, leverage: {l: 'Leverage', f: r => r.lev, d: 3},
+  conviction: {l: 'Conviction (capped at 10)', f: r => Math.min(r.conv, 10), d: 2}
+};
+
+/* ---------- generic controls ---------- */
+const S = {}, FM = {}, rerender = {};
+function sl(id, label, min, max, step, val, f, hint) {
+  S[id] = val; FM[id] = f;
+  return `<div class="ctl"><label for="${id}">${label}<span class="v" id="v_${id}">${f(val)}</span></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
+}
+function sel(id, label, opts, val) {
+  S[id] = val;
+  return `<div class="ctl"><label for="${id}">${label}</label><select id="${id}">${opts.map(o => `<option value="${o[0]}"${o[0] === val ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`;
+}
+const SUP = v => (v * 100).toFixed(1) + '% · ≥ ' + (DS ? minCountOf(v) : '?') + ' tickets';
+let tabOf = id => +id.match(/^t(\d)_/)?.[1];
+let raf = {};
+function schedule(t) { if (raf[t]) return; raf[t] = requestAnimationFrame(() => { raf[t] = 0; rerender[t] && rerender[t](); }); }
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'range' && t.id in FM) { S[t.id] = +t.value; $('#v_' + t.id).textContent = FM[t.id](+t.value); schedule(tabOf(t.id)); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.id || !/^t\d_/.test(t.id)) return;
+  if (t.tagName === 'SELECT') { S[t.id] = t.value; schedule(tabOf(t.id)); }
+  else if (t.type === 'checkbox') { S[t.id] = t.checked; if (t.id.startsWith('t4_use')) t.closest('.stage')?.classList.toggle('off', !t.checked); schedule(tabOf(t.id)); }
+});
+function refreshLabels() { for (const id in FM) { const el = $('#v_' + id); if (el) el.textContent = FM[id](+S[id]); } }
+function setSlider(id, v) { const el = $('#' + id); if (!el) return; el.value = v; S[id] = +el.value; $('#v_' + id).textContent = FM[id](+el.value); }
+function setChk(id, v) { const el = $('#' + id); if (!el) return; el.checked = v; S[id] = v; el.closest('.stage')?.classList.toggle('off', !v); }
+function stat(k, v, cls = '') { return `<div class="stat ${cls}"><span class="k">${k}</span><span class="v">${v}</span></div>`; }
+
+/* ---------- generic scatter ---------- */
+const HIT = {}, CBK = {};
+function scatter(id, h, o) {
+  const {x, w} = cv(id, h), m = {l: 54, r: o.colorbar ? 74 : 16, t: 12, b: 42};
+  const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const X = v => m.l + (v - o.xr[0]) / (o.xr[1] - o.xr[0]) * pw, Y = v => m.t + ph - (v - o.yr[0]) / (o.yr[1] - o.yr[0]) * ph;
+  x.font = `600 11.5px ${FONT}`; x.lineWidth = 1;
+  x.strokeStyle = C('--line'); x.fillStyle = C('--ink-3'); x.textBaseline = 'middle';
+  niceTicks(o.yr[0], o.yr[1], 5).forEach(v => { const y = Y(v); x.beginPath(); x.moveTo(m.l, y); x.lineTo(m.l + pw, y); x.stroke(); x.textAlign = 'right'; x.fillText((o.yf || (a => +a.toPrecision(3)))(v), m.l - 7, y); });
+  x.textBaseline = 'top'; x.textAlign = 'center';
+  niceTicks(o.xr[0], o.xr[1], Math.max(3, Math.floor(pw / 90))).forEach(v => { const px = X(v); x.beginPath(); x.moveTo(px, m.t + ph); x.lineTo(px, m.t + ph + 4); x.stroke(); x.fillText((o.xf || (a => +a.toPrecision(3)))(v), px, m.t + ph + 7); });
+  x.strokeStyle = C('--line-2'); x.strokeRect(m.l, m.t, pw, ph);
+  x.fillStyle = C('--ink-2'); x.font = `700 12px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(o.xl, m.l + pw / 2, h - 4);
+  x.save(); x.translate(13, m.t + ph / 2); x.rotate(-Math.PI / 2); x.textBaseline = 'top'; x.fillText(o.yl, 0, 0); x.restore();
+  (o.lines || []).forEach(L => {
+    x.save(); x.setLineDash([5, 4]); x.strokeStyle = C('--ink-3'); x.lineWidth = 1.3; x.beginPath();
+    if (L.axis === 'x') { const px = X(L.v); if (px < m.l || px > m.l + pw) { x.restore(); return; } x.moveTo(px, m.t); x.lineTo(px, m.t + ph); }
+    else { const py = Y(L.v); if (py < m.t || py > m.t + ph) { x.restore(); return; } x.moveTo(m.l, py); x.lineTo(m.l + pw, py); }
+    x.stroke(); x.restore();
+    x.fillStyle = C('--ink-3'); x.font = `700 10.5px ${FONT}`;
+    if (L.axis === 'x') { x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText(L.l, X(L.v) + 4, m.t + 3); } else { x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText(L.l, m.l + pw - 4, Y(L.v) - 3); }
+  });
+  const pts = [];
+  x.save(); x.beginPath(); x.rect(m.l, m.t, pw, ph); x.clip();
+  const ordered = o.pts.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+  ordered.forEach(p => {
+    const px = X(p.x), py = Y(p.y), r = p.r || 5;
+    x.globalAlpha = p.alpha == null ? 1 : p.alpha; x.fillStyle = p.color;
+    x.beginPath();
+    if (p.shape === 'd') { x.moveTo(px, py - r - 2); x.lineTo(px + r + 2, py); x.lineTo(px, py + r + 2); x.lineTo(px - r - 2, py); x.closePath(); } else x.arc(px, py, r, 0, 7);
+    x.fill(); x.lineWidth = 1.5; x.strokeStyle = C('--surface'); x.stroke(); x.globalAlpha = 1;
+    if (o.sel && p.ref === o.sel) { x.lineWidth = 2.5; x.strokeStyle = C('--ink'); x.beginPath(); x.arc(px, py, r + 4, 0, 7); x.stroke(); }
+    pts.push({px, py, r, p});
+  });
+  x.restore();
+  if (o.colorbar) {
+    const cb = o.colorbar, bx = w - m.r + 24, by = m.t + 8, bh = ph - 16;
+    for (let i = 0; i < bh; i++) { x.fillStyle = seq(1 - i / bh); x.fillRect(bx, by + i, 10, 1.5); }
+    x.fillStyle = C('--ink-3'); x.font = `600 11px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle';
+    x.fillText(cb.hi, bx + 14, by + 4); x.fillText(cb.lo, bx + 14, by + bh - 4);
+    x.save(); x.translate(bx + 36, by + bh / 2); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.font = `700 11px ${FONT}`; x.fillText(cb.l, 0, 0); x.restore();
+  }
+  HIT[id] = pts; CBK[id] = o.onclick;
+}
+function wireHit(id) {
+  const c = $('#' + id);
+  const find = ev => { const r = c.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let best = null, bd = 1e9; (HIT[id] || []).forEach(q => { const d = Math.hypot(q.px - mx, q.py - my); if (d < bd && d <= q.r + 7) { bd = d; best = q; } }); return best; };
+  c.addEventListener('mousemove', ev => { const q = find(ev); if (q) { showTip(q.p.tip, ev); c.style.cursor = 'pointer'; } else { if (c.dataset.own !== '1') hideTip(); c.style.cursor = 'crosshair'; } });
+  c.addEventListener('mouseleave', hideTip);
+  c.addEventListener('click', ev => { const q = find(ev); if (q && CBK[id]) CBK[id](q.p.ref); });
+}
+
+/* ---------- shared rule bits ---------- */
+function ruleTip(r) { return `<b>${esc(rname(r))}</b><br>support ${fmt(r.sAC)} · confidence ${fmt(r.conf)}<br>lift ${fmt(r.lift, 2)} · leverage ${fmt(r.lev)}`; }
+function ruleDetail(r, extra = '') {
+  const N = DS.N, tag = r.lift > 1.05 ? 'positive' : r.lift < 0.95 ? 'negative' : 'about independent';
+  return `<div style="font-weight:700;margin-bottom:6px">${esc(rname(r))}</div>
+  <div class="tt"><span>n(A∪C) = ${r.cAC}</span><span>n(A) = ${r.cA}</span><span>n(C) = ${r.cC}</span><span>N = ${N}</span></div>
+  <div class="mono" style="font-size:12.5px;line-height:1.7">support = ${r.cAC}/${N} = ${fmt(r.sAC)}<br>confidence = ${r.cAC}/${r.cA} = ${fmt(r.conf)}<br>lift = ${fmt(r.conf)}/${fmt(r.sC)} = <b>${fmt(r.lift, 2)}</b> (${tag})<br>leverage = ${fmt(r.lev)} · conviction = ${fmt(r.conv, 2)}<br>χ² = ${fmt(r.chi2, 2)} · p = ${r.p < 0.001 ? '<0.001' : fmt(r.p, 3)}</div>${extra}`;
+}
+function csvOf(rules) {
+  const rows = [['antecedent', 'consequent', 'n_antecedent', 'n_consequent', 'n_both', 'support', 'confidence', 'lift', 'leverage', 'conviction', 'chi2', 'p_value']];
+  rules.forEach(r => rows.push([names(r.a).replace(/ \+ /g, ', '), names(r.c).replace(/ \+ /g, ', '), r.cA, r.cC, r.cAC, r.sAC, r.conf, r.lift, r.lev, r.conv, r.chi2, r.p].map(v => typeof v === 'string' ? '"' + v + '"' : v)));
+  return rows.map(r => r.join(',')).join('\n');
+}
+function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'text/csv'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500); }
+function ruleTable(el, rules, st, onSort, onPick, sel, extraCol) {
+  const cols = [['rule', 'Rule'], ['support', 'Supp'], ['confidence', 'Conf'], ['lift', 'Lift'], ['leverage', 'Lev'], ['conviction', 'Conv']];
+  const arrow = k => st.k === k ? `<span class="ar">${st.dir > 0 ? ' ▲' : ' ▼'}</span>` : '';
+  el.innerHTML = `<thead><tr>${cols.map(c => `<th class="sortable" data-k="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}${extraCol ? `<th>${extraCol.h}</th>` : ''}</tr></thead><tbody>${rules.map(r => `<tr class="clk${sel === r ? ' sel' : ''}" data-key="${r.key}"><td>${esc(rname(r))}</td><td class="num">${fmt(r.sAC)}</td><td class="num">${fmt(r.conf)}</td><td class="num">${fmt(r.lift, 2)}</td><td class="num">${fmt(r.lev)}</td><td class="num">${fmt(r.conv, 2)}</td>${extraCol ? `<td>${extraCol.f(r)}</td>` : ''}</tr>`).join('')}</tbody>`;
+  el.querySelectorAll('th.sortable').forEach(th => th.onclick = () => onSort(th.dataset.k));
+  el.querySelectorAll('tr.clk').forEach(tr => tr.onclick = () => onPick(tr.dataset.key));
+}
+const sortRules = (rules, st) => rules.slice().sort((p, q) => {
+  const g = r => st.k === 'rule' ? rname(r) : MET[st.k].f(r);
+  const a = g(p), b = g(q); return (a < b ? -1 : a > b ? 1 : 0) * st.dir;
+});
+
+/* =====================================================
+   LAB 1
+   ===================================================== */
+const T1 = {A: new Set(), C: new Set()};
+function buildT1Items() {
+  $('#t1_items').innerHTML = DS.items.map((nm, i) => `<div class="irow"><span class="nm" title="${esc(nm)}">${esc(nm)}</span><span class="bar" title="support ${pct(DS.cnt1[i] / DS.N)}"><i style="width:${DS.cnt1[i] / DS.N * 100}%"></i></span><button data-i="${i}" data-r="A" aria-label="${esc(nm)} in A">A</button><button data-i="${i}" data-r="C" aria-label="${esc(nm)} in C">C</button></div>`).join('');
+  $$('#t1_items button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, A = T1.A, Cc = T1.C, mine = b.dataset.r === 'A' ? A : Cc, other = b.dataset.r === 'A' ? Cc : A;
+    if (mine.has(i)) mine.delete(i); else { mine.add(i); other.delete(i); }
+    renderT1();
+  });
+}
+function bestPair() {
+  let best = null;
+  for (let i = 0; i < DS.n; i++) for (let j = 0; j < DS.n; j++) if (i !== j) {
+    const cij = cnt([i, j].sort((a, b) => a - b)); if (cij < Math.max(3, DS.N * 0.02)) continue;
+    const lift = cij / DS.cnt1[i] / (DS.cnt1[j] / DS.N); if (!best || lift > best.lift) best = {i, j, lift};
+  }
+  return best;
+}
+function trivialPair() {
+  // the rule with the highest confidence among those whose lift is about 1; if there is none, the lift closest to 1
+  let best = null, near = null;
+  for (let j = 0; j < DS.n; j++) for (let i = 0; i < DS.n; i++) if (i !== j && DS.cnt1[i] && DS.cnt1[j]) {
+    const sC = DS.cnt1[j] / DS.N, cij = cnt([i, j].sort((a, b) => a - b)), conf = cij / DS.cnt1[i];
+    if (cij / DS.N < 0.05) continue; const off = Math.abs(conf / sC - 1);
+    if (off <= 0.05 && (!best || conf > best.conf)) best = {i, j, conf};
+    if (!near || off < near.off) near = {i, j, off};
+  }
+  return best || near;
+}
+function setRule(p) { T1.A = new Set(p ? [p.i] : []); T1.C = new Set(p ? [p.j] : []); renderT1(); }
+function lensArea(d, r1, r2) {
+  if (d >= r1 + r2) return 0; if (d <= Math.abs(r1 - r2)) return Math.PI * Math.pow(Math.min(r1, r2), 2);
+  const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  return a + b - 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+}
+let T1layout = null;
+function renderT1() {
+  $$('#t1_items button').forEach(b => { const i = +b.dataset.i; b.className = ''; if (b.dataset.r === 'A' && T1.A.has(i)) b.className = 'onA'; if (b.dataset.r === 'C' && T1.C.has(i)) b.className = 'onC'; });
+  const A = [...T1.A].sort((a, b) => a - b), Cc = [...T1.C].sort((a, b) => a - b), N = DS.N;
+  const ok = A.length && Cc.length;
+  const cA = A.length ? cnt(A) : 0, cC = Cc.length ? cnt(Cc) : 0, cAC = ok ? cnt([...A, ...Cc].sort((a, b) => a - b)) : 0;
+  const lblA = A.length ? names(A) : 'A', lblC = Cc.length ? names(Cc) : 'C';
+  // Venn
+  {
+    const {x, w, h} = cv('c1v', 250);
+    if (!ok) { x.fillStyle = C('--ink-3'); x.font = `600 14px ${FONT}`; x.textAlign = 'center'; x.fillText('Choose at least one product for A and one for C', w / 2, h / 2); }
+    else {
+      const R = Math.min(h * 0.32, w * 0.56 / 4), big = Math.max(cA, cC), k = Math.PI * R * R / big;
+      const rA = Math.sqrt(cA * k / Math.PI), rC = Math.sqrt(cC * k / Math.PI), target = cAC * k;
+      let lo = Math.abs(rA - rC), hi = rA + rC, d;
+      if (cAC <= 0) d = hi + 8; else if (target >= lensArea(lo, rA, rC) - 1e-6) d = lo; else { for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (lensArea(mid, rA, rC) > target) lo = mid; else hi = mid; } d = (lo + hi) / 2; }
+      const cx = w * 0.29, cy = h / 2 + 22, xa = cx - d / 2, xc = cx + d / 2;
+      x.globalAlpha = .72; x.fillStyle = C('--s1'); x.beginPath(); x.arc(xa, cy, rA, 0, 7); x.fill();
+      x.fillStyle = C('--s3'); x.beginPath(); x.arc(xc, cy, rC, 0, 7); x.fill(); x.globalAlpha = 1;
+      x.save(); x.beginPath(); x.arc(xa, cy, rA, 0, 7); x.clip(); x.fillStyle = C('--s2'); x.beginPath(); x.arc(xc, cy, rC, 0, 7); x.fill(); x.restore();
+      x.font = `700 12px ${FONT}`; x.textBaseline = 'alphabetic'; x.fillStyle = C('--ink'); x.textAlign = 'center';
+      const short = s => s.length > 26 ? s.slice(0, 25) + '…' : s;
+      x.textAlign = 'left'; x.fillStyle = C('--s1'); x.fillRect(8, 8, 10, 10); x.fillStyle = C('--ink'); x.fillText('A: ' + short(lblA) + ' (' + cA + ')', 24, 17);
+      x.fillStyle = C('--s3'); x.fillRect(8, 26, 10, 10); x.fillStyle = C('--ink'); x.fillText('C: ' + short(lblC) + ' (' + cC + ')', 24, 35); x.textAlign = 'center';
+      x.fillStyle = C('--ink-2'); x.font = `600 12px ${FONT}`; x.fillText('both: ' + cAC, cx, cy + Math.max(rA, rC) + 18);
+      // bars
+      const bx = w * 0.62, bw = w * 0.34, exp = cA * cC / N, mx = Math.max(cAC, exp, 1) * 1.15, base = h - 40, bh = h - 90;
+      x.strokeStyle = C('--line-2'); x.beginPath(); x.moveTo(bx - 6, base); x.lineTo(bx + bw, base); x.stroke();
+      [[cAC, 'observed', C('--s2')], [exp, 'expected if independent', C('--ink-3')]].forEach((b, i) => {
+        const bwid = bw * 0.36, bxx = bx + 6 + i * (bw * 0.48), hh = b[0] / mx * bh;
+        x.fillStyle = b[2]; x.beginPath(); x.roundRect(bxx, base - hh, bwid, hh, [4, 4, 0, 0]); x.fill();
+        x.fillStyle = C('--ink'); x.font = `700 13px ${FONT}`; x.textAlign = 'center'; x.fillText(b[0] % 1 ? b[0].toFixed(1) : b[0], bxx + bwid / 2, base - hh - 6);
+        x.fillStyle = C('--ink-2'); x.font = `600 11px ${FONT}`; x.fillText(b[1].split(' ')[0], bxx + bwid / 2, base + 15); if (i) x.fillText('if independent', bxx + bwid / 2, base + 28);
+      });
+      x.fillStyle = C('--brand'); x.font = `800 14px ${FONT}`; x.textAlign = 'left'; x.fillText('lift = ' + fmt(cAC / exp, 2), bx, 22);
+    }
+  }
+  // strip
+  {
+    const cell = 10, gap = 2, st = cell + gap, w0 = Math.max(240, $('#c1s').clientWidth), cols = Math.max(8, Math.floor((w0 - 8) / st)), show = Math.min(N, 1500);
+    const cat = t => { const a = A.length && A.every(i => has(i, t)), c = Cc.length && Cc.every(i => has(i, t)); return a && c ? 0 : a ? 1 : c ? 2 : 3; };
+    let order = Array.from({length: show}, (_, i) => i);
+    if ($('#t1_sort').checked && ok) order.sort((p, q) => cat(p) - cat(q) || p - q);
+    const rows = Math.ceil(show / cols), {x} = cv('c1s', rows * st + 8);
+    const colr = [C('--s2'), C('--s1'), C('--s3'), C('--line-2')];
+    T1layout = {cols, st, order};
+    order.forEach((t, i) => { x.fillStyle = ok || A.length || Cc.length ? colr[cat(t)] : colr[3]; x.beginPath(); x.roundRect(4 + (i % cols) * st, 4 + Math.floor(i / cols) * st, cell, cell, 2); x.fill(); });
+    $('#c1s').title = show < N ? `First ${show} of ${N} tickets shown` : '';
+  }
+  // stats
+  const sup = cAC / N, conf = cA ? cAC / cA : NaN, sC = cC / N, lift = conf / sC, sA = cA / N, lev = sup - sA * sC, conv = conf >= 1 ? Infinity : (1 - sC) / (1 - conf);
+  let chi = NaN, p = NaN;
+  if (ok) { const r = mkRule(A, Cc, cAC, cA, cC); chi = r.chi2; p = r.p; }
+  $('#t1_stats').innerHTML = ok ? [stat('Support', fmt(sup)), stat('Confidence', fmt(conf)), stat('Lift', fmt(lift, 2), lift > 1.05 ? 'hi' : lift < .95 ? 'no' : ''), stat('Support(C)', fmt(sC)), stat('Leverage', fmt(lev)), stat('Conviction', fmt(conv, 2)), stat('χ² p-value', p < .001 ? '<0.001' : fmt(p, 3))].join('') : stat('Support', '—') + stat('Confidence', '—') + stat('Lift', '—');
+  $('#t1_formula').innerHTML = ok ? `support    = n(A∪C) / N      = ${cAC} / ${N}  = <b>${fmt(sup)}</b>\nconfidence = n(A∪C) / n(A)   = ${cAC} / ${cA}  = <b>${fmt(conf)}</b>\nlift       = conf / supp(C)  = ${fmt(conf)} / ${fmt(sC)}  = <b>${fmt(lift, 2)}</b>\nlift also  = observed / expected = ${cAC} / ${(cA * cC / N).toFixed(1)}` : 'Antecedent A: ' + esc(lblA) + '\nConsequent C: ' + esc(lblC);
+  const v = $('#t1_verdict');
+  if (!ok) { v.className = 'verdict wa'; v.innerHTML = '<b>Pick products.</b> Use the A and C buttons next to each product.'; }
+  else {
+    let cls, msg;
+    if (cAC === 0) { cls = 'no'; msg = '<b>Never bought together.</b> A and C do not appear in the same ticket, so there is no rule.'; }
+    else if (sC > 0.85) { cls = 'wa'; msg = `<b>Trivial rule.</b> C is in ${pct(sC, 0)} of all tickets, so high confidence is expected anyway. Lift ${fmt(lift, 2)} shows A adds almost nothing.`; }
+    else if (lift > 1.05) { cls = 'ok'; msg = `<b>Positive association.</b> Tickets with A contain C ${fmt(lift, 2)}× more often than average. ${p > .05 ? 'But with this few tickets the difference could still be chance (p = ' + fmt(p, 2) + ').' : 'The χ² test agrees it is unlikely to be chance.'}`; }
+    else if (lift < .95) { cls = 'no'; msg = `<b>Negative association.</b> A makes C <i>less</i> likely (lift ${fmt(lift, 2)}). Shoppers who buy A tend to skip C.`; }
+    else { cls = 'wa'; msg = `<b>Independent.</b> Lift ≈ 1: knowing A tells you nothing about C, whatever the confidence says.`; }
+    v.className = 'verdict ' + cls; v.innerHTML = msg;
+  }
+}
+(() => {
+  const c = $('#c1s');
+  c.addEventListener('mousemove', ev => {
+    if (!T1layout) return; const r = c.getBoundingClientRect(), col = Math.floor((ev.clientX - r.left - 4) / T1layout.st), row = Math.floor((ev.clientY - r.top - 4) / T1layout.st);
+    const i = row * T1layout.cols + col, t = T1layout.order[i];
+    if (col < 0 || col >= T1layout.cols || t == null) return hideTip();
+    const its = DS.items.filter((_, k) => has(k, t));
+    showTip(`<b>Ticket ${t + 1}</b><br>${its.length ? its.map(esc).join(', ') : '(empty)'}`, ev);
+  });
+  c.addEventListener('mouseleave', hideTip);
+})();
+$('#t1_sort').onchange = renderT1;
+$('#t1_best').onclick = () => { const b = bestPair(); b && setRule(b); };
+$('#t1_triv').onclick = () => { const b = trivialPair(); b ? setRule(b) : setRule(bestPair()); };
+$('#t1_rand').onclick = () => { const i = Math.floor(Math.random() * DS.n); let j = Math.floor(Math.random() * (DS.n - 1)); if (j >= i) j++; setRule({i, j}); };
+$('#t1_clear').onclick = () => setRule(null);
+rerender[1] = renderT1;
+
+/* =====================================================
+   LAB 2
+   ===================================================== */
+$('#c2c').innerHTML = sl('t2_sup', 'Minimum support', 0.005, 0.6, 0.005, 0.1, SUP, 'An itemset is frequent if it appears in at least this share of tickets.') +
+  sl('t2_len', 'Largest itemset to build', 2, 6, 1, 4, v => v + ' items', 'Level k builds itemsets with k products.');
+let T2cells = [], T2hov = null;
+function combosMasks(n, k) { const out = []; (function rec(s, left, m) { if (!left) { out.push(m >>> 0); return; } for (let i = s; i <= n - left; i++) rec(i + 1, left - 1, m | (1 << i)); })(0, k, 0); return out; }
+const maskItems = m => { const a = []; for (let i = 0; i < DS.n; i++) if ((m >>> i) & 1) a.push(i); return a; };
+let T2res = null;
+function renderT2() {
+  const minC = minCountOf(S.t2_sup), res = apriori(minC, S.t2_len); T2res = res;
+  const freqMasks = new Set(); for (const k of res.freq.keys()) freqMasks.add(k.split(',').reduce((m, i) => m | (1 << +i), 0) >>> 0);
+  const n = DS.n; let totalPossible = 0, totalCounted = 0, totalFreq = 0;
+  res.levels.forEach(l => { totalCounted += l.counted; totalFreq += l.frequent; });
+  for (let k = 1; k <= S.t2_len; k++) totalPossible += binom(n, k);
+  const drawOK = n <= 22 && totalPossible <= 4000;
+  const {x, w} = (() => {
+    if (!drawOK) { return cv('c2', 80); }
+    const cs = 12, gap = 3, st = cs + gap, lw = 0, cols = Math.max(8, Math.floor((w0() - 12) / st));
+    let hh = 8; const rowsInfo = [];
+    for (let k = 1; k <= S.t2_len; k++) { const cnt_ = binom(n, k), rows = Math.ceil(cnt_ / cols); rowsInfo.push({k, y: hh, rows, cnt_}); hh += 24 + rows * st + 10; }
+    T2cells = [];
+    const g = cv('c2', hh), x = g.x;
+    rowsInfo.forEach(ri => {
+      const masks = combosMasks(n, ri.k), lv = res.levels[ri.k - 1];
+      const skipped = lv ? ri.cnt_ - lv.counted : ri.cnt_;
+      x.fillStyle = C('--ink'); x.font = `800 12px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'top';
+      x.fillText(`Level ${ri.k}`, 4, ri.y + 2);
+      x.font = `600 12px ${FONT}`; x.fillStyle = C('--ink-2');
+      x.fillText(`${ri.cnt_} possible · ${lv ? lv.counted : 0} counted · ${lv ? lv.frequent : 0} frequent · ${skipped} skipped`, 66, ri.y + 2);
+      masks.forEach((m, i) => {
+        let state;
+        if (freqMasks.has(m)) state = 'f';
+        else {
+          let allSub = true; if (ri.k >= 2) for (let b = 0; b < n; b++) if ((m >>> b) & 1) { if (ri.k - 1 >= 1 && !freqMasks.has((m & ~(1 << b)) >>> 0)) { allSub = false; break; } }
+          state = ri.k === 1 ? 'i' : (allSub ? 'i' : 's');
+        }
+        const px = 4 + (i % cols) * st, py = ri.y + 24 + Math.floor(i / cols) * st;
+        T2cells.push({px, py, cs, m, k: ri.k, state});
+      });
+    });
+    return g;
+  })();
+  if (drawOK) {
+    const hm = T2hov;
+    T2cells.forEach(c => {
+      if (c.state === 'f') { x.fillStyle = C('--s1'); x.strokeStyle = C('--s1'); }
+      else if (c.state === 'i') { x.fillStyle = C('--s2'); x.strokeStyle = C('--s2'); }
+      else { x.fillStyle = C('--surface-3'); x.strokeStyle = C('--line-2'); }
+      x.lineWidth = 1.2; x.beginPath(); x.roundRect(c.px, c.py, c.cs, c.cs, 2); x.fill(); x.stroke();
+      if (hm != null && c.m !== hm) {
+        const sup = (c.m & hm) >>> 0 === hm >>> 0, sub = (c.m & hm) >>> 0 === c.m;
+        if (sup || sub) { x.lineWidth = 2.2; x.strokeStyle = sup ? C('--ink') : C('--brand-2'); if (sub) x.setLineDash([2, 2]); x.beginPath(); x.roundRect(c.px - 2, c.py - 2, c.cs + 4, c.cs + 4, 3); x.stroke(); x.setLineDash([]); }
+      } else if (hm != null) { x.lineWidth = 2.5; x.strokeStyle = C('--ink'); x.beginPath(); x.roundRect(c.px - 2, c.py - 2, c.cs + 4, c.cs + 4, 3); x.stroke(); }
+    });
+  } else { T2cells = []; x.fillStyle = C('--ink-2'); x.font = `600 13px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('Too many itemsets to draw. Lower “largest itemset”; counts are in the table below.', 8, 40); }
+  // table
+  $('#t2_levels').innerHTML = `<thead><tr><th>Level</th><th class="num">Possible</th><th class="num">Counted</th><th class="num">Frequent</th><th class="num">Skipped</th></tr></thead><tbody>${res.levels.map(l => `<tr><td>${l.k}</td><td class="num">${l.possible}</td><td class="num">${l.counted}</td><td class="num">${l.frequent}</td><td class="num">${l.possible - l.counted}</td></tr>`).join('')}</tbody>`;
+  const saved = totalPossible ? 1 - totalCounted / totalPossible : 0;
+  $('#t2_stats').innerHTML = stat('Frequent itemsets', totalFreq, 'hi') + stat('Counted', totalCounted + ' of ' + totalPossible) + stat('Work saved', pct(saved, 0), saved > .3 ? 'ok' : '') + stat('Min count', minC + ' tickets');
+  const tops = [...res.freq].map(([k, c]) => ({set: k.split(',').map(Number), c})).filter(o => o.set.length >= 2).sort((a, b) => b.c - a.c).slice(0, 10);
+  $('#t2_top').innerHTML = tops.length ? `<thead><tr><th>Itemset</th><th class="num">Support</th><th class="num">Tickets</th></tr></thead><tbody>${tops.map(o => `<tr><td>${esc(names(o.set))}</td><td class="num">${fmt(o.c / DS.N)}</td><td class="num">${o.c}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td>No itemsets with 2+ products at this support.</td></tr></tbody>';
+  if (T2hov == null) $('#t2_hover').textContent = res.truncated ? 'Search stopped early: too many candidates. Raise min support.' : 'Hover a square.';
+}
+const w0 = () => Math.max(240, $('#c2').clientWidth);
+(() => {
+  const c = $('#c2');
+  c.addEventListener('mousemove', ev => {
+    const r = c.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    const hit = T2cells.find(q => mx >= q.px - 1 && mx <= q.px + q.cs + 1 && my >= q.py - 1 && my <= q.py + q.cs + 1);
+    const nm = hit ? hit.m : null; if (nm !== T2hov) { T2hov = nm; renderT2(); if (hit) {
+      const arr = maskItems(hit.m), sc = cnt(arr);
+      let msg = `<b>{ ${esc(names(arr).replace(/ \+ /g, ', '))} }</b> · support ${fmt(sc / DS.N)} (${sc} tickets)`;
+      if (hit.state === 'f') msg += ' · <b style="color:var(--s1)">frequent</b>';
+      else if (hit.state === 'i') msg += ' · counted, below min support';
+      else { const bad = arr.map(i => arr.filter(j => j !== i)).find(s => s.length && !T2res.freq.has(s.join(','))); msg += ` · <b>never counted</b>: { ${bad ? esc(names(bad).replace(/ \+ /g, ', ')) : '?'} } is already infrequent`; }
+      msg += '<br><span class="mini">solid ring = supersets (must be infrequent if this one is) · dashed ring = subsets</span>';
+      $('#t2_hover').innerHTML = msg; } else $('#t2_hover').textContent = 'Hover a square.'; }
+  });
+  c.addEventListener('mouseleave', () => { if (T2hov != null) { T2hov = null; renderT2(); $('#t2_hover').textContent = 'Hover a square.'; } });
+})();
+rerender[2] = renderT2;
+
+/* =====================================================
+   LAB 3
+   ===================================================== */
+const T3 = {view: 's', sel: null, sort: {k: 'lift', dir: -1}, shown: []};
+function buildT3Controls() {
+  const opts = Object.entries(MET).map(([k, m]) => [k, m.l]);
+  $('#c3c').innerHTML = sl('t3_sup', 'Min support', 0.005, 0.5, 0.005, 0.05, SUP) + sl('t3_conf', 'Min confidence', 0, 1, 0.01, 0.3, v => v.toFixed(2)) +
+    sl('t3_lift', 'Min lift', 0, 4, 0.05, 1, v => v.toFixed(2), 'Lift 1 = independent. Below 1 = items avoid each other.') +
+    sl('t3_len', 'Max items in a rule', 2, 5, 1, 3, v => v + '') + sl('t3_ant', 'Max items in the antecedent', 1, 4, 1, 2, v => v + '') +
+    sel('t3_cons', 'Consequent must be', [['any', 'Any product'], ...DS.items.map((n, i) => ['i' + i, n])], 'any') +
+    `<div id="t3_axes">` + sel('t3_x', 'X axis', opts, 'support') + sel('t3_y', 'Y axis', opts, 'confidence') + sel('t3_col', 'Colour', opts, 'lift') + `</div>`;
+}
+let T3base = {key: '', rules: []};
+function rules3() {
+  const minC = minCountOf(S.t3_sup), key = minC + '_' + S.t3_len;
+  if (T3base.key !== key) { const r = apriori(minC, S.t3_len); T3base = {key, rules: genRules(r.freq, S.t3_len)}; }
+  const cons = S.t3_cons === 'any' ? null : +S.t3_cons.slice(1);
+  return T3base.rules.filter(r => r.a.length <= S.t3_ant && r.conf >= S.t3_conf - 1e-9 && r.lift >= S.t3_lift - 1e-9 && (cons == null || (r.c.length === 1 && r.c[0] === cons)));
+}
+function renderT3() {
+  const rules = rules3(); T3.rules = rules;
+  if (T3.sel) T3.sel = rules.find(r => r.key === T3.sel.key) || null;
+  $('#t3_vs').setAttribute('aria-pressed', T3.view === 's'); $('#t3_vh').setAttribute('aria-pressed', T3.view === 'h');
+  $('#t3_axes').style.display = T3.view === 's' ? '' : 'none';
+  if (T3.view === 's') drawT3Scatter(rules); else drawT3Heat();
+  const avg = rules.length ? rules.reduce((s, r) => s + r.lift, 0) / rules.length : NaN;
+  $('#t3_stats').innerHTML = stat('Rules shown', rules.length, 'hi') + stat('All rules at this support', T3base.rules.length) + stat('Avg lift', fmt(avg, 2)) + stat('Max lift', fmt(rules.reduce((m, r) => Math.max(m, r.lift), 0), 2));
+  const sorted = sortRules(rules, T3.sort), top = sorted.slice(0, 25);
+  $('#t3_tt').textContent = `Rules sorted by ${T3.sort.k}`;
+  ruleTable($('#t3_tbl'), top, T3.sort, k => { T3.sort = {k, dir: T3.sort.k === k ? -T3.sort.dir : -1}; renderT3(); }, key => { T3.sel = rules.find(r => r.key === key); renderT3(); }, T3.sel);
+  $('#t3_more').textContent = rules.length > 25 ? `Showing 25 of ${rules.length}. Export the CSV for the full list.` : (rules.length ? '' : 'No rules pass these thresholds. Lower min support, confidence or lift.');
+  $('#t3_detail').innerHTML = T3.sel ? ruleDetail(T3.sel) : 'Click a point, a cell or a table row.';
+  const mc = $('#t3_code'); if (!mc.hidden) mc.textContent = pyCode();
+}
+function drawT3Scatter(rules) {
+  $('#c3').dataset.own = '0';
+  const xm = MET[S.t3_x], ym = MET[S.t3_y], cm = MET[S.t3_col];
+  const xs = rules.map(xm.f), ys = rules.map(ym.f), cs = rules.map(cm.f);
+  const rng = (a, z) => { if (!a.length) return [0, 1]; let lo = Math.min(...a), hi = Math.max(...a); if (z) lo = Math.min(lo, 0); if (hi - lo < 1e-9) { hi = lo + 1; } const p = (hi - lo) * 0.06; return [lo - (z && lo === 0 ? 0 : p), hi + p]; };
+  const cLo = cs.length ? Math.min(...cs) : 0, cHi = cs.length ? Math.max(...cs) : 1;
+  const pts = rules.map((r, i) => ({x: xs[i], y: ys[i], color: seq(cHi > cLo ? (cs[i] - cLo) / (cHi - cLo) : .5), r: 5.5, ref: r, tip: ruleTip(r), z: cs[i]}));
+  const th = {support: S.t3_sup, confidence: S.t3_conf, lift: S.t3_lift};
+  const lines = []; if (th[S.t3_x] != null) lines.push({axis: 'x', v: th[S.t3_x], l: 'min ' + S.t3_x}); if (th[S.t3_y] != null) lines.push({axis: 'y', v: th[S.t3_y], l: 'min ' + S.t3_y});
+  scatter('c3', 400, {pts, xr: rng(xs, S.t3_x === 'support'), yr: rng(ys, S.t3_y === 'support'), xl: xm.l, yl: ym.l, lines, sel: T3.sel, onclick: r => { T3.sel = r; renderT3(); },
+    colorbar: {lo: fmt(cLo, 2), hi: fmt(cHi, 2), l: cm.l}});
+  $('#l3').innerHTML = `<span>Each dot is a rule. Click one for details.</span><span>Dashed lines = your thresholds</span>`;
+}
+let T3cells = [];
+function drawT3Heat() {
+  const n = DS.n, N = DS.N, lw = 112, th = 92, cell = clamp(Math.floor(($('#c3').clientWidth - lw - 10) / n), 22, 46), h = th + n * cell + 52;
+  HIT.c3 = []; $('#c3').dataset.own = '1';
+  const {x, w} = cv('c3', h); const cons = S.t3_cons === 'any' ? null : +S.t3_cons.slice(1);
+  x.font = `700 11.5px ${FONT}`; T3cells = [];
+  for (let j = 0; j < n; j++) { x.save(); x.translate(lw + j * cell + cell / 2, th - 6); x.rotate(-Math.PI / 4); x.fillStyle = C('--ink-2'); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(DS.items[j], 0, 0); x.restore(); }
+  x.fillStyle = C('--ink-3'); x.font = `800 10px ${FONT}`; x.textAlign = 'right'; x.fillText('IF (A) ↓', lw - 8, th - 6); x.textAlign = 'left'; x.fillText('THEN (C) →', lw, 12);
+  for (let i = 0; i < n; i++) {
+    x.fillStyle = C('--ink-2'); x.font = `700 11.5px ${FONT}`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(DS.items[i].length > 15 ? DS.items[i].slice(0, 14) + '…' : DS.items[i], lw - 8, th + i * cell + cell / 2);
+    for (let j = 0; j < n; j++) {
+      const px = lw + j * cell, py = th + i * cell;
+      if (i === j) { x.fillStyle = C('--surface-3'); x.fillRect(px + 1, py + 1, cell - 2, cell - 2); continue; }
+      const cAC = cnt([i, j].sort((a, b) => a - b)), r = cAC > 0 ? mkRule([i], [j], cAC, DS.cnt1[i], DS.cnt1[j]) : null;
+      const lift = r ? r.lift : 0, pass = r && r.sAC >= S.t3_sup - 1e-9 && r.conf >= S.t3_conf - 1e-9 && r.lift >= S.t3_lift - 1e-9 && (cons == null || cons === j);
+      const t = r ? clamp(Math.log2(lift) / Math.log2(2.5), -1, 1) : -1;
+      x.globalAlpha = pass ? 1 : .22; x.fillStyle = divc(t); x.fillRect(px + 1, py + 1, cell - 2, cell - 2); x.globalAlpha = 1;
+      if (pass) { x.strokeStyle = C('--ink'); x.lineWidth = 1.5; x.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3); }
+      if (T3.sel && T3.sel.a.length === 1 && T3.sel.c.length === 1 && T3.sel.a[0] === i && T3.sel.c[0] === j) { x.strokeStyle = C('--s2'); x.lineWidth = 3; x.strokeRect(px + 3, py + 3, cell - 6, cell - 6); }
+      if (r && cell >= 30) { x.fillStyle = pass ? (Math.abs(t) > .55 && !isDark() ? '#fff' : C('--ink')) : C('--ink-3'); x.font = `700 ${cell > 36 ? 11.5 : 10.5}px ${FONT}`; x.textAlign = 'center'; x.fillText(lift.toFixed(1), px + cell / 2, py + cell / 2); }
+      T3cells.push({px, py, cell, i, j, r, pass});
+    }
+  }
+  const ly = th + n * cell + 20, lx = lw, lwid = Math.min(260, w - lw - 20);
+  for (let k = 0; k < lwid; k++) { x.fillStyle = divc((k / lwid) * 2 - 1); x.fillRect(lx + k, ly, 1.5, 11); }
+  x.fillStyle = C('--ink-2'); x.font = `600 11px ${FONT}`; x.textBaseline = 'top'; x.textAlign = 'left'; x.fillText('lift 0.4 (avoid)', lx, ly + 15); x.textAlign = 'center'; x.fillText('1 (independent)', lx + lwid / 2, ly + 15); x.textAlign = 'right'; x.fillText('2.5+ (attract)', lx + lwid, ly + 15);
+  $('#l3').innerHTML = `<span>Outlined cells pass your thresholds, faded cells do not.</span><span>Orange = lift above 1, blue = lift below 1</span>`;
+}
+(() => {
+  const c = $('#c3'), find = ev => { const r = c.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; return T3.view === 'h' ? T3cells.find(q => mx >= q.px && mx < q.px + q.cell && my >= q.py && my < q.py + q.cell) : null; };
+  c.addEventListener('mousemove', ev => { if (T3.view !== 'h') return; const q = find(ev); if (q && q.r) { showTip(ruleTip(q.r) + (q.pass ? '' : '<br><i>below your thresholds</i>'), ev); c.style.cursor = 'pointer'; } else if (q) { showTip(`<b>${esc(DS.items[q.i])} → ${esc(DS.items[q.j])}</b><br>never bought together`, ev); } else hideTip(); });
+  c.addEventListener('click', ev => { const q = find(ev); if (q && q.r) { T3.sel = q.r; renderT3(); } });
+})();
+wireHit('c3'); wireHit('c4'); wireHit('c5');
+$('#t3_vs').onclick = () => { T3.view = 's'; renderT3(); };
+$('#t3_vh').onclick = () => { T3.view = 'h'; renderT3(); };
+$('#t3_csv').onclick = () => download('association_rules.csv', csvOf(sortRules(T3.rules || [], T3.sort)));
+function pyCode() {
+  return `from mlxtend.frequent_patterns import apriori, association_rules\n\nbasket = df.drop(columns="TICKET").astype(bool)\nfreq = apriori(basket, min_support=${S.t3_sup.toFixed(3)}, max_len=${S.t3_len}, use_colnames=True)\nrules = association_rules(freq, metric="lift", min_threshold=${S.t3_lift.toFixed(2)})\nrules = rules[(rules["confidence"] >= ${S.t3_conf.toFixed(2)}) &\n              (rules["antecedents"].apply(len) <= ${S.t3_ant})${S.t3_cons === 'any' ? '' : ` &\n              (rules["consequents"].apply(lambda c: set(c) == {${JSON.stringify(DS.items[+S.t3_cons.slice(1)])}}))`}]\nrules.sort_values("lift", ascending=False)`;
+}
+$('#t3_py').onclick = () => { const e = $('#t3_code'); e.hidden = !e.hidden; $('#t3_py').textContent = e.hidden ? 'Show Python' : 'Hide Python'; if (!e.hidden) e.textContent = pyCode(); };
+rerender[3] = renderT3;
+
+/* =====================================================
+   LAB 4
+   ===================================================== */
+const T4 = {sel: null, filter: 'k', sort: {k: 'lift', dir: -1}, rules: [], stages: []};
+function buildT4Controls() {
+  const st = (n, id, title, defOn, body, hint) => `<div class="stage${defOn ? '' : ' off'}"><div class="sh"><span class="sn">${n}</span><label class="chk"><input type="checkbox" id="${id}"${defOn ? ' checked' : ''}> ${title}</label></div>${body}<p class="hint">${hint}</p></div>`;
+  S.t4_use1 = S.t4_use2 = true; S.t4_use3 = S.t4_use4 = S.t4_use5 = S.t4_use6 = S.t4_use7 = false;
+  $('#c4c').innerHTML = `<div class="stage"><div class="sh"><span class="sn">0</span><b style="font-size:14px">Generate every rule</b></div>` +
+    sl('t4_sup', 'Min support', 0.005, 0.3, 0.005, 0.02, SUP) + sl('t4_len', 'Max items in a rule', 2, 5, 1, 4, v => v + '') + `<p class="hint">All ways to split each frequent itemset into antecedent → consequent.</p></div>` +
+    st(1, 't4_use1', 'Minimum confidence', true, sl('t4_conf', 'Min confidence', 0, 1, 0.01, 0.3, v => v.toFixed(2)), 'Drops rules that are right too rarely.') +
+    st(2, 't4_use2', 'Minimum lift', true, sl('t4_lift', 'Min lift', 0, 3, 0.05, 1, v => v.toFixed(2)), 'Drops rules that do no better than chance.') +
+    st(3, 't4_use3', 'Single-item consequent only', false, '', 'Keeps A,B → C but drops A → B,C. Easier to act on.') +
+    st(4, 't4_use4', 'Redundancy (improvement)', false, sl('t4_delta', 'Min improvement δ', 0, 0.3, 0.005, 0.02, v => v.toFixed(3)) + `<label class="chk" style="margin-top:6px"><input type="checkbox" id="t4_base"> also compare with no antecedent (baseline)</label>`, 'A rule is redundant if no more confidence than a simpler rule (a subset of its antecedent, same consequent) plus δ.') +
+    st(5, 't4_use5', 'Significance (χ² test)', false, sl('t4_alpha', 'Significance level α', 0.001, 0.2, 0.001, 0.05, v => v.toFixed(3)) + `<label class="chk" style="margin-top:6px"><input type="checkbox" id="t4_bonf"> Bonferroni: divide α by number of rules</label>`, 'Drops rules whose association could easily be chance.') +
+    st(6, 't4_use6', 'Keep only the top K', false, sl('t4_k', 'K', 3, 100, 1, 15, v => v + '') + sel('t4_met', 'Ranked by', Object.entries(MET).map(([k, m]) => [k, m.l]), 'lift'), 'Last resort when a human has to read the list.');
+  setChk('t4_use1', true); setChk('t4_use2', true);
+}
+const STAGES = [['conf', 'Min confidence'], ['lift', 'Min lift'], ['single', 'Single consequent'], ['red', 'Redundant'], ['sig', 'Not significant'], ['topk', 'Beyond top K']];
+function chkOn(id) { const e = $('#' + id); return e && e.checked; }
+function runPipeline() {
+  const minC = minCountOf(S.t4_sup), res = apriori(minC, S.t4_len), rules = genRules(res.freq, S.t4_len), freq = res.freq;
+  const on = {conf: chkOn('t4_use1'), lift: chkOn('t4_use2'), single: chkOn('t4_use3'), red: chkOn('t4_use4'), sig: chkOn('t4_use5'), topk: chkOn('t4_use6')};
+  const alpha = chkOn('t4_bonf') ? S.t4_alpha / Math.max(1, rules.length) : S.t4_alpha, base = chkOn('t4_base');
+  rules.forEach(r => {
+    r.pruned = null; r.dom = null; r.imp = null;
+    if (on.conf && r.conf < S.t4_conf - 1e-9) { r.pruned = 'conf'; return; }
+    if (on.lift && r.lift < S.t4_lift - 1e-9) { r.pruned = 'lift'; return; }
+    if (on.single && r.c.length > 1) { r.pruned = 'single'; return; }
+    if (on.red) {
+      let best = base ? r.sC : -1, dom = base ? {a: [], conf: r.sC} : null; const k = r.a.length;
+      for (let m = 1; m < (1 << k) - 1 + (k === 1 ? 0 : 0); m++) { if (m === (1 << k) - 1) continue; const sub = []; for (let j = 0; j < k; j++) if ((m >> j) & 1) sub.push(r.a[j]); const cAp = freq.get(sub.join(',')), cU = freq.get(sortedKey(sub.concat(r.c))); if (!cAp || !cU) continue; const cf = cU / cAp; if (cf > best) { best = cf; dom = {a: sub, conf: cf}; } }
+      r.imp = dom ? r.conf - best : null; r.dom = dom;
+      if (dom && r.conf - best <= S.t4_delta + 1e-12) { r.pruned = 'red'; return; }
+    }
+    if (on.sig && r.p > alpha) { r.pruned = 'sig'; return; }
+  });
+  if (on.topk) { const f = MET[S.t4_met].f, kept = rules.filter(r => !r.pruned).sort((a, b) => f(b) - f(a)); kept.slice(S.t4_k).forEach(r => r.pruned = 'topk'); }
+  // funnel
+  const idx = k => STAGES.findIndex(s => s[0] === k);
+  const funnel = [{l: 'All rules', n: rules.length}]; let order = STAGES.filter(s => on[s[0]]);
+  order.forEach(s => { const i = idx(s[0]); funnel.push({l: s[1].replace('Min ', 'After min ').replace('Single consequent', 'After single consequent').replace('Redundant', 'After redundancy').replace('Not significant', 'After χ² test').replace('Beyond top K', 'After top K'), n: rules.filter(r => !r.pruned || idx(r.pruned) > i).length}); });
+  return {rules, funnel, truncated: res.truncated, alpha};
+}
+function renderT4() {
+  const R = runPipeline(), rules = R.rules; T4.rules = rules;
+  if (T4.sel && !rules.find(r => r.key === T4.sel.key)) T4.sel = null; else if (T4.sel) T4.sel = rules.find(r => r.key === T4.sel.key);
+  const kept = rules.filter(r => !r.pruned);
+  // funnel
+  const rowH = 34, {x, w} = cv('c4f', R.funnel.length * rowH + 14), lw = 150, mx = Math.max(1, R.funnel[0].n);
+  R.funnel.forEach((f, i) => {
+    const y = 8 + i * rowH, bw = Math.max(2, (w - lw - 120) * f.n / mx);
+    x.fillStyle = C('--ink-2'); x.font = `600 12px ${FONT}`; x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText(f.l, lw - 8, y + 11);
+    x.fillStyle = i === R.funnel.length - 1 && i > 0 ? C('--s1') : C('--ink-3'); x.beginPath(); x.roundRect(lw, y, bw, 22, [0, 4, 4, 0]); x.fill();
+    x.fillStyle = C('--ink'); x.font = `800 12.5px ${FONT}`; x.textAlign = 'left'; x.fillText(f.n, lw + bw + 8, y + 11);
+    if (i > 0) { const d = R.funnel[i - 1].n - f.n; x.fillStyle = d ? C('--bad') : C('--ink-3'); x.font = `600 11.5px ${FONT}`; x.fillText(d ? '−' + d : '±0', lw + bw + 8 + x.measureText(String(f.n)).width + 12, y + 11); }
+  });
+  // scatter
+  const pr = rules.filter(r => r.pruned), pts = [];
+  rules.forEach(r => pts.push({x: r.sAC, y: r.conf, color: r.pruned ? (isDark() ? '#6C6E78' : '#A9ABB0') : C('--s1'), r: r.pruned ? 3.8 : 5.6, alpha: r.pruned ? .7 : 1, z: r.pruned ? 0 : 1, ref: r, tip: ruleTip(r) + (r.pruned ? `<br><b>pruned:</b> ${STAGES.find(s => s[0] === r.pruned)[1]}` : '<br><b>kept</b>')}));
+  const mxS = rules.reduce((m, r) => Math.max(m, r.sAC), 0.05);
+  scatter('c4', 320, {pts, xr: [0, mxS * 1.06], yr: [0, 1.04], xl: 'Support', yl: 'Confidence', sel: T4.sel, onclick: r => { T4.sel = r; renderT4(); }, lines: chkOn('t4_use1') ? [{axis: 'y', v: S.t4_conf, l: 'min confidence'}] : []});
+  $('#l4').innerHTML = `<span><i class="key dot" style="background:var(--s1)"></i>kept (${kept.length})</span><span><i class="key dot" style="background:${isDark() ? '#6C6E78' : '#A9ABB0'}"></i>pruned (${pr.length})</span>`;
+  $('#t4_stats').innerHTML = stat('Kept', kept.length, 'ok') + stat('Pruned', pr.length, pr.length ? 'no' : '') + stat('Reduction', rules.length ? pct(pr.length / rules.length, 0) : '—') + stat('Avg lift (kept)', fmt(kept.length ? kept.reduce((s, r) => s + r.lift, 0) / kept.length : NaN, 2));
+  ['k', 'p', 'a'].forEach(k => $('#t4_f' + k).setAttribute('aria-pressed', T4.filter === k));
+  let list = T4.filter === 'k' ? kept : T4.filter === 'p' ? pr : rules;
+  const sorted = sortRules(list, T4.sort).slice(0, 30);
+  ruleTable($('#t4_tbl'), sorted, T4.sort, k => { T4.sort = {k, dir: T4.sort.k === k ? -T4.sort.dir : -1}; renderT4(); }, key => { T4.sel = rules.find(r => r.key === key); renderT4(); }, T4.sel,
+    {h: 'Status', f: r => r.pruned ? `<span class="tag2 drop">${STAGES.find(s => s[0] === r.pruned)[1]}</span>` : '<span class="tag2 keep">kept</span>'});
+  $('#t4_more').textContent = list.length > 30 ? `Showing 30 of ${list.length}.` : (R.truncated ? 'Search stopped early (too many candidates). Raise min support.' : '');
+  let extra = '';
+  if (T4.sel) {
+    const r = T4.sel;
+    extra = r.pruned ? `<div class="verdict no" style="margin-top:10px"><b>Pruned by: ${STAGES.find(s => s[0] === r.pruned)[1]}.</b> ` + (r.pruned === 'red' && r.dom ? `The simpler rule <b>${esc((r.dom.a.length ? names(r.dom.a) : '(anything)') + ' → ' + names(r.c))}</b> already has confidence ${fmt(r.dom.conf)}; adding the extra items ${r.imp > 0 ? 'only improves it by ' + fmt(r.imp) + ', below' : r.imp < 0 ? 'lowers it by ' + fmt(-r.imp) + ', so it falls short of' : 'does not improve it, so it falls short of'} δ = ${fmt(S.t4_delta)}.` : r.pruned === 'sig' ? `χ² p-value ${fmt(r.p, 4)} exceeds α = ${fmt(R.alpha, 5)}.` : '') + '</div>' : '<div class="verdict ok" style="margin-top:10px"><b>Kept.</b> It passes every active stage.</div>';
+  }
+  $('#t4_detail').innerHTML = T4.sel ? ruleDetail(T4.sel, extra) : 'Click a point or a table row.';
+}
+['k', 'p', 'a'].forEach(k => $('#t4_f' + k).onclick = () => { T4.filter = k; renderT4(); });
+$('#t4_csv').onclick = () => download('pruned_rules.csv', csvOf(sortRules((T4.rules || []).filter(r => !r.pruned), T4.sort)));
+function preset(name) {
+  const P = {
+    0: {u: [0, 0, 0, 0, 0, 0], conf: 0, lift: 0},
+    1: {u: [1, 1, 0, 1, 0, 0], conf: 0.3, lift: 1, red: .02},
+    2: {u: [1, 1, 1, 1, 1, 1], conf: 0.4, lift: 1.1, red: .03, bonf: true, k: 15}
+  }[name];
+  P.u.forEach((v, i) => setChk('t4_use' + (i + 1), !!v));
+  setSlider('t4_conf', P.conf); setSlider('t4_lift', P.lift);
+  if (P.red != null) setSlider('t4_delta', P.red); if (P.k) setSlider('t4_k', P.k);
+  setChk('t4_bonf', !!P.bonf); renderT4();
+}
+$('#t4_p0').onclick = () => preset(0); $('#t4_p1').onclick = () => preset(1); $('#t4_p2').onclick = () => preset(2);
+rerender[4] = renderT4;
+
+/* =====================================================
+   LAB 5 (synthetic)
+   ===================================================== */
+const NSTEPS = [50, 100, 200, 400, 800, 1500, 3000, 6000];
+$('#c5c').innerHTML = sl('t5_n', 'Number of tickets', 0, NSTEPS.length - 1, 1, 2, v => NSTEPS[v].toLocaleString(), 'Slide right for more data.') +
+  sl('t5_items', 'Number of products', 5, 20, 1, 10, v => v + '') + sl('t5_p', 'Typical product probability', 0.05, 0.6, 0.01, 0.2, v => pct(v, 0), 'Each product is bought independently with about this probability.') +
+  sl('t5_plant', 'Planted lift (item 1 → item 2)', 1, 5, 0.1, 2.5, v => v.toFixed(1) + (v === 1 ? ' (none)' : ''), '1 means no real rule at all.') +
+  sl('t5_sup', 'Min support', 0.005, 0.2, 0.005, 0.02, v => pct(v, 1)) + sl('t5_thr', '“Strong” rule = lift at least', 1.1, 3, 0.05, 1.5, v => v.toFixed(2)) +
+  `<div class="ctl"><label class="chk"><input type="checkbox" id="t5_sig"> Apply χ² filter (α = 0.05, Bonferroni)</label></div>`;
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let seed5 = 7;
+function simulate(N, n, p, L, rng) {
+  const probs = Array.from({length: n}, (_, i) => clamp(p * (0.6 + 0.8 * rng()), 0.01, 0.9));
+  /* Plant a rule with lift L and keep item 2's overall probability fixed: raise it when item 1 is
+     bought and lower it when it is not. A lift above 1/P(1) or 1/P(2) is impossible, so cap it. */
+  const p1 = probs[0], p2 = probs[1], Lt = Math.max(1, Math.min(L, 0.98 / p1, 0.98 / p2)), qIn = p2 * Lt, qOut = p2 * (1 - p1 * Lt) / (1 - p1);
+  const X = new Uint8Array(N * n);
+  for (let t = 0; t < N; t++) {
+    for (let i = 0; i < n; i++) { const q = i === 1 ? (X[t * n] ? qIn : qOut) : probs[i]; X[t * n + i] = rng() < q ? 1 : 0; }
+  }
+  const c1 = new Array(n).fill(0), c2 = Array.from({length: n}, () => new Array(n).fill(0));
+  for (let t = 0; t < N; t++) { const o = t * n; for (let i = 0; i < n; i++) if (X[o + i]) { c1[i]++; for (let j = 0; j < n; j++) if (j !== i && X[o + j]) c2[i][j]++; } }
+  return {c1, c2, N, n, Lt};
+}
+function rules5(sim, minSup, sig) {
+  const {c1, c2, N, n} = sim, out = []; const total = n * (n - 1);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) {
+    const cAC = c2[i][j]; if (cAC < Math.max(1, Math.ceil(minSup * N - 1e-9)) || !c1[i] || !c1[j]) continue;
+    const sC = c1[j] / N, conf = cAC / c1[i], lift = conf / sC, den = c1[i] * (N - c1[i]) * c1[j] * (N - c1[j]);
+    const chi2 = den > 0 ? N * Math.pow(cAC * (N - c1[i] - c1[j] + cAC) - (c1[i] - cAC) * (c1[j] - cAC), 2) / den : 0, p = erfc(Math.sqrt(chi2 / 2));
+    out.push({i, j, sup: cAC / N, conf, lift, p, planted: sim.Lt > 1 && i + j === 1, tot: total});
+  }
+  return out;
+}
+let sim5 = null, sim5key = '';
+function renderT5() {
+  const N = NSTEPS[S.t5_n], n = S.t5_items, key = [N, n, S.t5_p, S.t5_plant, seed5].join('|');
+  if (key !== sim5key) { sim5 = simulate(N, n, S.t5_p, S.t5_plant, mulberry(seed5)); sim5key = key; }
+  let rs = rules5(sim5, S.t5_sup); const sig = $('#t5_sig').checked;
+  const tot = n * (n - 1), alpha = 0.05 / tot;
+  const pass = r => r.lift >= S.t5_thr && (!sig || r.p <= alpha);
+  const pts = rs.map(r => ({x: r.sup, y: r.lift, color: r.planted ? C('--s2') : (pass(r) ? C('--s1') : (isDark() ? '#6C6E78' : '#A9ABB0')), r: r.planted ? 6 : 4.6, shape: r.planted ? 'd' : 'c', alpha: r.planted || pass(r) ? 1 : .65, z: r.planted ? 3 : pass(r) ? 2 : 1, ref: r,
+    tip: `<b>${r.planted ? 'PLANTED: ' : ''}Item ${r.i + 1} → Item ${r.j + 1}</b><br>support ${fmt(r.sup)} · confidence ${fmt(r.conf)}<br>lift ${fmt(r.lift, 2)} · p = ${r.p < .001 ? '<0.001' : fmt(r.p, 3)}`}));
+  const ys = rs.map(r => r.lift), yhi = Math.max(2, ...ys) * 1.06, xhi = Math.max(0.05, ...rs.map(r => r.sup)) * 1.08;
+  scatter('c5', 360, {pts, xr: [0, xhi], yr: [0, yhi], xl: 'Support', yl: 'Lift', lines: [{axis: 'y', v: 1, l: 'lift = 1'}, {axis: 'y', v: S.t5_thr, l: 'strong ≥ ' + S.t5_thr.toFixed(2)}]});
+  const spur = rs.filter(r => !r.planted && pass(r)).length, pl = rs.find(r => r.planted), plFound = pl && pass(pl), strong = rs.filter(pass).length;
+  $('#l5').innerHTML = `<span><i class="key dot" style="background:var(--s2)"></i>planted pair, both directions (1 → 2 and 2 → 1)</span><span><i class="key dot" style="background:var(--s1)"></i>spurious but “strong”</span><span><i class="key dot" style="background:${isDark() ? '#6C6E78' : '#A9ABB0'}"></i>weaker rules</span>`;
+  $('#t5_stats').innerHTML = stat('Strong rules', strong, 'hi') + stat('Spurious', spur, spur ? 'no' : 'ok') + stat('Planted found?', S.t5_plant <= 1 ? 'n/a' : plFound ? 'Yes' : 'No', plFound ? 'ok' : S.t5_plant <= 1 ? '' : 'no') + stat('Planted lift (seen)', S.t5_plant <= 1 ? 'n/a' : pl ? fmt(pl.lift, 2) : 'below support');
+  const v = $('#t5_verdict'); const prec = strong ? (strong - spur) / strong : NaN;
+  if (spur > 0 && (!plFound || spur >= strong - spur)) { v.className = 'verdict no'; v.innerHTML = `<b>Mostly noise.</b> ${spur} of ${strong} “strong” rules are accidents of a small sample. Add tickets, raise min support or switch on the χ² filter.`; }
+  else if (spur > 0) { v.className = 'verdict wa'; v.innerHTML = `<b>Some noise.</b> The planted pair is found, but ${spur} spurious rule${spur > 1 ? 's sneak' : ' sneaks'} in beside it.`; }
+  else if (S.t5_plant > 1 && plFound) { v.className = 'verdict ok'; v.innerHTML = '<b>Clean.</b> Only the planted pair passes (it counts twice, once in each direction).'; }
+  else if (S.t5_plant > 1) { v.className = 'verdict wa'; v.innerHTML = '<b>Signal lost.</b> No spurious rules, but the planted one is also missing (too few tickets, or support below the threshold).'; }
+  else { v.className = 'verdict ok'; v.innerHTML = '<b>Nothing to find, and nothing found.</b> With no planted rule and these settings, no rule passes.'; }
+  if (sim5.Lt < S.t5_plant - 0.005) v.innerHTML += ` <i>A lift of ${S.t5_plant.toFixed(1)} is impossible with products this common, so the planted lift is ${sim5.Lt.toFixed(2)}.</i>`;
+  drawT5b();
+}
+function drawT5b() {
+  const n = S.t5_items, reps = 6, res = [];
+  NSTEPS.forEach((N, k) => { let tot = 0; for (let r = 0; r < reps; r++) { const sm = simulate(N, n, S.t5_p, 1, mulberry(1000 + k * 31 + r)); const alpha = 0.05 / (n * (n - 1)); tot += rules5(sm, S.t5_sup).filter(q => q.lift >= S.t5_thr && (!$('#t5_sig').checked || q.p <= alpha)).length; } res.push(tot / reps); });
+  const {x, w, h} = cv('c5b', 240), m = {l: 48, r: 16, t: 14, b: 40}, pw = w - m.l - m.r, ph = h - m.t - m.b, my = Math.max(1, ...res) * 1.12;
+  const X = i => m.l + i / (NSTEPS.length - 1) * pw, Y = v => m.t + ph - v / my * ph;
+  x.font = `600 11.5px ${FONT}`; x.strokeStyle = C('--line'); x.fillStyle = C('--ink-3'); x.textAlign = 'right'; x.textBaseline = 'middle';
+  niceTicks(0, my, 4).forEach(v => { x.beginPath(); x.moveTo(m.l, Y(v)); x.lineTo(m.l + pw, Y(v)); x.stroke(); x.fillText(v, m.l - 7, Y(v)); });
+  x.textAlign = 'center'; x.textBaseline = 'top'; NSTEPS.forEach((N, i) => x.fillText(N >= 1000 ? N / 1000 + 'k' : N, X(i), m.t + ph + 7));
+  x.fillStyle = C('--ink-2'); x.font = `700 12px ${FONT}`; x.textBaseline = 'bottom'; x.fillText('Tickets', m.l + pw / 2, h - 3);
+  x.save(); x.translate(12, m.t + ph / 2); x.rotate(-Math.PI / 2); x.textBaseline = 'top'; x.fillText('Spurious rules', 0, 0); x.restore();
+  x.strokeStyle = C('--ink-3'); x.setLineDash([5, 4]); x.beginPath(); x.moveTo(X(S.t5_n), m.t); x.lineTo(X(S.t5_n), m.t + ph); x.stroke(); x.setLineDash([]);
+  x.strokeStyle = C('--s1'); x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); res.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke();
+  res.forEach((v, i) => { x.fillStyle = C('--s1'); x.strokeStyle = C('--surface'); x.lineWidth = 2; x.beginPath(); x.arc(X(i), Y(v), 4.5, 0, 7); x.fill(); x.stroke(); });
+  x.fillStyle = C('--ink'); x.font = `700 11.5px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(res[S.t5_n].toFixed(1), X(S.t5_n), Y(res[S.t5_n]) - 8);
+}
+$('#t5_roll').onclick = () => { seed5 = Math.floor(Math.random() * 1e6); renderT5(); };
+rerender[5] = renderT5;
+
+/* =====================================================
+   LAB 6 (quiz)
+   ===================================================== */
+const BK = [['Bread', 'Milk'], ['Bread', 'Diapers', 'Beer', 'Eggs'], ['Milk', 'Diapers', 'Beer', 'Cola'], ['Bread', 'Milk', 'Diapers', 'Beer'], ['Bread', 'Milk', 'Diapers', 'Cola']];
+$('#t6_tbl').innerHTML = `<thead><tr><th>Ticket</th><th>Items</th></tr></thead><tbody>${BK.map((b, i) => `<tr><td>${i + 1}</td><td>${b.join(', ')}</td></tr>`).join('')}</tbody>`;
+const QS = [
+  {t: 'num', q: 'Support of {Diapers, Beer}?', a: 0.6, fb: 'Tickets 2, 3 and 4 contain both: 3 / 5 = 0.6.'},
+  {t: 'num', q: 'Confidence of Diapers → Beer?', a: 0.75, fb: 'Diapers appear in 4 tickets, 3 of them with Beer: 3 / 4 = 0.75.'},
+  {t: 'num', q: 'Lift of Diapers → Beer?', a: 1.25, fb: 'Support(Beer) = 3/5 = 0.6, so lift = 0.75 / 0.6 = 1.25.'},
+  {t: 'num', q: 'Confidence of Beer → Diapers?', a: 1, fb: 'Every Beer ticket (2, 3, 4) also has Diapers: 3 / 3 = 1. Confidence is not symmetric, lift is.'},
+  {t: 'mc', q: 'A rule has lift 0.6. What does it mean?', o: ['A makes C more likely', 'A and C are independent', 'A makes C less likely', 'The rule is statistically significant'], a: 2, fb: 'Lift below 1: tickets with A contain C less often than the average ticket.'},
+  {t: 'mc', q: '{Milk, Cola} is infrequent. What does Apriori conclude about {Milk, Cola, Bread}?', o: ['It must be infrequent, so it is never counted', 'It might be frequent, so it is counted', 'It is frequent', 'Nothing, it needs the confidence first'], a: 0, fb: 'Anti-monotone support: a superset cannot be more frequent than any of its subsets.'},
+  {t: 'mc', q: 'Confidence 0.96, lift 1.01. The best reading?', o: ['A great rule: the confidence is nearly 1', 'C is almost always bought anyway, so the rule adds nothing', 'A strongly repels C', 'The support must be low'], a: 1, fb: 'Confidence ≈ support(C) when lift ≈ 1. The consequent is simply very common.'},
+  {t: 'mc', q: 'Rule {A,B} → C has confidence 0.80 and {A} → C has confidence 0.80. Pruning by redundancy…', o: ['keeps {A,B} → C because it is longer', 'drops {A,B} → C: B adds nothing', 'drops {A} → C', 'keeps both'], a: 1, fb: 'The longer rule gives no extra confidence over the simpler one, so it is redundant.'}
+];
+let t6score = {};
+function buildT6() {
+  $('#t6_q').innerHTML = QS.map((q, i) => `<div class="qcard"><span class="qn">Question ${i + 1}</span><div style="font-weight:700;font-size:14.5px">${q.q}</div>` +
+    (q.t === 'num' ? `<div class="qrow"><input class="numin" type="number" step="any" id="q${i}" aria-label="answer ${i + 1}"><button class="b" data-i="${i}" data-k="num">Check</button></div>` : `<div class="opts">${q.o.map((o, j) => `<button data-i="${i}" data-j="${j}" data-k="mc">${esc(o)}</button>`).join('')}</div>`) + `<div class="fb" id="fb${i}" hidden></div></div>`).join('');
+  $$('#t6_q button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, q = QS[i], fb = $('#fb' + i); let right;
+    if (b.dataset.k === 'num') { const v = parseFloat($('#q' + i).value); if (isNaN(v)) return; right = Math.abs(v - q.a) <= 0.011; }
+    else { right = +b.dataset.j === q.a; $$(`#t6_q button[data-i="${i}"]`).forEach(x => { x.disabled = true; if (+x.dataset.j === q.a) x.classList.add('right'); }); if (!right) b.classList.add('wrong'); }
+    t6score[i] = right; fb.hidden = false; fb.innerHTML = `<b style="color:var(--${right ? 'good' : 'bad'})">${right ? 'Correct.' : 'Not quite.'}</b> ${q.fb}`;
+    const done = Object.keys(t6score).length, ok = Object.values(t6score).filter(Boolean).length; $('#t6_score').textContent = `Score: ${ok} / ${QS.length} correct (${done} answered)`;
+  });
+}
+
+/* ---------- tabs, dataset switching, theme ---------- */
+let curTab = 1;
+const TABNAME = {1: 'metrics', 2: 'apriori', 3: 'explorer', 4: 'pruning', 5: 'chance', 6: 'quiz'};
+function showTab(t, focus) {
+  curTab = t;
+  $$('[role=tab]').forEach(b => { const on = +b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  for (let i = 1; i <= 6; i++) $('#lab' + i).hidden = i !== t;
+  try { history.replaceState(null, '', '#' + TABNAME[t]); } catch (e) { /* sandboxed */ }
+  hideTip(); rerender[t] && rerender[t]();
+}
+$$('[role=tab]').forEach(b => {
+  b.onclick = () => showTab(+b.dataset.t);
+  b.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); showTab((curTab + (e.key === 'ArrowRight' ? 0 : 4)) % 6 + 1, true); } };
+});
+const tabFromHash = () => +Object.keys(TABNAME).find(k => TABNAME[k] === location.hash.slice(1)) || 0;
+addEventListener('hashchange', () => { const t = tabFromHash(); if (t && t !== curTab) showTab(t); });
+function afterLoad() {
+  $('#dsInfo').innerHTML = `<b>${esc(DS.name)}</b> · ${DS.N.toLocaleString()} tickets · ${DS.n} products` + (DS.cnt1.some(c => c === DS.N) ? ' · one product is in every ticket' : '');
+  Object.assign(T3, {sel: null}); T4.sel = null; T3base = {key: '', rules: []};
+  buildT1Items(); buildT3Controls(); buildT4Controls(); refreshLabels();
+  const bp = bestPair(); T1.A = new Set(bp ? [bp.i] : []); T1.C = new Set(bp ? [bp.j] : []);
+  rerender[curTab] && rerender[curTab]();
+}
+/* The menu always shows the data in use. "Upload your own…" only opens the file dialog, so it goes
+   back to the current choice at once; a loaded file gets its own entry. */
+let dsCur = 'shop', upFile = null;
+$('#dsSel').onchange = e => {
+  const v = e.target.value;
+  if (v === 'up') { e.target.value = dsCur; $('#dsFile').value = ''; $('#dsFile').click(); return; }
+  if (v === 'shop') loadShop(); else if (v === 'text5') loadText5(); else parseUpload(upFile.txt, upFile.name);
+  dsCur = v; afterLoad();
+};
+$('#dsFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      parseUpload(r.result, f.name); upFile = {txt: r.result, name: f.name};
+      let o = $('#dsSel option[value=file]'); if (!o) { o = document.createElement('option'); o.value = 'file'; $('#dsSel').insertBefore(o, $('#dsSel option[value=up]')); }
+      o.textContent = f.name; dsCur = 'file'; $('#dsSel').value = 'file'; afterLoad();
+    } catch (err) { $('#dsInfo').innerHTML = `<b style="color:var(--bad)">Could not read ${esc(f.name)}:</b> ${esc(err.message)} Still using ${esc(DS.name)}.`; }
+  };
+  r.readAsText(f);
+};
+$('#themeBtn').onclick = () => { const d = document.documentElement; d.dataset.theme = isDark() ? 'light' : 'dark'; Object.keys(cssCache).forEach(k => delete cssCache[k]); rerender[curTab] && rerender[curTab](); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { Object.keys(cssCache).forEach(k => delete cssCache[k]); rerender[curTab] && rerender[curTab](); });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => rerender[curTab] && rerender[curTab](), 120); });
+
+loadShop(); buildT6(); afterLoad();
+if (tabFromHash() > 1) showTab(tabFromHash()); // open the tab named in the address (#apriori, #pruning…)
+window.__lab = {get DS() { return DS; }, apriori, genRules, cnt, showTab, S, runPipeline};
+
+</script>
+</body>
+</html>

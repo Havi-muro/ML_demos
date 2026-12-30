@@ -76,9 +76,16 @@ a{color:var(--accent)}
 .mast p{color:#D9E0FF;max-width:66ch;font-family:var(--ed);font-size:18px;line-height:1.5}
 .meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;font-weight:600;color:#BDE8FF}
 </style>
+<style>
+.mast .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mast .tools{display:flex;gap:8px;flex-wrap:wrap}
+.mast .tools a{font:800 13px var(--ui);letter-spacing:.02em;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:7px;padding:8px 13px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.mast .tools a:hover{background:rgba(255,255,255,.12)}
+.mast .tools a:focus-visible{outline-color:#BDE8FF}
+</style>
 <header class="mast">
   <div class="wrap">
-    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University">
+    <div class="top"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University"><div class="tools"><a href="../index.html">← All demos</a></div></div>
     <div>
       <p class="eyebrow" style="color:#8FD4FF">Machine Learning II · Module 2 · Tree-based models</p>
       <h1>Trees, Forests and Boosting Lab</h1>
@@ -133,7 +140,7 @@ a{color:var(--accent)}
 .part + .part{border-top:1px solid var(--line);padding-top:26px;margin-top:30px}
 .part .sub{font-family:var(--ed);font-size:17px;color:var(--ink-2);max-width:72ch;margin:-6px 0 16px}
 .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:880px){.cols{grid-template-columns:1fr}}
+@media (max-width:880px){.cols{grid-template-columns:minmax(0,1fr)}}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .grow2{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
 .grow2 > .plotcard + .plotcard{margin-top:0}
@@ -356,8 +363,8 @@ td:first-child{font-weight:700;color:var(--ink-2);width:24%}
         <div class="duo">
           <div class="plotcard"><h4 id="t2_oneh">One tree</h4><canvas id="c2one" class="hov" role="img" aria-label="Decision regions of one tree with its bootstrap sample"></canvas>
             <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>in the bootstrap sample (bigger = drawn more often)</span><span><i class="key dot" style="background:none;border:1.5px solid var(--ink-3)"></i>out-of-bag</span></div></div>
-          <div class="plotcard"><h4 id="t2_allh">The forest</h4><canvas id="c2all" class="hov" role="img" aria-label="Share of trees voting class 1 across the feature space"></canvas>
-            <div class="legend"><span><i class="key sq" style="background:var(--p0)"></i>most trees vote 0</span><span><i class="key sq" style="background:var(--pm);outline:1px solid var(--line-2)"></i>split vote</span><span><i class="key sq" style="background:var(--p1)"></i>most vote 1</span></div></div>
+          <div class="plotcard"><h4 id="t2_allh">The forest</h4><canvas id="c2all" class="hov" role="img" aria-label="Average predicted probability of class 1 across the feature space"></canvas>
+            <div class="legend"><span><i class="key sq" style="background:var(--p0)"></i>leans to class 0</span><span><i class="key sq" style="background:var(--pm);outline:1px solid var(--line-2)"></i>undecided</span><span><i class="key sq" style="background:var(--p1)"></i>leans to class 1</span></div></div>
         </div>
         <div class="plotcard"><h4>The first 12 trees, each grown on its own bootstrap sample (click one to show it above)</h4>
           <div class="thumbs" id="t2_thumbs"></div></div>
@@ -463,12 +470,12 @@ Lowering ρ (smaller max_features) shrinks the first.</div>
       <div>
         <div class="duo">
           <div class="plotcard"><h4 id="t3_awh">Round t: weights and stump t</h4><canvas id="c3aw" class="hov" role="img" aria-label="Rows sized by weight and the current weak learner"></canvas>
-            <div class="legend"><span>Size = weight before round t</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>misclassified by stump t</span></div></div>
+            <div class="legend"><span>Size = weight before round t</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>misclassified in round t</span></div></div>
           <div class="plotcard"><h4 id="t3_aeh">The weighted vote of stumps 1…t</h4><canvas id="c3ae" class="hov" role="img" aria-label="Ensemble decision regions after t rounds"></canvas>
             <div class="legend"><span><i class="key sq" style="background:var(--p0)"></i>vote for 0</span><span><i class="key sq" style="background:var(--p1)"></i>vote for 1</span><span>Paler = closer vote</span></div></div>
         </div>
         <div class="plotcard"><h4>Error by round</h4><canvas id="c3ac" class="hov" role="img" aria-label="Train and test error of the ensemble, and weighted error of each stump"></canvas>
-          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>ensemble, train error</span><span><i class="key" style="background:var(--s2)"></i>ensemble, test error</span><span><i class="key dot" style="background:var(--s3)"></i>weighted error ε of stump t alone</span></div></div>
+          <div class="legend"><span><i class="key" style="background:var(--s1)"></i>ensemble, train error</span><span><i class="key" style="background:var(--s2)"></i>ensemble, test error</span><span><i class="key dot" style="background:var(--s3)"></i>weighted error ε of learner t alone</span></div></div>
       </div>
       <div class="panel">
         <div class="btnrow"><button class="b alt" id="t3_aback" type="button" aria-label="Previous round">◀ Back</button><button class="b" id="t3_astep" type="button">Next round ▶</button><button class="b alt" id="t3_aplay" type="button">Play</button></div>
@@ -479,7 +486,7 @@ Lowering ρ (smaller max_features) shrinks the first.</div>
         <span class="codeh">In scikit-learn</span><div class="formula" id="t3_apy"></div>
         <div class="task"><h4>Try this</h4><ol>
           <li>Step through rounds 1 to 5. Which rows grow after each round?</li>
-          <li>Why is ε of a single stump always close to 0.5 after many rounds, while the ensemble keeps improving?</li>
+          <li>With some label noise on, ε of the single stumps drifts up towards 0.5 as the rounds go by. Which rows is each new stump asked to get right?</li>
           <li>Use <b>Circle</b>. One stump is useless. How many rounds until the vote draws a closed shape?</li>
           <li>Set label noise to 20% at the top. Where does the weight pile up, and what does that do to test error?</li>
         </ol></div>
@@ -952,9 +959,13 @@ function renderT1Main() {
     verdict('t1_verdict', 'in', `<b>Split ${k} of ${K}:</b> ${FN(last.f)} ≤ ${last.thr.toFixed(2)} cut a rectangle of ${last.n} rows in two, lowering its ${cn} from ${last.imp.toFixed(3)} by ${last.gain.toFixed(3)}. Train accuracy ${pct(trP)} → ${pct(trD)}, test ${pct(teP)} → ${pct(teD)}.` +
       (same ? ` Both halves still predict ${CL(last.L.v > .5)}, so accuracy cannot change yet, but the purer halves set up the next splits.` : ''));
   }
-  else if (gap > .07) verdict('t1_verdict', 'no', `<b>Overfitting.</b> The tree is ${pct(gap, 0)} better on the rows it has seen than on new ones: the small leaves memorise noise. Best test accuracy on the curve is ${pct(best)} at max_depth ${depF(T1.bestDepth)}. Prune with a lower max_depth or a larger min_samples_leaf.`);
-  else if (T1.teA < best - .025) verdict('t1_verdict', 'wa', `<b>Underfitting.</b> Train and test accuracy are both lower than they could be. A deeper tree (max_depth ${depF(T1.bestDepth)}) reaches ${pct(best)} on test.`);
-  else verdict('t1_verdict', 'ok', `<b>Good balance.</b> Test accuracy ${pct(T1.teA)} is within ${pct(Math.max(0, best - T1.teA))} of the best depth on the curve, and the train–test gap is small.`);
+  else {
+    const d = S.t1_depth, bd = T1.bestDepth, short = T1.teA < best - .025;
+    if (short && d < bd) verdict('t1_verdict', 'wa', `<b>Underfitting.</b> Test accuracy is ${pct(T1.teA)}, but a deeper tree (max_depth ${depF(bd)}) reaches ${pct(best)}: this one asks too few questions.` + (gap > .07 ? ` It also does ${pct(gap, 0)} better on the training rows, but cutting it back would not help.` : ''));
+    else if (gap > .07) verdict('t1_verdict', 'no', `<b>Overfitting.</b> The tree is ${pct(gap, 0)} better on the rows it has seen than on new ones: the small leaves memorise noise. ` + (d > bd ? `Best test accuracy on the curve is ${pct(best)} at max_depth ${depF(bd)}. Prune with a lower max_depth or a larger min_samples_leaf.` : `This is already the best depth on the curve, so try a larger min_samples_leaf or more training rows.`));
+    else if (short) verdict('t1_verdict', 'wa', `<b>Deeper than it needs to be.</b> Test accuracy is ${pct(T1.teA)}; a shallower tree (max_depth ${depF(bd)}) reaches ${pct(best)}.`);
+    else verdict('t1_verdict', 'ok', `<b>Good balance.</b> Test accuracy ${pct(T1.teA)} is within ${pct(Math.max(0, best - T1.teA))} of the best depth on the curve, and the train–test gap is small.`);
+  }
   $('#t1_py').innerHTML = `<b>from</b> sklearn.tree <b>import</b> DecisionTreeClassifier
 tree = DecisionTreeClassifier(criterion="${S.t1_crit}",
         max_depth=${depF(S.t1_depth)}, min_samples_leaf=${S.t1_leaf})
@@ -1107,7 +1118,7 @@ function renderT2() {
   points(P, D.tr, {r: i => cnt[i] ? 2.2 + 1.5 * Math.sqrt(cnt[i]) : 2.6, mode: i => cnt[i] ? 'fill' : 'hollow'});
   sqAxes(P); F.oneP = P;
   /* forest */
-  $('#t2_allh').textContent = `The forest: share of ${k} tree${k > 1 ? 's' : ''} voting class 1`;
+  $('#t2_allh').textContent = `The forest: P(class 1), averaged over ${k} tree${k > 1 ? 's' : ''}`;
   const avg = avgGrid(k); F.avg = avg;
   P = sqPlot('c2all', 420); drawGrid(P, avg); points(P, D.tr, {rr: 2.4}); sqAxes(P); F.allP = P;
   drawThumbs(k);
@@ -1128,10 +1139,12 @@ function renderT2() {
     stat('One tree, on average', pct(tAcc), '', 'test accuracy') + stat('Tree correlation ρ', f2(rho), '', 'between trees’ test predictions') +
     stat('Distinct rows per tree', pct(uq, 0), '', S.t2_boot ? 'theory ≈ 63%' : 'no bootstrap') + stat('Leaves per tree', Math.round(leaves));
   const mf = Math.min(S.t2_mf, p);
-  if (!S.t2_boot && mf === p) verdict('t2_verdict', 'no', `<b>Every tree is the same tree.</b> Without bootstrap samples and with all ${p} features at every split, nothing differs between trees, so averaging adds nothing (ρ = ${f2(rho)}). Switch bootstrap on or lower max_features.`);
-  else if (k === 1) verdict('t2_verdict', 'wa', `<b>One tree.</b> Test accuracy ${pct(fAcc)}. Add trees and watch the forest's boundary smooth out.`);
-  else if (mf === p) verdict('t2_verdict', 'wa', `<b>This is bagging.</b> Averaging ${k} trees gives ${pct(fAcc)} against ${pct(tAcc)} for one tree. But every split may use every feature, so trees stay alike (ρ = ${f2(rho)}). Lower max_features to make it a random forest.`);
-  else verdict('t2_verdict', 'ok', `<b>Random forest.</b> Each split sees only ${mf} of ${p} features, so trees disagree more (ρ = ${f2(rho)}) and their average is steadier: ${pct(fAcc)} on test against ${pct(tAcc)} for an average single tree.` + (S.t2_boot ? ` The out-of-bag estimate (${pct(oob)}) comes for free and sits close to the test score.` : ''));
+  const same = !S.t2_boot && mf === p, up = fAcc - tAcc, oobGap = Math.abs(oob - fAcc);
+  const versus = `${pct(fAcc)} on test against ${pct(tAcc)} for an average single tree` + (up > .005 ? '' : up < -.005 ? '. That is no better yet: add trees' : ', about the same');
+  if (k === 1) verdict('t2_verdict', 'wa', `<b>One tree.</b> Test accuracy ${pct(fAcc)}. ` + (same ? 'Turn on bootstrap or lower max_features before adding trees; otherwise every new tree will be a copy of this one.' : "Add trees and watch the forest's boundary smooth out."));
+  else if (same) verdict('t2_verdict', 'no', `<b>Every tree is the same tree.</b> Without bootstrap samples and with all ${p} features at every split, nothing differs between trees, so averaging adds nothing (ρ = ${f2(rho)}). Switch bootstrap on or lower max_features.`);
+  else if (mf === p) verdict('t2_verdict', 'wa', `<b>This is bagging.</b> Averaging ${k} trees gives ${versus}. But every split may use every feature, so trees stay alike (ρ = ${f2(rho)}). Lower max_features to make it a random forest.`);
+  else verdict('t2_verdict', up > .005 ? 'ok' : 'wa', `<b>Random forest.</b> Each split sees only ${mf} of ${p} features, which makes the trees disagree more (ρ = ${f2(rho)}). Averaging ${k} of them gives ${versus}.` + (S.t2_boot && Number.isFinite(oob) ? (oobGap <= .03 ? ` The out-of-bag estimate (${pct(oob)}) comes for free and sits close to the test score.` : ` The out-of-bag estimate (${pct(oob)}) is ${(oobGap * 100).toFixed(0)} points away from the test score` + (k < 30 ? ': with few trees, each row is judged by only a handful of them.' : '.')) : ''));
   /* importance */
   const imp = new Float64Array(p); for (let t = 0; t < k; t++) for (let f = 0; f < p; f++) imp[f] += F.trees[t].imp[f] / k;
   const mx = Math.max(...imp) || 1;
@@ -1216,7 +1229,7 @@ function renderGB() {
   /* residuals */
   const r0 = GB.res[0] || tr.y.map(v => v - GB.F0); let rm = 0; for (const v of r0) rm = Math.max(rm, Math.abs(v));
   const res = m ? GB.res[m - 1] : tr.y.map(v => v - GB.F0);
-  $('#t3_resh').textContent = m ? `Tree ${m} is fitted to the residuals left by trees 1…${m - 1}` : 'Residuals of F₀: what tree 1 will try to fit';
+  $('#t3_resh').textContent = m ? (m === 1 ? 'Tree 1 is fitted to the residuals of F₀' : `Tree ${m} is fitted to the residuals left by ${m === 2 ? 'tree 1' : `trees 1…${m - 1}`}`) : 'Residuals of F₀: what tree 1 will try to fit';
   P = frame('c3res', 230, [0, 1], [-rm * 1.1, rm * 1.1], {xl: 'x', yl: 'residual', m: {l: 46}}); x = P.x;
   line(x, P, [0, 1], [0, 0], C('--ink-3'), 1.2);
   for (let i = 0; i < tr.n; i++) { x.fillStyle = C('--s3'); x.beginPath(); x.arc(P.X(tr.x[i]), P.Y(res[i]), 3, 0, 7); x.fill(); }
@@ -1235,6 +1248,8 @@ function renderGB() {
   $('#t3_stats').innerHTML = stat('Trees used m', m, '', `of M = ${M}`) + stat('Train MSE', GB.trM[m].toFixed(3), '', '') + stat('Test MSE', cur.toFixed(3), 'hi', `noise floor σ² = ${s2.toFixed(3)}`) + stat('Best test MSE', best.toFixed(3), '', `at m = ${GB.best}`) + stat('λ × m', (GB.lr * m).toFixed(1), '', 'total step taken');
   if (m < GB.best && cur > best * 1.15) verdict('t3_verdict', 'wa', `<b>Still learning.</b> Test error keeps falling until m = ${GB.best}. With λ = ${GB.lr}, each tree moves the model only ${GB.lr * 100}% of the way.`);
   else if (m > GB.best && cur > best * 1.05) verdict('t3_verdict', 'no', `<b>Overfitting.</b> Past m = ${GB.best} the trees start fitting noise: train MSE (${GB.trM[m].toFixed(3)}) keeps falling below σ² while test MSE rises. Stop early, or lower λ.`);
+  else if (cur > s2 * 1.5 && GB.best > M * .95) verdict('t3_verdict', 'wa', `<b>Still underfitting.</b> Test MSE ${cur.toFixed(3)} is far above the noise floor σ² = ${s2.toFixed(3)}, and it is still falling at the last tree. Add trees (M), raise λ or grow deeper trees.`);
+  else if (cur > s2 * 1.5) verdict('t3_verdict', 'wa', `<b>As good as these settings get.</b> Test MSE ${cur.toFixed(3)} is close to the best on this curve (${best.toFixed(3)} at m = ${GB.best}), but still well above the noise floor σ² = ${s2.toFixed(3)}. Try another depth or λ.`);
   else verdict('t3_verdict', 'ok', `<b>Near the sweet spot.</b> Test MSE ${cur.toFixed(3)} is close to the best (${best.toFixed(3)} at m = ${GB.best}) and not far above the noise floor σ² = ${s2.toFixed(3)}.`);
   if (m) {
     const t = GB.trees[m - 1], lv = t.nodes.filter(n => !n.L).map(n => n.v.toFixed(2));
@@ -1273,8 +1288,8 @@ function fitAB() {
 }
 function renderAB() {
   fitAB();
-  const t = clamp(S.t3_t, 1, TAB), k = t - 1, tr = AB.trees[k], wb = AB.wb[k], miss = AB.miss[k], n = D.tr.n;
-  $('#t3_awh').textContent = `Round ${t}: weights before the round, and stump ${t}`;
+  const t = clamp(S.t3_t, 1, TAB), k = t - 1, tr = AB.trees[k], wb = AB.wb[k], miss = AB.miss[k], n = D.tr.n, wk = S.t3_ad === 1 ? 'stump' : 'tree';
+  $('#t3_awh').textContent = `Round ${t}: weights before the round, and ${wk} ${t}`;
   let P = sqPlot('c3aw', 420), x = P.x;
   for (const nd of tr.nodes) if (!nd.L) { const b = nd.box; x.fillStyle = pCol(nd.v > .5 ? 1 : 0, .55); x.fillRect(P.X(b[0]), P.Y(b[3]), (b[1] - b[0]) * P.pw, (b[3] - b[2]) * P.ph); }
   for (const nd of tr.nodes) if (nd.L) { const b = nd.box; x.strokeStyle = C('--ink'); x.lineWidth = 2.5; x.beginPath(); if (nd.f === 0) { x.moveTo(P.X(nd.thr), P.Y(b[2])); x.lineTo(P.X(nd.thr), P.Y(b[3])); } else { x.moveTo(P.X(b[0]), P.Y(nd.thr)); x.lineTo(P.X(b[1]), P.Y(nd.thr)); } x.stroke(); }
@@ -1284,7 +1299,7 @@ function renderAB() {
   for (let i = 0; i < n; i++) if (miss[i]) { x.beginPath(); x.arc(P.X(D.tr.X[0][i]), P.Y(D.tr.X[1][i]), rad(i) + 3, 0, 7); x.stroke(); }
   sqAxes(P); AB.awP = P;
   /* ensemble */
-  $('#t3_aeh').textContent = `The weighted vote of stumps 1…${t}`;
+  $('#t3_aeh').textContent = `The weighted vote of ${wk}s 1…${t}`;
   const g = new Float32Array(GR * GR); for (let s = 0; s < t; s++) { const a = AB.alpha[s], gg = AB.grids[s]; for (let q = 0; q < g.length; q++) g[q] += a * gg[q]; }
   const pg = g.map(v => 1 / (1 + Math.exp(-2 * v))); AB.pg = pg;
   P = sqPlot('c3ae', 420); drawGrid(P, pg); points(P, D.tr, {rr: 2.4}); sqAxes(P); AB.aeP = P;
@@ -1298,16 +1313,20 @@ function renderAB() {
   /* numbers */
   const e = AB.eps[k], a = AB.alpha[k]; let wmax = 0, wmin = Infinity; for (const v of wb) { wmax = Math.max(wmax, v); wmin = Math.min(wmin, v); }
   const nm = miss.reduce((s, v) => s + v, 0);
-  $('#t3_astats').innerHTML = stat('Stump error ε', e.toFixed(3), '', `${nm} rows misclassified`) + stat('Vote weight α', a.toFixed(3)) + stat('Ensemble train acc.', pct(AB.trAcc[k])) + stat('Ensemble test acc.', pct(AB.teAcc[k]), 'hi') + stat('Heaviest / lightest row', (wmax / wmin).toFixed(0) + '×', '', 'weight ratio');
+  $('#t3_astats').innerHTML = stat(S.t3_ad === 1 ? 'Stump error ε' : 'Tree error ε', e.toFixed(3), '', `${nm} rows misclassified`) + stat('Vote weight α', a.toFixed(3)) + stat('Ensemble train acc.', pct(AB.trAcc[k])) + stat('Ensemble test acc.', pct(AB.teAcc[k]), 'hi') + stat('Heaviest / lightest row', (wmax / wmin).toFixed(0) + '×', '', 'weight ratio');
   $('#t3_aformula').innerHTML = `<b>ε${sub(t)}</b> = Σ wᵢ over misclassified rows = ${e.toFixed(3)}
 <b>α${sub(t)}</b> = ½ · ln((1 − ε) / ε) = ½ · ln(${(1 - e).toFixed(3)} / ${e.toFixed(3)}) = ${a.toFixed(3)}
 <b>wᵢ</b> × e^(+α) = × ${Math.exp(a).toFixed(2)}  if misclassified
 <b>wᵢ</b> × e^(−α) = × ${Math.exp(-a).toFixed(2)}  if correct, then rescale to sum 1
 <b>F(x)</b> = Σ αₜ · hₜ(x),  hₜ = ±1,  predict sign F(x)`;
   const bt = AB.teAcc.indexOf(Math.max(...AB.teAcc));
-  if (t === 1) verdict('t3_averdict', 'wa', `<b>One stump</b> is one straight cut: ${pct(AB.teAcc[0])} on test. Step forward and watch the ringed rows grow.`);
-  else if (AB.teAcc[k] < AB.teAcc[bt] - .03 && t > bt) verdict('t3_averdict', 'no', `<b>Chasing noise.</b> Test accuracy peaked at ${pct(AB.teAcc[bt])} in round ${bt + 1}. Heavy weights now sit on mislabelled rows the stumps can never fit.`);
-  else verdict('t3_averdict', 'ok', `<b>${t} stumps vote.</b> Each one alone is barely better than a coin (ε = ${e.toFixed(2)}), but their weighted vote reaches ${pct(AB.teAcc[k])} on test.`);
+  const acc = AB.teAcc[k], first = AB.teAcc[0], one = S.t3_ad === 1 ? 'stump' : `depth-${S.t3_ad} tree`;
+  const alone = e > .4 ? `only slightly better than a coin (ε = ${e.toFixed(2)})` : `wrong on ${pct(e, 0)} of the current weight (ε = ${e.toFixed(2)})`;
+  if (t === 1) verdict('t3_averdict', 'wa', `<b>One ${one}</b>${S.t3_ad === 1 ? ' is one straight cut' : ''}: ${pct(first)} on test. Step forward and watch the ringed rows grow.`);
+  else if (acc < AB.teAcc[bt] - .03 && t > bt) verdict('t3_averdict', 'no', `<b>Past its peak.</b> Test accuracy was ${pct(AB.teAcc[bt])} in round ${bt + 1} and is ${pct(acc)} now. ` + (G.noise > 0 ? `The weight piles up on rows the ${one}s keep missing. With ${pct(G.noise, 0)} label noise, many of those are simply mislabelled.` : `There is no label noise here, so the labels are not to blame: a sum of ${one}s cannot draw this pattern, and the vote wobbles from round to round.` + (S.t3_ad === 1 ? ' Try a deeper weak learner.' : '')));
+  else if (acc < .65) verdict('t3_averdict', 'wa', `<b>${t} ${one}s vote, and it is still weak:</b> ${pct(acc)} on test. The latest one is ${alone}. ` + (t < 30 ? 'Keep stepping.' : `This pattern may need a deeper weak learner.`));
+  else if (acc <= first + .01) verdict('t3_averdict', 'wa', `<b>${t} ${one}s vote.</b> Their weighted vote reaches ${pct(acc)} on test, no real gain yet over the first one alone (${pct(first)}).`);
+  else verdict('t3_averdict', 'ok', `<b>${t} ${one}s vote.</b> The latest one is ${alone}, but the weighted vote reaches ${pct(acc)} on test, up from ${pct(first)} with one.`);
   $('#t3_apy').innerHTML = `<b>from</b> sklearn.ensemble <b>import</b> AdaBoostClassifier
 ada = AdaBoostClassifier(
         DecisionTreeClassifier(max_depth=${S.t3_ad}),
@@ -1404,7 +1423,7 @@ function buildControls() {
   $('#t2_ctl').innerHTML =
     sl('t2_B', 'Number of trees (n_estimators)', 1, NT, 1, 100, v => v) +
     sl('t2_k', 'Noise features added', 0, NZ, 1, 4, v => `${v} → p = ${2 + v}`, 'Uniform random columns z₁, z₂… with no link to the class.') +
-    sl('t2_mf', 'max_features (per split)', 1, 2 + 4, 1, 2, v => { const p = rfp(); return `${v} of ${p}` + (v === Math.round(Math.sqrt(p)) ? ' · √p' : '') + (v >= p ? ' · all = bagging' : ''); }, 'Random forest default for classification: √p.') +
+    sl('t2_mf', 'max_features (per split)', 1, 2 + 4, 1, 2, v => { const p = rfp(); return `${v} of ${p}` + (v === Math.floor(Math.sqrt(p)) ? ' · √p' : '') + (v >= p ? ' · all = bagging' : ''); }, 'Random forest default for classification: √p, rounded down.') +
     sl('t2_depth', 'max_depth', 1, 13, 1, 13, depF, '13 = None: forests usually grow deep trees.') +
     sl('t2_leaf', 'min_samples_leaf', 1, 20, 1, 1, v => v);
   $('#t2_ctl2').innerHTML = sl('t2_rho', 'Correlation between trees ρ', 0, 1, .01, .5, v => v.toFixed(2));
@@ -1437,7 +1456,7 @@ $('#t1_gf').onclick = () => { T1.full = true; T1.order = bestFirst(T1.tree.root)
 const presetRF = (B, mf, boot) => { stopPlay(); setSlider('t2_B', B); setSlider('t2_mf', mf); S.t2_boot = boot; $('#t2_boot').checked = boot; setSlider('t2_depth', 13); setSlider('t2_leaf', 1); schedule(2); };
 $('#t2_p1').onclick = () => { presetRF(1, rfp(), false); };
 $('#t2_p2').onclick = () => presetRF(100, rfp(), true);
-$('#t2_p3').onclick = () => presetRF(100, Math.max(1, Math.round(Math.sqrt(rfp()))), true);
+$('#t2_p3').onclick = () => presetRF(100, Math.max(1, Math.floor(Math.sqrt(rfp()))), true);
 $('#t2_seed').onclick = () => { F.seed++; schedule(2); };
 $('#t2_draw1').onclick = () => { bsDraw(1); renderT2B(); };
 $('#t2_draw200').onclick = () => { bsDraw(200); renderT2B(); };
@@ -1484,7 +1503,7 @@ cvOn('c1gc', {
 const sqTip = (P, ev, fn) => { if (!P) return; const [a, b] = P.inv(ev.offsetX, ev.offsetY); if (a < 0 || a > 1 || b < 0 || b > 1) return hideTip(); showTip(fn(a, b), ev); };
 const gAt = (g, a, b) => g[clamp(Math.floor(b * GR), 0, GR - 1) * GR + clamp(Math.floor(a * GR), 0, GR - 1)];
 cvOn('c2one', {pointermove: ev => sqTip(F.oneP, ev, (a, b) => { const v = gAt(F.grids[Math.min(S.t2_tree, F.trees.length - 1)], a, b); return `Tree #${S.t2_tree + 1} here: P(class 1) = ${v.toFixed(2)} → votes ${v > .5 ? '1 ▲' : '0 ●'}`; })});
-cvOn('c2all', {pointermove: ev => sqTip(F.allP, ev, (a, b) => { const v = gAt(F.avg, a, b), k = Math.min(S.t2_B, F.trees.length); return `${Math.round(v * k)} of ${k} trees vote class 1 (${pct(v, 0)})<br>Forest predicts ${v > .5 ? 'class 1 ▲' : 'class 0 ●'}`; })});
+cvOn('c2all', {pointermove: ev => sqTip(F.allP, ev, (a, b) => { const v = gAt(F.avg, a, b), k = Math.min(S.t2_B, F.trees.length); let c = 0; for (let t = 0; t < k; t++) if (gAt(F.grids[t], a, b) > .5) c++; return `Average P(class 1) = ${v.toFixed(2)}<br>${c} of ${k} trees vote class 1<br>Forest predicts ${v > .5 ? 'class 1 ▲' : 'class 0 ●'}`; })});
 cvOn('c2err', {pointermove: ev => { const Q = F.errP; if (!Q) return; const b = clamp(Math.round(Q.iX(ev.offsetX)), 1, F.trees.length); if (!b) return; showTip(`<b>${b} trees</b><br>forest test error ${pct(1 - F.teAcc[b - 1])}<br>OOB error ${pct(1 - F.oobAcc[b - 1])}<br>tree #${b} alone: ${pct(1 - F.treeAcc[b - 1])}`, ev); },
   click: ev => { const Q = F.errP; if (!Q) return; setSlider('t2_B', clamp(Math.round(Q.iX(ev.offsetX)), 1, NT)); schedule(2); }});
 cvOn('c3err', {click: ev => { const P = GB.errP; if (!P) return; stopPlay(); setSlider('t3_m', clamp(Math.round(P.iX(ev.offsetX)), 0, S.t3_M)); schedule(3); },

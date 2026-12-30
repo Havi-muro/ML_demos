@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perceptron Lab · ML Demos</title>
+<meta name="description" content="Interactive lab for the perceptron, the building block of neural networks: how weights and bias set the decision boundary, how the loss changes with each weight, and how the perceptron learning rule updates the weights one sample at a time. Machine Learning II, IE University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../assets/lab.css">
+<style>
+.numv{font:800 13px var(--ui);color:var(--brand);background:var(--surface-3);border:1.5px solid var(--line-2);border-radius:5px;padding:2px 6px;width:78px;text-align:right;font-variant-numeric:tabular-nums;min-height:30px}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="top">
+      <img src="../assets/ie-logo-white.svg" alt="IE University">
+      <div class="tools"><a href="../index.html">← All demos</a><button id="themeBtn" type="button">Light / dark</button></div>
+    </div>
+    <div>
+      <p class="eyebrow" style="color:#8FD4FF">Machine Learning II · Module 5 · Neural networks</p>
+      <h1>Perceptron Lab</h1>
+    </div>
+    <p>One neuron, two inputs. Set its weights and bias by hand to draw a decision boundary, see how the loss reacts to each weight, then let the perceptron learning rule find the weights for you, one mistake at a time.</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>The perceptron rule runs live</span><span>Pairs with the neural networks session</span></div>
+  </div>
+</header>
+
+<nav class="tabsbar"><div class="wrap" role="tablist" aria-label="Demos">
+  <button role="tab" data-t="weights" id="t-weights" aria-controls="p-weights" aria-selected="true"><span class="num">1</span>Weights &amp; bias</button>
+  <button role="tab" data-t="loss" id="t-loss" aria-controls="p-loss" aria-selected="false" tabindex="-1"><span class="num">2</span>Loss and the weights</button>
+  <button role="tab" data-t="learning" id="t-learning" aria-controls="p-learning" aria-selected="false" tabindex="-1"><span class="num">3</span>Perceptron learning rule</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ======================= 1 · WEIGHTS & BIAS ======================= -->
+<section class="lab" id="p-weights" role="tabpanel" aria-labelledby="t-weights">
+  <div class="labhead">
+    <p class="eyebrow">Demo 1 · The decision boundary</p>
+    <h2>What the weights and the bias do</h2>
+    <p class="lede">A perceptron computes a score <b>w₁·x + w₂·y + b</b> and predicts class +1 when the score is zero or more, −1 when it is negative. The line where the score is exactly zero is the decision boundary. The weights set its <b>angle</b>; the bias <b>shifts</b> it.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">1A</span>Move the line by hand</h3>
+    <div class="cols">
+      <div class="plotcard">
+        <h4>Two classes and your boundary</h4>
+        <canvas id="wb_cv" aria-label="Scatter of two classes with the decision boundary, the shaded predicted regions and the weight vector"></canvas>
+        <div class="legend">
+          <span><i class="key dot" style="background:var(--s1)"></i>Class −1</span>
+          <span><i class="key tri"></i>Class +1</span>
+          <span><i class="key" style="background:var(--brand)"></i>Boundary w·x + b = 0</span>
+          <span><i class="key" style="background:var(--k3)"></i>Weight vector w (points to the +1 side)</span>
+          <span><b style="color:var(--bad)">◯</b> Misclassified</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="wb_ctl"></div>
+        <div class="btnrow"><button class="b alt" type="button" id="wb_reset">Reset (poor boundary)</button><button class="b alt" type="button" id="wb_perfect">Perfect separator</button></div>
+        <div class="formula" id="wb_eq"></div>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat ok"><span class="k">Accuracy</span><span class="v" id="wb_acc">—</span></div>
+          <div class="stat no"><span class="k">Misclassified</span><span class="v" id="wb_mis">—</span></div>
+        </div>
+        <div class="verdict in" id="wb_verdict"></div>
+      </div>
+    </div>
+    <div class="task">
+      <h4>Try this</h4>
+      <ol>
+        <li>Start from the poor boundary and change only <b>b</b>. The line slides but never turns.</li>
+        <li>Now change only <b>w₁</b>. The line rotates. Which way does the purple arrow point?</li>
+        <li>Multiply all three numbers by −1. The line stays put but the classes swap sides. Why?</li>
+        <li>Try w₁ = 2, w₂ = 2, b = −12: the same line as the perfect separator. Scaling every parameter does not move the boundary.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 2 · LOSS ======================= -->
+<section class="lab" id="p-loss" role="tabpanel" aria-labelledby="t-loss" hidden>
+  <div class="labhead">
+    <p class="eyebrow">Demo 2 · Measuring the error</p>
+    <h2>How the loss reacts to each weight</h2>
+    <p class="lede">Count the misclassified points, divide by the total to get the error rate <b>r</b>, and square it: <b>L = r²</b>. The two charts below slice the loss along one weight at a time, holding the other parameters fixed. Zero loss means perfect separation.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">2A</span>Separate the classes</h3>
+    <div class="cols">
+      <div class="plotcard">
+        <h4>Feature space · boundary w₁x₁ + w₂x₂ + b = 0</h4>
+        <canvas id="ls_cv" aria-label="Two classes in feature space with the decision boundary"></canvas>
+        <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>Class B (−1)</span><span><i class="key tri"></i>Class A (+1)</span><span><i class="key" style="background:var(--brand)"></i>Boundary</span><span><b style="color:var(--bad)">◯</b> Misclassified</span></div>
+      </div>
+      <div class="panel">
+        <div id="ls_ctl"></div>
+        <div class="stats">
+          <div class="stat no"><span class="k">Misclassified</span><span class="v" id="ls_mis">—</span></div>
+          <div class="stat"><span class="k">Error rate r</span><span class="v" id="ls_r">—</span></div>
+          <div class="stat hi"><span class="k">Loss L = r²</span><span class="v" id="ls_L">—</span></div>
+        </div>
+        <h4 style="margin:14px 0 8px">Accuracy</h4>
+        <div class="imp" id="ls_acc"></div>
+        <p class="cap">Tip: w₁ = 1, w₂ = 1, b ≈ 0 gives the line x₁ + x₂ = 0, which separates the two classes perfectly.</p>
+      </div>
+    </div>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">2B</span>The loss along each weight</h3>
+    <div class="duo">
+      <div class="plotcard"><h4>Loss against w₁ (w₂ and b fixed)</h4><canvas id="ls_c1" aria-label="Loss as a function of w1"></canvas></div>
+      <div class="plotcard"><h4>Loss against w₂ (w₁ and b fixed)</h4><canvas id="ls_c2" aria-label="Loss as a function of w2"></canvas></div>
+    </div>
+    <div class="verdict in" id="ls_verdict"></div>
+    <div class="task">
+      <h4>What to notice</h4>
+      <ol>
+        <li>The loss is a <b>staircase</b>: it only changes when a point crosses the boundary. Between steps it is flat.</li>
+        <li>A flat curve has zero slope, so it gives no hint about which way to move. That is why neural networks train on smooth losses (log-loss, squared error) instead.</li>
+        <li>Many different weights reach zero loss. Any line that separates the classes is “perfect” by this measure.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 3 · PERCEPTRON LEARNING ======================= -->
+<section class="lab" id="p-learning" role="tabpanel" aria-labelledby="t-learning" hidden>
+  <div class="labhead">
+    <p class="eyebrow">Demo 3 · Learning from mistakes</p>
+    <h2>The perceptron learning rule</h2>
+    <p class="lede">Pick a training point at random. If the perceptron gets it right, do nothing. If it gets it wrong, nudge the weights towards it: <b>w ← w + η·y·x</b> and <b>b ← b + η<sub>b</sub>·y</b>, with labels y = ±1. Repeat until no point is misclassified.</p>
+  </div>
+  <div class="part">
+    <h3 class="parth"><span class="pn">3A</span>Step through the updates</h3>
+    <div class="cols">
+      <div>
+        <div class="plotcard">
+          <h4>Dataset and current boundary · click to add a point</h4>
+          <canvas id="pl_cv" class="hov" aria-label="Training points, the current decision boundary and the weight vector. Click to add a point."></canvas>
+          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>Class −1</span><span><i class="key tri"></i>Class +1</span><span><i class="key dash" style="color:var(--brand)"></i>Boundary</span><span><i class="key" style="background:var(--k3)"></i>Direction of w</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>Point just sampled</span><span id="pl_movl" hidden><i class="key dot" style="background:none;border:2px dashed var(--ink-2)"></i>Moved point</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ctl"><span class="lbl" id="pl_datal">Data</span>
+          <div class="seg" id="pl_data" role="group" aria-labelledby="pl_datal"><button type="button" data-v="sep" aria-pressed="true">Separable</button><button type="button" data-v="over" aria-pressed="false">Slight overlap</button></div>
+          <span class="hint" id="pl_datah"></span>
+        </div>
+        <div id="pl_ctl"></div>
+        <div class="btnrow">
+          <button class="b" type="button" id="pl_step">Step</button>
+          <button class="b" type="button" id="pl_run">Run</button>
+          <button class="b alt" type="button" id="pl_reset">Reset weights</button>
+          <button class="b alt" type="button" id="pl_rand">New data</button>
+        </div>
+        <div class="verdict in" id="pl_status" aria-live="polite"></div>
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span class="k">w = (w₁, w₂)</span><span class="v" id="pl_w">—</span><span class="s" id="pl_n"></span></div>
+          <div class="stat"><span class="k">b</span><span class="v" id="pl_b">—</span></div>
+          <div class="stat"><span class="k">Accuracy</span><span class="v" id="pl_acc">—</span><span class="s" id="pl_mis"></span></div>
+          <div class="stat"><span class="k">Epoch</span><span class="v" id="pl_ep">0</span><span class="s">1 epoch = N random steps</span></div>
+        </div>
+        <span class="codeh">Epoch summaries (newest first)</span>
+        <div class="logbox" id="pl_log" aria-live="polite" aria-label="Epoch summaries"></div>
+      </div>
+    </div>
+    <div class="task">
+      <h4>Rules of the update</h4>
+      <ol>
+        <li><b>False negative</b> (predicted −1, truly +1): add the point’s features to w and increase b.</li>
+        <li><b>False positive</b> (predicted +1, truly −1): subtract the features and decrease b.</li>
+        <li><b>Correct</b>: no update. If the data are linearly separable, the rule is guaranteed to converge in the end; the epoch limit may stop a run before that.</li>
+        <li>Try a large η and a tiny η. Does it change <i>whether</i> the rule converges, or only <i>how</i> it gets there?</li>
+        <li>Switch the data to <b>Slight overlap</b>: one point moves into the edge of the other group. Set the delay to 0 and press <b>Run</b>. Does the boundary ever settle? Watch the accuracy, and compare the mistakes at the end with the fewest seen on the way.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot"><div class="wrap"><span>Machine Learning II · IE University · Perceptron lab</span><span>Data are simulated. Every update runs live in your browser.</span></div></footer>
+
+<script src="../assets/lab.js"></script>
+<script>
+"use strict";
+{
+const { $, clamp, f2, pct, C, FONT, frame, line, vmark, mark, text, pos, sl, val, setVal, onSl, seg, segVal, verdict } = Lab;
+const POS = () => C('--s2'), NEG = () => C('--s1');
+/* draw the line w1·x + w2·y + b = 0 inside the plot P */
+function boundary(x, P, w1, w2, b, col, lw = 2.5, dash) {
+  const [x0, x1] = P.xr, [y0, y1] = P.yr, pts = [];
+  if (Math.abs(w2) > 1e-9) { pts.push([x0, -(w1 * x0 + b) / w2], [x1, -(w1 * x1 + b) / w2]); }
+  else if (Math.abs(w1) > 1e-9) { const xv = -b / w1; pts.push([xv, y0], [xv, y1]); }
+  if (!pts.length) return;
+  x.save(); x.beginPath(); x.rect(P.l, P.t, P.pw, P.ph); x.clip();
+  x.strokeStyle = col; x.lineWidth = lw; if (dash) x.setLineDash(dash);
+  x.beginPath(); x.moveTo(P.X(pts[0][0]), P.Y(pts[0][1])); x.lineTo(P.X(pts[1][0]), P.Y(pts[1][1])); x.stroke(); x.restore();
+}
+/* shade the half-planes by predicted class: whole plot in the −1 colour, then the clipped +1 half-plane */
+function regions(x, P, w1, w2, b) {
+  const [x0, x1] = P.xr, [y0, y1] = P.yr, sc = (u, v) => w1 * u + w2 * v + b;
+  x.fillStyle = Lab.alpha(C('--p0'), .55); x.fillRect(P.l, P.t, P.pw, P.ph);
+  const box = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], poly = [];
+  for (let i = 0; i < 4; i++) {
+    const A = box[i], B = box[(i + 1) % 4], sa = sc(...A), sb = sc(...B);
+    if (sa >= 0) poly.push(A);
+    if ((sa >= 0) !== (sb >= 0)) { const t = sa / (sa - sb); poly.push([A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])]); }
+  }
+  if (poly.length < 3) return;
+  x.fillStyle = C('--surface'); x.beginPath(); poly.forEach((p, i) => i ? x.lineTo(P.X(p[0]), P.Y(p[1])) : x.moveTo(P.X(p[0]), P.Y(p[1]))); x.closePath(); x.fill();
+  x.fillStyle = Lab.alpha(C('--p1'), .55); x.fill();
+}
+function arrow(x, x0, y0, x1, y1, col) {
+  const a = Math.atan2(y1 - y0, x1 - x0), hl = 10;
+  x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2.5; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x1 - hl * Math.cos(a - .45), y1 - hl * Math.sin(a - .45)); x.lineTo(x1 - hl * Math.cos(a + .45), y1 - hl * Math.sin(a + .45)); x.closePath(); x.fill();
+}
+const sq = (id, xr, yr, maxH = 480) => { const c = $('#' + id), w = Math.max(240, c.clientWidth), m = { l: 38, r: 12, t: 10, b: 34 }, pw = w - m.l - m.r, h = Math.round(Math.min(maxH, pw * (yr[1] - yr[0]) / (xr[1] - xr[0]) + m.t + m.b)); return frame(id, h, xr, yr, { equal: true, m, xgrid: true }); };
+const eqText = (w1, w2, b) => { const t = (v, s, first) => `${v < 0 ? '−' : (first ? '' : '+')} ${Math.abs(v).toFixed(2)}${s}`; return `${t(w1, '·x', true)} ${t(w2, '·y')} ${t(b, '')} = 0`; };
+
+/* weight vector: starts on the boundary, at the point closest to (cx, cy), and points to the +1 side */
+function weightArrow(x, P, w1, w2, b, cx, cy, len) {
+  const n2 = w1 * w1 + w2 * w2; if (n2 < 1e-12) return;
+  const s = (w1 * cx + w2 * cy + b) / n2, fx = cx - s * w1, fy = cy - s * w2, L = len / Math.sqrt(n2);
+  if (fx < P.xr[0] || fx > P.xr[1] || fy < P.yr[0] || fy > P.yr[1]) return;
+  x.save(); x.beginPath(); x.rect(P.l, P.t, P.pw, P.ph); x.clip(); arrow(x, P.X(fx), P.Y(fy), P.X(fx + w1 * L), P.Y(fy + w2 * L), C('--k3')); x.restore();
+}
+/* write "predicted ±1" in the corner that lies deepest inside each region */
+function sideLabels(x, P, w1, w2, b) {
+  const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => ({ i, j, s: w1 * P.xr[i] + w2 * P.yr[j] + b })).sort((p, q) => q.s - p.s);
+  const put = (o, t) => text(x, t, o.i ? P.l + P.pw - 8 : P.l + 8, o.j ? P.t + 18 : P.t + P.ph - 10, { align: o.i ? 'right' : 'left', col: C('--ink-2') });
+  if (c[0].s >= 0) put(c[0], 'predicted +1');
+  if (c[3].s < 0) put(c[3], 'predicted −1');
+}
+
+/* =============== 1 · WEIGHTS & BIAS =============== */
+{
+  const pts = [];
+  for (let i = 0; i < 20; i++) pts.push({ x: 4.6 + (i % 5) * .35 + Math.sin(i * .7) * .15, y: 4.7 + Math.floor(i / 5) * .35 + Math.cos(i * .8) * .15, label: 1 });
+  for (let i = 0; i < 20; i++) pts.push({ x: .9 + (i % 5) * .3 + Math.sin(i * 1.1) * .12, y: .9 + Math.floor(i / 5) * .3 + Math.cos(i * 1) * .12, label: -1 });
+  const ctl = (id, label, min, max, v) => `<div class="ctl"><label for="${id}">${label}<input class="numv" type="number" id="${id}_n" step="0.1" value="${v}" aria-label="${label} value"></label><input type="range" id="${id}" min="${min}" max="${max}" step="0.1" value="${v}"></div>`;
+  $('#wb_ctl').innerHTML = ctl('wb_w1', 'Weight w₁', -10, 10, .3) + ctl('wb_w2', 'Weight w₂', -10, 10, .3) + ctl('wb_b', 'Bias b', -12, 12, 0);
+  const ids = ['wb_w1', 'wb_w2', 'wb_b'];
+  ids.forEach(id => {
+    $('#' + id).addEventListener('input', () => { $('#' + id + '_n').value = $('#' + id).value; draw(); });
+    $('#' + id + '_n').addEventListener('input', () => { const v = parseFloat($('#' + id + '_n').value); if (Number.isFinite(v)) { $('#' + id).value = v; draw(); } });
+  });
+  const get = id => { const v = parseFloat($('#' + id + '_n').value); return Number.isFinite(v) ? v : +$('#' + id).value; };
+  const set = (a, b, c) => { [a, b, c].forEach((v, i) => { $('#' + ids[i]).value = v; $('#' + ids[i] + '_n').value = v; }); draw(); };
+  $('#wb_reset').onclick = () => set(.3, .3, 0);
+  $('#wb_perfect').onclick = () => set(1, 1, -6);
+  function draw() {
+    const w1 = get('wb_w1'), w2 = get('wb_w2'), b = get('wb_b');
+    const P = sq('wb_cv', [-1, 8], [-1, 8]), x = P.x;
+    regions(x, P, w1, w2, b);
+    x.strokeStyle = C('--line-2'); x.lineWidth = 1.2; x.beginPath(); x.moveTo(P.X(0), P.t); x.lineTo(P.X(0), P.t + P.ph); x.moveTo(P.l, P.Y(0)); x.lineTo(P.l + P.pw, P.Y(0)); x.stroke();
+    boundary(x, P, w1, w2, b, C('--brand'), 3);
+    weightArrow(x, P, w1, w2, b, 3.5, 3.5, 1.4);
+    let ok = 0;
+    pts.forEach(p => {
+      const pred = w1 * p.x + w2 * p.y + b >= 0 ? 1 : -1, mis = pred !== p.label; if (!mis) ok++;
+      x.lineWidth = 1; mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
+      if (mis) { x.lineWidth = 2; x.strokeStyle = C('--bad'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 9, 0, 7); x.stroke(); }
+    });
+    sideLabels(x, P, w1, w2, b);
+    $('#wb_eq').innerHTML = `<b>Score</b>     s = w₁·x + w₂·y + b\n<b>Boundary</b>  ${eqText(w1, w2, b)}\n<b>Predict</b>   +1 if s ≥ 0, otherwise −1`;
+    const n = pts.length; $('#wb_acc').textContent = pct(ok / n); $('#wb_mis').textContent = `${n - ok} of ${n}`;
+    if (ok === n) verdict('wb_verdict', 'ok', `<span class="ic">✓ Perfect separation.</span> Every point is on its own side of the line.`);
+    else if (ok === 0) verdict('wb_verdict', 'no', `<span class="ic">✕ Every point is wrong.</span> The line may be fine but the sides are swapped: flip the signs of w₁, w₂ and b.`);
+    else verdict('wb_verdict', 'wa', `<span class="ic">⚠ ${n - ok} point${n - ok > 1 ? 's are' : ' is'} on the wrong side.</span> Rotate the line with the weights or slide it with the bias.`);
+  }
+  Lab.demo('weights', { render: draw });
+}
+
+/* =============== 2 · LOSS =============== */
+{
+  const A = [[.5, .2], [.8, .4], [1.1, .1], [.9, .6], [1.2, .5], [.6, .9], [.7, .8], [.4, 1.2], [1.4, .2], [.3, 1], [1.3, .4], [.9, .7], [.6, .6], [1.5, .1], [-.1, .6], [.2, .4]];
+  const D = A.map(p => ({ x: p[0], y: p[1], y0: 1 })).concat(A.map(p => ({ x: -p[0], y: -p[1], y0: -1 })));
+  $('#ls_ctl').innerHTML = sl('ls_w1', 'w₁', -3, 3, .01, 1, v => v.toFixed(2)) + sl('ls_w2', 'w₂', -3, 3, .01, 1, v => v.toFixed(2)) + sl('ls_b', 'b', -6, 6, .01, 0, v => v.toFixed(2));
+  const rate = (w1, w2, b) => D.reduce((m, d) => m + ((w1 * d.x + w2 * d.y + b >= 0 ? 1 : -1) !== d.y0), 0) / D.length;
+  function curve(id, which, w1, w2, b) {
+    const ws = Array.from({ length: 241 }, (_, i) => -3 + i * .025), Ls = ws.map(w => { const r = which === 1 ? rate(w, w2, b) : rate(w1, w, b); return r * r; });
+    const E = frame(id, 230, [-3, 3], [0, 1], { xl: which === 1 ? 'w₁' : 'w₂', yl: 'Loss L = r²' });
+    line(E.x, E, ws, Ls, C('--ink-3'), 2);
+    const cur = which === 1 ? w1 : w2, r = rate(w1, w2, b), L = r * r;
+    vmark(E.x, E, cur);
+    mark(E.x, E.X(cur), E.Y(L), 'dot', L === 0 ? C('--good') : C('--s2'), 7, C('--surface'));
+    curve.min = Math.min(curve.min, ...Ls);
+    text(E.x, `${which === 1 ? 'w₁' : 'w₂'} = ${cur.toFixed(2)} · L = ${L.toFixed(3)}`, clamp(E.X(cur), E.l + 90, E.l + E.pw - 90), Math.max(E.t + 14, E.Y(L) - 12), { align: 'center', col: C('--ink'), w: 800 });
+  }
+  function draw() {
+    const w1 = val('ls_w1'), w2 = val('ls_w2'), b = val('ls_b');
+    const P = sq('ls_cv', [-2, 2], [-1.7, 1.7], 440), x = P.x;
+    regions(x, P, w1, w2, b);
+    boundary(x, P, w1, w2, b, C('--brand'), 3);
+    let mis = 0, ca = 0, cb = 0;
+    D.forEach(d => {
+      const ok = (w1 * d.x + w2 * d.y + b >= 0 ? 1 : -1) === d.y0; if (!ok) mis++; else if (d.y0 > 0) ca++; else cb++;
+      x.lineWidth = 1; mark(x, P.X(d.x), P.Y(d.y), d.y0 > 0 ? 'tri' : 'dot', d.y0 > 0 ? POS() : NEG(), 5, C('--surface'));
+      if (!ok) { x.lineWidth = 2; x.strokeStyle = C('--bad'); x.beginPath(); x.arc(P.X(d.x), P.Y(d.y), 9, 0, 7); x.stroke(); }
+    });
+    const r = mis / D.length, n = D.length / 2;
+    $('#ls_mis').textContent = `${mis} of ${D.length}`; $('#ls_r').textContent = r.toFixed(2); $('#ls_L').textContent = (r * r).toFixed(3);
+    const bar = (lb, v) => `<div class="r" style="grid-template-columns:70px minmax(0,1fr) 50px"><span>${lb}</span><span class="bar"><i style="width:${v * 100}%;background:${v >= .999 ? 'var(--good)' : 'var(--brand-2)'}"></i></span><span class="val">${Math.round(v * 100)}%</span></div>`;
+    $('#ls_acc').innerHTML = bar('Overall', 1 - r) + bar('Class A', ca / n) + bar('Class B', cb / n);
+    curve.min = 1; curve("ls_c1", 1, w1, w2, b); curve("ls_c2", 2, w1, w2, b);
+    if (mis === 0) verdict('ls_verdict', 'ok', `<span class="ic">✓ Zero loss.</span> The boundary ${eqText(w1, w2, b)} separates the classes perfectly. Notice how wide the flat zero region is on each curve.`);
+    else verdict('ls_verdict', 'in', `<b>${mis}</b> misclassified → r = ${r.toFixed(2)}, L = ${(r * r).toFixed(3)}. ` + (curve.min === 0 ? 'At least one of the curves reaches zero: move that weight to the flat stretch at the bottom.' : `Neither curve reaches zero: changing one weight alone gets no lower than L = ${curve.min.toFixed(3)}. Change another parameter first; try b closer to 0.`));
+  }
+  ['ls_w1', 'ls_w2', 'ls_b'].forEach(id => onSl(id, draw));
+  Lab.demo('loss', { render: draw });
+}
+
+/* =============== 3 · PERCEPTRON LEARNING =============== */
+{
+  const XR = [0, 10], YR = [0, 11.5];
+  let data = [], w = { x: 0, y: 0 }, b = 0, curIdx = -1, epoch = 0, stepsIn = 0, acc0 = null, running = false, P = null;
+  $('#pl_ctl').innerHTML = sl('pl_eta', 'Learning rate η (weights)', .01, 1, .01, .2, v => v.toFixed(2)) + sl('pl_etab', 'Learning rate for the bias', .1, 2, .1, 1, v => v.toFixed(1)) +
+    sl('pl_max', 'Max epochs per run', 5, 200, 5, 50, v => v) + sl('pl_delay', 'Delay per step', 0, 300, 10, 30, v => v + ' ms');
+  const resetAcc = () => ({ dw: [0, 0], db: 0, mistakes: 0 });
+  /* The classes lie on either side of the line y = 1.05x, and no point comes closer to it than MARGIN,
+     so a separating line always exists. */
+  const SLOPE = 1.05, MARGIN = .3, gapTo = (x, y) => (y - SLOPE * x) / Math.hypot(1, SLOPE);
+  function makeData() {
+    const out = [], h = Math.hypot(1, SLOPE);
+    for (let i = 0; i < 24; i++) for (const s of [1, -1]) {
+      const t = 1 + Math.random() * 8.3, d = MARGIN + Math.random() * (.25 + .07 * t);
+      out.push({ x: t - s * d * SLOPE / h, y: SLOPE * t + s * d / h, label: s });
+    }
+    return out;
+  }
+  /* "Slight overlap": one point crosses the gap and stops just inside the edge of the other group.
+     A point inside the convex hull of the other class cannot be separated from it by any line. */
+  let moved = null, best = Infinity;   // moved = { i, x, y }: which point, and where it was
+  const overlap = () => segVal('pl_data') === 'over';
+  function hull(pts) {
+    const q = [...pts].sort((a, c) => a.x - c.x || a.y - c.y), cr = (o, a, c) => (a.x - o.x) * (c.y - o.y) - (a.y - o.y) * (c.x - o.x);
+    const half = L => { const H = []; for (const p of L) { while (H.length > 1 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+    return half(q).concat(half(q.reverse()));   // counter-clockwise
+  }
+  const depth = (H, p) => Math.min(...H.map((a, i) => { const c = H[(i + 1) % H.length]; return ((c.x - a.x) * (p.y - a.y) - (c.y - a.y) * (p.x - a.x)) / Math.hypot(c.x - a.x, c.y - a.y); }));
+  function movePoint() {
+    const h = Math.hypot(1, SLOPE), first = Math.random() < .5 ? 1 : -1;
+    for (const [lo, hi, clear] of [[3, 7.5, .35], [1, 9.5, 0]]) for (const s of [first, -first]) {
+      const other = data.filter(p => p.label !== s), H = hull(other); let pick = null;
+      data.forEach((p, i) => {
+        if (p.label !== s) return;
+        const g = gapTo(p.x, p.y), t = p.x + g * SLOPE / h; if (t < lo || t > hi) return;
+        for (let d = MARGIN; d < 2; d += .04) {
+          const q = { x: t + s * d * SLOPE / h, y: SLOPE * t - s * d / h };
+          if (depth(H, q) < .15 || other.some(o => Math.hypot(o.x - q.x, o.y - q.y) < clear)) continue;
+          if (!pick || d < pick.d) pick = { i, d, q }; break;
+        }
+      });
+      if (pick) { const p = data[pick.i]; moved = { i: pick.i, x: p.x, y: p.y }; p.x = pick.q.x; p.y = pick.q.y; return; }
+    }
+  }
+  function putBack() { if (moved) { data[moved.i].x = moved.x; data[moved.i].y = moved.y; moved = null; } }
+  function applyMode() { putBack(); if (overlap()) movePoint(); $('#pl_movl').hidden = !moved; $('#pl_datah').textContent = moved ? 'One point sits just inside the other group, so every line gets at least one point wrong.' : 'A straight line can separate the two groups perfectly.'; }
+  const score = p => w.x * p.x + w.y * p.y + b;
+  const mistakes = () => data.reduce((m, p) => m + ((score(p) > 0 ? 1 : score(p) < 0 ? -1 : 0) !== p.label), 0);
+  function status(cls, html) { verdict('pl_status', cls, html); }
+  function stats() {
+    const m = mistakes(), n = data.length; if (epoch || stepsIn) best = Math.min(best, m);
+    $('#pl_w').textContent = `(${w.x.toFixed(2)}, ${w.y.toFixed(2)})`; $('#pl_n').textContent = `‖w‖ = ${Math.hypot(w.x, w.y).toFixed(2)}`;
+    $('#pl_b').textContent = b.toFixed(2); $('#pl_acc').textContent = pct(n ? (n - m) / n : 0); $('#pl_mis').textContent = `${m} of ${n} misclassified` + (moved && best < Infinity ? ` · fewest so far: ${best}` : ''); $('#pl_ep').textContent = epoch;
+  }
+  function log(txt, mut) { const el = document.createElement('div'); if (mut) el.className = 'mut'; el.textContent = txt; const L = $('#pl_log'); L.prepend(el); while (L.children.length > 80) L.lastChild.remove(); }
+  function draw() {
+    const c = $('#pl_cv'), wdt = Math.max(240, c.clientWidth), m = { l: 38, r: 12, t: 10, b: 34 };
+    P = frame('pl_cv', Math.round(Math.min(540, (wdt - m.l - m.r) * 1.15 + m.t + m.b)), XR, YR, { equal: true, m, xgrid: true, xt: [0, 2, 4, 6, 8, 10], yt: [0, 2, 4, 6, 8, 10] });
+    const x = P.x;
+    if (Math.hypot(w.x, w.y) > 1e-9) { regions(x, P, w.x, w.y, b); boundary(x, P, w.x, w.y, b, C('--brand'), 2.5, [7, 5]); { weightArrow(x, P, w.x, w.y, b, 5, 5.5, 1.6); } }
+    data.forEach((p, i) => {
+      x.lineWidth = 1; mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
+      if (moved && i === moved.i) { x.save(); x.setLineDash([4, 3]); x.lineWidth = 2; x.strokeStyle = C('--ink-2'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 14, 0, 7); x.stroke(); x.restore(); }
+      if (i === curIdx) { x.lineWidth = 2.5; x.strokeStyle = C('--ink'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 10, 0, 7); x.stroke(); }
+    });
+    stats();
+  }
+  function stepOnce() {
+    if (!data.length) return;
+    const eta = val('pl_eta'), etab = val('pl_etab');
+    curIdx = Math.floor(Math.random() * data.length);
+    const p = data[curIdx], y = p.label, s = score(p), pred = s > 0 ? 1 : s < 0 ? -1 : -y; // exactly on the line counts as a mistake
+    if (pred !== y) {
+      const d0 = eta * y * p.x, d1 = eta * y * p.y, db = etab * y;
+      w.x += d0; w.y += d1; b += db;
+      acc0.dw[0] += d0; acc0.dw[1] += d1; acc0.db += db; acc0.mistakes++;
+      status(y > 0 ? 'wa' : 'no', `<span class="ic">${y > 0 ? 'False negative' : 'False positive'}</span> (predicted ${pred > 0 ? '+1' : '−1'}, truly ${y > 0 ? '+1' : '−1'}) → ${y > 0 ? 'add' : 'subtract'} the features and ${y > 0 ? 'increase' : 'decrease'} the bias: Δw = (${d0.toFixed(2)}, ${d1.toFixed(2)}), Δb = ${db.toFixed(2)}.`);
+    } else status('ok', `<span class="ic">✓ Correct</span> (score ${s.toFixed(2)}, predicted ${y > 0 ? '+1' : '−1'}) → no update.`);
+    if (++stepsIn >= data.length) {
+      log(`Epoch ${String(epoch).padStart(3)}: Δw=[${acc0.dw[0].toFixed(3)}, ${acc0.dw[1].toFixed(3)}], Δb=${acc0.db.toFixed(3)}, mistakes=${acc0.mistakes}`);
+      if (!mistakes()) log(`No mistakes after epoch ${epoch} → converged.`, true);
+      epoch++; stepsIn = 0; acc0 = resetAcc();
+    }
+    draw();
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let runId = 0; // each run has its own number, so an old loop still sleeping cannot carry on beside a new one
+  function stopRun() { runId++; running = false; $('#pl_run').textContent = 'Run'; }
+  const done = () => status('ok', `<span class="ic">✓ Converged:</span> no point is misclassified after ${epoch} full epoch${epoch === 1 ? '' : 's'} and ${stepsIn} step${stepsIn === 1 ? '' : 's'}. More steps would change nothing.`);
+  async function run() {
+    if (running) { stopRun(); return; }
+    if (!mistakes()) { done(); return; }
+    const id = ++runId, start = epoch, maxE = val('pl_max'); running = true; $('#pl_run').textContent = 'Stop';
+    while (id === runId) {
+      stepOnce();
+      if (!mistakes()) { done(); stopRun(); break; }
+      if (epoch - start >= maxE) { log(`Stopped after ${maxE} epochs.`, true); status('wa', `<span class="ic">⚠ Stopped at the limit</span> of ${maxE} epochs with ${mistakes()} point${mistakes() === 1 ? '' : 's'} still wrong. ` + (moved ? `The fewest at any step was ${best}. No line can reach zero here, so the rule never settles: each mistake moves the boundary again. In practice you would keep the best weights seen.` : 'The data are separable, so it would get there: press Run again.')); stopRun(); break; }
+      await sleep(val('pl_delay'));
+    }
+  }
+  function resetW(msg) { stopRun(); w = { x: 0, y: 0 }; b = 0; curIdx = -1; epoch = 0; stepsIn = 0; best = Infinity; acc0 = resetAcc(); $('#pl_log').innerHTML = ''; status('in', msg || 'Weights reset to w = (0, 0), b = 0. Press <b>Step</b> to sample one point.'); draw(); }
+  $('#pl_step').onclick = () => { stopRun(); stepOnce(); };
+  $('#pl_run').onclick = run;
+  $('#pl_reset').onclick = () => resetW();
+  $('#pl_rand').onclick = () => { moved = null; data = makeData(); applyMode(); resetW(moved ? 'New dataset with one point inside the other group. Weights reset to zero.' : 'New linearly separable dataset. Weights reset to zero.'); };
+  seg('pl_data', () => { applyMode(); resetW(moved ? 'Same data, but the point in the dashed circle has crossed into the other group. Weights reset to zero.' : 'The moved point is back in its own group. Weights reset to zero.'); });
+  $('#pl_cv').addEventListener('click', e => {
+    if (!P) return; const [px, py] = pos(e, P.c), xv = P.iX(px), yv = P.iY(py);
+    if (xv < XR[0] || xv > XR[1] || yv < YR[0] || yv > YR[1]) return;
+    const g = gapTo(xv, yv), lbl = g > 0 ? 1 : -1;
+    if (Math.abs(g) < MARGIN) { status('wa', '<span class="ic">⚠ Too close.</span> ' + (moved ? 'Only the moved point should overlap here.' : 'A point there could make the classes impossible to separate with a line.') + ' Click further from the gap between them.'); return; }
+    data.push({ x: xv, y: yv, label: lbl }); best = Infinity;
+    status('in', `Added a point at (${xv.toFixed(2)}, ${yv.toFixed(2)}) with label ${lbl > 0 ? '+1' : '−1'}.`); draw();
+  });
+  Lab.demo('learning', { init() { data = makeData(); applyMode(); resetW('Ready. Initial w = (0, 0), b = 0. Each step samples one point at random.'); }, render: draw, leave: stopRun });
+}
+
+Lab.start();
+}
+</script>
+</body>
+</html>

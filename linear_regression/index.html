@@ -98,7 +98,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .labhead{max-width:70ch;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
 .labhead .lede{font-family:var(--ed);font-size:19px;line-height:1.5;color:var(--ink-2)}
 .cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;align-items:start}
-@media (max-width:860px){.cols{grid-template-columns:1fr}}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
 .plotcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;box-shadow:var(--shadow)}
 .plotcard + .plotcard{margin-top:14px}
@@ -183,15 +183,23 @@ td.num{text-align:right}
 
 </head>
 <body>
+<style>
+.mast .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mast .tools{display:flex;gap:8px;flex-wrap:wrap}
+.mast .tools a{font:800 13px var(--ui);letter-spacing:.02em;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:7px;padding:8px 13px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.mast .tools a:hover{background:rgba(255,255,255,.12)}
+.mast .tools a:focus-visible{outline-color:#BDE8FF}
+.mast p.eyebrow{max-width:none;font-family:var(--ui);font-size:12px;line-height:1.4}
+</style>
 <header class="mast">
   <div class="wrap">
-    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University">
+    <div class="top"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjUwIiBoZWlnaHQ9IjIxMyIgdmlld0JveD0iMCAwIDI1MCAyMTMiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMF84NTZfODkpIj4KPHBhdGggZD0iTTk5LjMwNzQgNDguNDA1NUM3MS4xNjI5IDQ4LjQwNTUgNDguMzUwNiA3MS4yMjg3IDQ4LjM1MDYgOTkuMzg2M1YxMDAuMDUzQzQ4LjM1MDYgMTI5Ljk1NSA3Mi41NDcyIDE1NC4xNjMgMTAyLjQzNCAxNTQuMTYzQzEyMC4zNzcgMTU0LjE2MyAxMzYuMjE3IDE0NS40NDQgMTQ2LjA2IDEzMi4wMDZMMTI1LjA5MyAxMTYuNDY2QzEyMC44MzggMTI0LjQ2NyAxMTIuNDMxIDEyOS45NTUgMTAyLjc0MiAxMjkuOTU1QzkwLjg0ODUgMTI5Ljk1NSA4MC45MDMzIDEyMS43NDkgNzguMTg2MiAxMTAuNzIxSDE0OC45MzFDMTQ4Ljk4MiAxMTAuNjE5IDE0OC45ODIgMTEwLjU2OCAxNDkuMDMzIDExMC40NjVDMTQ5LjEzNiAxMDkuOTUyIDE0OS4yOSAxMDkuNDM5IDE0OS4zNDEgMTA4LjkyNkMxNDkuOTA1IDEwNS44NDkgMTUwLjIxMiAxMDIuNjE4IDE1MC4yMTIgOTkuMzg2M0MxNTAuMjY0IDcxLjIyODcgMTI3LjQ1MSA0OC40MDU1IDk5LjMwNzQgNDguNDA1NVpNODAuNTk1OCA4Ny43OTUyQzgzLjAwNTQgNzkuMjgxNSA5MC43OTcyIDczLjAyMzkgMTAwLjA3NiA3My4wMjM5QzEwOS4zNTUgNzMuMDIzOSAxMTcuMTQ3IDc5LjI4MTUgMTE5LjU1NyA4Ny43OTUySDgwLjU5NThaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzguMTEyMyA0OC40MDU1SDMuNTQyNDhWMTU0LjE2M0gzOC4xMTIzVjQ4LjQwNTVaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjAuODc2IDQxLjM0MzFDMzIuMjk4NSA0MS4zNDMxIDQxLjU1ODIgMzIuMDgzNCA0MS41NTgyIDIwLjY2MUM0MS41NTgyIDkuMjM4NDkgMzIuMjk4NSAtMC4wMjEyNDAyIDIwLjg3NiAtMC4wMjEyNDAyQzkuNDUzNTggLTAuMDIxMjQwMiAwLjE5Mzg0OCA5LjIzODQ5IDAuMTkzODQ4IDIwLjY2MUMwLjE5Mzg0OCAzMi4wODM0IDkuNDUzNTggNDEuMzQzMSAyMC44NzYgNDEuMzQzMVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xLjYxNjcgMjAwLjUzOEMxLjYxNjcgMjA3LjQ3OSA2LjYzNzI1IDIxMi4xOTUgMTQuMTQ2MiAyMTIuMTk1QzIxLjYxMTIgMjEyLjE5NSAyNi42MzExIDIwNy40NzkgMjYuNjMxMSAyMDAuNTM4VjE4MC42NzVIMjAuOTk5NlYyMDAuNDk1QzIwLjk5OTYgMjA0LjY4NiAxOC4yNDk2IDIwNy4wNDMgMTQuMTAyMyAyMDcuMDQzQzkuOTU1MDYgMjA3LjA0MyA3LjI0ODIxIDIwNC42ODYgNy4yNDgyMSAyMDAuNTM4VjE4MC42NzVIMS42MTY3VjIwMC41MzhaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMzQuMDY5OCAyMTEuNjcxSDM5LjcwMTNWMTkzLjgxNkMzOS43MDEzIDE5MS45ODIgMzkuMzk1OSAxODkuMDE0IDM5LjM5NTkgMTg5LjAxNEgzOS40ODI4QzM5LjQ4MjggMTg5LjAxNCA0MC44ODAxIDE5Mi4wMjUgNDIuMDU4OSAxOTMuODE2TDUzLjgwMiAyMTEuNjcxSDU5LjM4OTdWMTgwLjY3NUg1My44MDJWMTk4LjU3NEM1My44MDIgMjAwLjQwOCA1NC4xMDc1IDIwMy4zNzYgNTQuMTA3NSAyMDMuMzc2SDU0LjAyMDVDNTQuMDIwNSAyMDMuMzc2IDUyLjYyMzIgMjAwLjM2NCA1MS40NDQ1IDE5OC41NzRMMzkuNzAxMyAxODAuNjc1SDM0LjA2OThWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik02Ny4yMzc4IDIxMS42NzFINzIuODY5M1YxODAuNjc1SDY3LjIzNzhWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik04OC4wNDMgMjExLjY3MUg5My42MzEzTDEwNC45MzggMTgwLjY3NUg5OC45MTM1TDkyLjA1OTQgMjAwLjg4OEM5MS40NDg1IDIwMi42NzcgOTAuOTI0NSAyMDUuNDI4IDkwLjg4MDcgMjA1LjQyOEg5MC43OTM3QzkwLjc0OTggMjA1LjQyOCA5MC4yMjU5IDIwMi42NzcgODkuNjE0OSAyMDAuODg4TDgyLjgwNDYgMTgwLjY3NUg3Ni43MzY4TDg4LjA0MyAyMTEuNjcxWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwOC44MDQgMjExLjY3MUgxMjguMDU2VjIwNi44MjVIMTE0LjQzNlYxOTguNDg2SDEyNC44NjlWMTkzLjY0MUgxMTQuNDM2VjE4NS41MjFIMTI3LjM1OFYxODAuNjc1SDEwOC44MDRWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMzMuOTE1IDIxMS42NzFIMTM5LjU0NlYyMDAuMTAySDE0NC45NTlMMTUxLjExNSAyMTEuNjcxSDE1Ny40MDFMMTUxLjAyNyAyMDAuMTAyQzE1MC40MTYgMTk5LjAxIDE0OS45OCAxOTguNTc0IDE0OS45OCAxOTguNTc0VjE5OC40ODZDMTUzLjI1NCAxOTcuMTc3IDE1NS4yMTggMTkzLjcyOCAxNTUuMjE4IDE5MC4wMThDMTU1LjIxOCAxODUuOTE0IDE1My4yNTQgMTgyLjk0NSAxNTAuMTU0IDE4MS41NDlDMTQ4LjgwMSAxODAuOTM3IDE0Ny4yNzMgMTgwLjY3NSAxNDMuOTExIDE4MC42NzVIMTMzLjkxNVYyMTEuNjcxWk0xMzkuNTQ2IDE5NS4yMTJWMTg1LjUyMUgxNDMuODI0QzE0OC4yMzMgMTg1LjUyMSAxNDkuNDk5IDE4Ny4zNTUgMTQ5LjQ5OSAxOTAuMzIzQzE0OS40OTkgMTkzLjQyMyAxNDcuNjIyIDE5NS4yMTIgMTQ0LjYxIDE5NS4yMTJIMTM5LjU0NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xNjAuMjkxIDIwNy45NkMxNjAuMjkxIDIwNy45NiAxNjQuMDg5IDIxMi4xOTUgMTcwLjk4NiAyMTIuMTk1QzE3Ny40NDcgMjEyLjE5NSAxODEuMjAxIDIwOC4wNDcgMTgxLjIwMSAyMDMuMTE0QzE4MS4yMDEgMTkzLjIwNCAxNjYuNjIxIDE5NC41NTggMTY2LjYyMSAxODkuMDU3QzE2Ni42MjEgMTg2Ljg3NSAxNjguNjczIDE4NS4zNDcgMTcxLjI5MiAxODUuMzQ3QzE3NS4xNzggMTg1LjM0NyAxNzguMTQ2IDE4OC4wNTMgMTc4LjE0NiAxODguMDUzTDE4MC41OTEgMTgzLjQ2OUMxODAuNTkxIDE4My40NjkgMTc3LjQ0NyAxODAuMTUxIDE3MS4zMzYgMTgwLjE1MUMxNjUuMzk5IDE4MC4xNTEgMTYwLjk0NiAxODMuOTkzIDE2MC45NDYgMTg5LjE0NUMxNjAuOTQ2IDE5OC42NjEgMTc1LjU3IDE5Ny43MDEgMTc1LjU3IDIwMy4yNDVDMTc1LjU3IDIwNS43NzcgMTczLjQzMSAyMDYuOTk5IDE3MS4wNzMgMjA2Ljk5OUMxNjYuNzA4IDIwNi45OTkgMTYzLjM0NyAyMDMuNzI1IDE2My4zNDcgMjAzLjcyNUwxNjAuMjkxIDIwNy45NloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xODYuODIxIDIxMS42NzFIMTkyLjQ1MlYxODAuNjc1SDE4Ni44MjFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMDYuNzEgMjExLjY3MUgyMTIuMzQxVjE4NS41MjFIMjIyLjUxM1YxODAuNjc1SDE5Ni41MzhWMTg1LjUyMUgyMDYuNzFWMjExLjY3MVoiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0yMzQuMzM2IDIxMS42NzFIMjM5Ljk2OFYxOTguNzA1TDI1MC4yNzEgMTgwLjY3NUgyNDMuODk3TDIzOS4wOTUgMTg5Ljc5OUMyMzguMDkxIDE5MS43MiAyMzcuMjE3IDE5My45NDcgMjM3LjIxNyAxOTMuOTQ3SDIzNy4xM0MyMzcuMDg2IDE5My45OSAyMzYuMjU3IDE5MS43MiAyMzUuMjUzIDE4OS43OTlMMjMwLjQwNyAxODAuNjc1SDIyNC4wMzRMMjM0LjMzNiAxOTguNzA1VjIxMS42NzFaIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxkZWZzPgo8Y2xpcFBhdGggaWQ9ImNsaXAwXzg1Nl84OSI+CjxyZWN0IHdpZHRoPSIyNTAiIGhlaWdodD0iMjEyLjMyOSIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K" alt="IE University"><div class="tools"><a href="../index.html">← All demos</a></div></div>
     <div>
       <p class="eyebrow" style="color:#8FD4FF">Machine Learning I · Session 12–15 · Double session</p>
       <h1>Regression Diagnostics Lab</h1>
     </div>
-    <p>Five sandboxes where you break a regression on purpose, watch what the coefficients do, and learn to read the damage off a residual plot. Then a diagnosis round, then the real wage data.</p>
-    <div class="meta"><span>Works in the browser · nothing to install</span><span>Pairs with <code style="background:#001a80;color:#BDE8FF">wage.xlsx</code></span></div>
+    <p>Five sandboxes where you break a regression on purpose, watch what the coefficients do, and learn to read the damage off a residual plot. Then a diagnosis round, and a short exercise that puts it all together: what is a flat worth?</p>
+    <div class="meta"><span>Works in the browser · nothing to install</span><span>Every regression is fitted live</span></div>
   </div>
 </header>
 
@@ -200,7 +208,7 @@ td.num{text-align:right}
     <div class="block"><span class="t">Block 1 · 40 min</span><span class="n">Residuals &amp; coefficients</span><span class="d">Theory, then Labs 1 and 2. Students find the log form themselves.</span></div>
     <div class="block"><span class="t">Block 2 · 45 min</span><span class="n">The three hypotheses</span><span class="d">Theory, then Labs 3, 4 and 5. One slider each.</span></div>
     <div class="block"><span class="t">Block 3 · 15 min</span><span class="n">Diagnosis round</span><span class="d">Six residual plots, teams call the pathology. Scored.</span></div>
-    <div class="block"><span class="t">Block 4 · 70 min</span><span class="n">The wage challenge</span><span class="d">Teams of 3–4 on the real data. Four rounds plus an optional fifth, one slide each.</span></div>
+    <div class="block"><span class="t">Block 4 · 25 min</span><span class="n">What is a flat worth?</span><span class="d">Pairs, five short questions, all in the browser. One sentence to hand in.</span></div>
   </div>
 </section>
 
@@ -211,7 +219,7 @@ td.num{text-align:right}
   <button role="tab" id="t-4" aria-controls="p-4" aria-selected="false"><span class="num">04</span>Multicollinearity</button>
   <button role="tab" id="t-5" aria-controls="p-5" aria-selected="false"><span class="num">05</span>Autocorrelation</button>
   <button role="tab" id="t-6" aria-controls="p-6" aria-selected="false"><span class="num">06</span>Diagnose it</button>
-  <button role="tab" id="t-7" aria-controls="p-7" aria-selected="false"><span class="num">07</span>Wage challenge</button>
+  <button role="tab" id="t-7" aria-controls="p-7" aria-selected="false"><span class="num">07</span>What is a flat worth?</button>
 </div></nav>
 
 <main class="wrap">
@@ -220,7 +228,7 @@ td.num{text-align:right}
 <section class="lab" role="tabpanel" id="p-1" aria-labelledby="t-1">
   <div class="labhead">
     <h2>Why squared residuals?</h2>
-    <p class="lede">Move the line by hand and try to beat least squares. The grey squares are the squared residuals: their total area is what OLS minimises.</p>
+    <p class="lede">Move the line by hand and try to beat least squares. The orange squares are the squared residuals: their total area is what OLS minimises.</p>
   </div>
   <div class="cols">
     <div>
@@ -236,7 +244,7 @@ td.num{text-align:right}
       <div class="plotcard">
         <h4>Total squared residual as you move the slope</h4>
         <canvas id="c1b" height="170" aria-label="Curve of the sum of squared residuals against the slope, with a marker at the current slope"></canvas>
-        <p class="cap">The curve is a parabola with one bottom. That is the whole reason OLS has a formula instead of a search.</p>
+        <p class="cap">The dashed line marks the best slope <em>for your current intercept</em>. The curve is a parabola with one bottom. That is the whole reason OLS has a formula instead of a search.</p>
       </div>
     </div>
     <div class="panel">
@@ -246,8 +254,8 @@ td.num{text-align:right}
         <span class="hint">Change in y for a one-unit change in x.</span>
       </div>
       <div class="ctl">
-        <label for="s1int">Intercept b₁ <span class="v" id="v1int">10.0</span></label>
-        <input type="range" id="s1int" min="-15" max="40" step="0.5" value="10">
+        <label for="s1int">Intercept b₁ <span class="v" id="v1int">10.00</span></label>
+        <input type="range" id="s1int" min="-15" max="40" step="0.05" value="10">
       </div>
       <div class="btnrow">
         <button class="b" id="b1fit">Snap to OLS</button>
@@ -259,13 +267,14 @@ td.num{text-align:right}
         <div class="stat ok"><span class="k">Best possible</span><span class="v" id="o1best">—</span></div>
         <div class="stat"><span class="k">Your R²</span><span class="v" id="o1r2">—</span></div>
         <div class="stat"><span class="k">Σ residuals</span><span class="v" id="o1sum">—</span></div>
+        <div class="stat"><span class="k">Σ |residuals|</span><span class="v" id="o1abs">—</span></div>
       </div>
       <div class="verdict wa" id="o1v">Drag the sliders and watch the squares.</div>
       <div class="task">
         <h4>Your turn</h4>
         <ol>
-          <li>Get the residuals to sum to zero without touching the slope. Is the line now the best one?</li>
-          <li>Find a line with a <em>lower</em> total residual than OLS but a higher squared total. Why does OLS not want it?</li>
+          <li>Use only the intercept to bring Σ residuals to (almost) zero. Is the line now the best one?</li>
+          <li>Press <b>Snap to OLS</b> and note Σ |residuals|. Now find a line with a <em>lower</em> Σ |residuals| but a higher SSR. Why does OLS not want it?</li>
           <li>Drag one point far from the rest. How much does the OLS line move, and which residual grew most?</li>
         </ol>
       </div>
@@ -507,7 +516,7 @@ td.num{text-align:right}
         <h4>Your turn</h4>
         <ol>
           <li>Record the false-alarm rate at ρ = 0, 0.5, 0.8 and 0.95. At what point would you stop trusting a p-value?</li>
-          <li>Durbin–Watson is 2(1 − tilt), using the tilt printed on the lagged-residual plot. Check it at three settings: it should match to two decimals.</li>
+          <li>Durbin–Watson is 2(1 − tilt), using the tilt printed on the lagged-residual plot. Check it at three settings. It is an approximation: the match is good, but not exact, because the first and last residuals enter the two formulas differently and there are only 60 of them.</li>
           <li>Now compare that tilt with ρ itself. At ρ = 0.9 the tilt is only about 0.78. The fitted line has absorbed part of the swing, so the residuals always look calmer than the errors really are. Which way does that bias your diagnosis?</li>
           <li>Slide ρ negative. False alarms fall <em>below</em> 5% and the series zig-zags. The test is now over-cautious, so what would it do to a trend that was genuinely there?</li>
           <li>Each run uses the same 60 dates. Why does the problem get worse as ρ rises even though the sample size never changes?</li>
@@ -532,105 +541,65 @@ td.num{text-align:right}
       <li>Two plots carry the same diagnosis. Do they call for the same fix?</li>
       <li>Which pathologies leave the coefficient itself unbiased and damage only the standard errors? Which one moves the coefficient?</li>
       <li>One plot's slope can be unbiased even though the model is plainly wrong. Which, and what is still broken about it?</li>
-      <li>Which one cannot occur in the wage data, and why?</li>
+      <li>Which one cannot occur in a list of 80 flats advertised in the same week, and why?</li>
     </ul>
   </div>
   <div class="note ikeep" style="max-width:74ch;margin-top:14px" hidden><span class="nt">Instructor</span>
     <b>Same diagnosis, different fix.</b> Plots 2 and 6 are both heteroscedasticity. In 2 the spread grows with the level, which logging y usually cures. In 6 it shrinks, the signature of averaged data where later groups rest on more observations; the fix there is weights, not a log. Diagnosis and prescription are not the same step.<br><br>
     <b>Unbiased but mis-measured.</b> Heteroscedasticity (2 and 6) and autocorrelation (4) both leave the estimate centred on the truth and only break the standard error. Simulated over 4,000 samples: bias −0.2% and 0.0%, while the reported standard error runs 1.07× and 3.73× too small. The influential outlier (5) is the one that moves the estimate — about 32% in a typical sample, and its standard error shrinks too, so it looks <em>more</em> confident while being wrong.<br><br>
     <b>The subtle one.</b> Plot 3. Because the curvature sits in the middle of the x range, the fitted slope stays unbiased (+0.1% over 3,000 samples) — it estimates the average slope honestly. What is broken is every fitted value: too low in the middle, too high at both ends, so prediction and any extrapolation fail. Move the curvature off-centre and the slope bias reaches ±163%, so do not teach this as a general rule.<br><br>
-    <b>Not in the wage data.</b> Plot 4. The 935 rows are separate men with no natural order, so there is no "previous" residual for one to correlate with. Durbin–Watson on the wage model comes out at 1.95, and sorting the file by IQ leaves it near 1.87. Autocorrelation is a property of ordered data, not of messy data.
+    <b>Not in a list of flats.</b> Plot 4. The rows are separate flats with no natural order, so there is no "previous" residual for one to correlate with. Autocorrelation is a property of ordered data, not of messy data.
   </div>
 </section>
 
 <!-- ============ LAB 7 ============ -->
 <section class="lab" role="tabpanel" id="p-7" aria-labelledby="t-7" hidden>
   <div class="labhead">
-    <h2>The wage challenge</h2>
-    <p class="lede">935 American men aged 28 to 38, their schooling, their test scores and their monthly wage. Teams of 3–4, four rounds and an optional fifth, one slide at the end: what is a year of education worth, and how sure are you?</p>
-    <p style="font-size:14.5px;color:var(--ink-2)">File: <code>wage.xlsx</code> · target <code>wage</code> (monthly, USD) · <code>EDUC</code> years of schooling · <code>EXPER</code> years of work · <code>TENURE</code> years with this employer · <code>IQ</code> and <code>KWW</code> test scores · <code>DEPARTMENT</code> in three categories · <code>AGE</code>, <code>SIBS</code>, <code>MEDUC</code>, <code>FEDUC</code> and more. Three columns are incomplete: <code>BRTHORD</code> (83 missing), <code>MEDUC</code> (78) and <code>FEDUC</code> (194).</p>
-    <div class="btnrow" style="margin-top:14px">
-      <button class="b alt notesbtn" aria-pressed="false">Show instructor notes</button>
+    <h2>What is a flat worth?</h2>
+    <p class="lede">80 flats advertised for rent in one city: monthly rent, size, number of rooms and distance to the centre. Build the model by switching things on, and answer five short questions. No code needed.</p>
+    <div class="btnrow" style="margin:6px 0 0"><button class="b alt notesbtn" aria-pressed="false">Show instructor notes</button><button class="b alt" id="b7csv">Download the data (CSV)</button></div>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="plotcard">
+        <h4 id="h7a">Rent against size</h4>
+        <canvas id="c7a" height="270" aria-label="Scatter plot of rent against size, with the fitted line when size is the only predictor"></canvas>
+      </div>
+      <div class="plotcard">
+        <h4>Residuals against fitted values</h4>
+        <canvas id="c7b" height="200" aria-label="Residuals of the current model against its fitted values"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <h4 style="margin-bottom:8px">Your model</h4>
+      <div class="btnrow" role="group" aria-label="Build the model">
+        <button class="b alt" id="b7log" aria-pressed="false">Logs of rent and size: off</button>
+        <button class="b alt" id="b7rooms" aria-pressed="false">+ rooms</button>
+        <button class="b alt" id="b7dist" aria-pressed="false">+ distance</button>
+      </div>
+      <p class="cap" id="o7eq" style="margin:0 0 6px"></p>
+      <div class="tblwrap"><table style="min-width:0"><thead><tr><th>Predictor</th><th style="text-align:right">Coef.</th><th style="text-align:right">Std. error</th><th style="text-align:right">VIF</th></tr></thead><tbody id="o7t"></tbody></table></div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><span class="k">R²</span><span class="v" id="o7r2">—</span></div>
+        <div class="stat" id="st7fan"><span class="k">Spread, right ÷ left</span><span class="v" id="o7fan">—</span></div>
+      </div>
+      <p class="hint" style="margin-top:8px">Spread: how much wider the residual band is for the most expensive third of the flats than for the cheapest third. Around 1 is what you want.</p>
     </div>
   </div>
-  <div class="rounds">
-    <div class="round">
-      <div class="rn"><span class="tag">Round 1</span><span class="mins">15 min</span></div>
-      <h3>What is a year of school worth?</h3>
-      <ol>
-        <li>Regress <code>wage</code> on <code>EDUC</code>, <code>EXPER</code>, <code>TENURE</code>. Write the education coefficient as a sentence a journalist could print.</li>
-        <li>Now regress <code>log(wage)</code> on the same three. Write that coefficient as a sentence too.</li>
-        <li>Decide which sentence goes in your slide. Defend it.</li>
-      </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>Level–level gives 74.4, so "one more year of school is worth about 74 dollars a month". Log–level gives 0.0749, so "about 7.5% more per year of school". R² is almost identical (0.146 against 0.155), so fit does not decide it. The percentage travels across countries, currencies and decades; the dollar figure does not.</div>
-    </div>
-    <div class="round">
-      <div class="rn"><span class="tag">Round 2</span><span class="mins">20 min</span></div>
-      <h3>Read the residuals</h3>
-      <ol>
-        <li>For both models, plot residuals against fitted values and draw a histogram of the residuals.</li>
-        <li>Which assumption from the lecture is visibly violated in the first model?</li>
-        <li>Run a Breusch–Pagan test on both. Did logging actually fix it, or just make it prettier?</li>
-        <li>The textbook Mincer equation adds <code>EXPER²</code>. Add it. Before you explain the result, plot the residuals against <code>EXPER</code>.</li>
-      </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>Residual skew falls from 1.22 to −0.21, so the histogram becomes usable. But Breusch–Pagan rejects in <em>both</em> (p = 1.6×10⁻⁵ and 7.6×10⁻⁷). This is the honest lesson: logs fixed the skew, not the heteroscedasticity. Follow with robust standard errors (HC3) and let them discover the SEs barely move, 0.0065 to 0.0067 on education — detectable is not the same as consequential.<br><br>The <code>EXPER²</code> probe is deliberately a dead end: p = 0.83, R² goes 0.1551 to 0.1552, and the implied peak sits at 73 years of experience against a sample range of 1 to 23. Mean residuals by third of <code>EXPER</code> are −0.015, +0.018, −0.003, so there is no bow to fix. These men are all aged 28 to 38, so the data cover only the rising part of the experience profile. A specification that is standard in one dataset is not automatically right in another, and the residual plot said so before the p-value did.</div>
-    </div>
-    <div class="round">
-      <div class="rn"><span class="tag">Round 3</span><span class="mins">20 min</span></div>
-      <h3>Is it school, or is it ability?</h3>
-      <ol>
-        <li>Regress <code>log(wage)</code> on <code>EDUC</code> alone. Note the coefficient.</li>
-        <li>Add <code>IQ</code>. Then add <code>KWW</code> as well. Track what happens to education.</li>
-        <li>Check the correlation matrix and the VIFs. Is this a multicollinearity problem? Be careful.</li>
-      </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>Education goes 0.0598 → 0.0391 → 0.0310, so roughly half the apparent return is ability. The trap: <code>corr(EDUC, IQ) = 0.52</code> looks alarming, but the VIFs in that model are only 1.43, 1.47 and 1.27, and the standard error moves from 0.0060 to 0.0069 — a rise of 15% while the estimate falls by 48%. This is omitted-variable bias, not multicollinearity. Multicollinearity inflates standard errors and leaves the estimate alone; an omitted variable does the opposite. Lab 4 is the contrast.</div>
-    </div>
-    <div class="round">
-      <div class="rn"><span class="tag">Round 4</span><span class="mins">15 min</span></div>
-      <h3>Break it on purpose</h3>
-      <ol>
-        <li>Build <code>POTEXP = AGE − EDUC − 6</code>, the standard proxy for potential experience.</li>
-        <li>Put <code>EDUC</code>, <code>EXPER</code>, <code>AGE</code>, <code>POTEXP</code> and <code>TENURE</code> in one model. Look at the coefficients, the VIFs and the R².</li>
-        <li>Compute Durbin–Watson on your best model. Explain the number you get.</li>
-      </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>The new variable is an exact linear function of two others, so VIF explodes past 10¹⁴ and education flips to −0.74, which would read as "school makes you poorer". R² moves 0.155 → 0.158, so the fit notices nothing. Durbin–Watson comes out at 1.95: no autocorrelation, because the rows are 935 separate men and there is no order to them. Autocorrelation is a property of ordered data, not of messy data. Ask them to sort the file by IQ and recompute: still about 1.87.</div>
-    </div>
-    <div class="round">
-      <div class="rn"><span class="tag">Round 5 · extension</span><span class="mins">15 min</span></div>
-      <h3>The missing fifth</h3>
-      <ol>
-        <li>Count the missing values in every column. Three have them. How bad is the worst?</li>
-        <li>Add <code>FEDUC</code>, the father's schooling, to your log(wage) model. How many rows did you lose, and did anything warn you?</li>
-        <li>Re-fit your <em>previous</em> model on only the rows that survived. Now split the change in the education coefficient into the part caused by the new control and the part caused by the smaller sample.</li>
-        <li>Compare the men who were dropped with the men who stayed. Were they a random fifth of the data?</li>
-      </ol>
-      <div class="note ikeep" hidden><span class="nt">Instructor</span>194 rows (21%) vanish without a word, and education falls 0.0749 → 0.0646. The decomposition is the point: re-fitting the old three-variable model on the same 741 rows gives 0.0744, so the sample change accounts for −0.0004 and <code>FEDUC</code> itself for −0.0099. Here it really is the control. But the men who were dropped are not a random fifth — mean education 12.91 against 13.61, mean wage 889 against 976 — so the answer could easily have gone the other way, and the decomposition is the only way to know which. Requiring <code>BRTHORD</code>, <code>MEDUC</code> and <code>FEDUC</code> together leaves 663 of 935. <code>FEDUC</code> itself is +0.0171 (p &lt; 0.001). Good closing question: whose wages are you now modelling?</div>
-    </div>
+  <h3 style="margin:28px 0 12px">Five questions</h3>
+  <div class="qgrid" id="q7"></div>
+  <p class="score" id="o7score" style="margin-top:14px">0 of 5 answered</p>
+  <div class="task" style="max-width:74ch">
+    <h4>Hand in one sentence</h4>
+    <p style="font-size:14.5px;line-height:1.6">Tell a friend who is looking for a flat what size and distance do to the rent. Use the numbers of the model you chose, with their units.</p>
   </div>
-
-  <div class="panel" style="margin-top:22px">
-    <h3 style="color:var(--brand)">What each team hands in</h3>
-    <p style="font-size:14.5px;color:var(--ink-2);margin-top:6px;max-width:72ch">One slide. The headline number with its unit, the specification you chose, one residual plot, and one sentence on the biggest threat to your estimate. Marks are for the sentence, not the R².</p>
-    <div class="tblwrap">
-      <table>
-        <caption class="sr">Reference results for the wage data</caption>
-        <thead><tr><th>Model</th><th class="num">EDUC coef.</th><th class="num">R²</th><th>Reading</th></tr></thead>
-        <tbody>
-          <tr><td>wage ~ EDUC+EXPER+TENURE</td><td class="num">74.41</td><td class="num">0.146</td><td>USD per month, per year of school</td></tr>
-          <tr><td>log(wage) ~ EDUC+EXPER+TENURE</td><td class="num">0.0749</td><td class="num">0.155</td><td>7.5% per year of school</td></tr>
-          <tr><td>log(wage) ~ EDUC</td><td class="num">0.0598</td><td class="num">0.097</td><td>Before controlling for ability</td></tr>
-          <tr><td>log(wage) ~ EDUC+IQ+KWW</td><td class="num">0.0310</td><td class="num">0.155</td><td>After: about half the return was ability</td></tr>
-          <tr><td>log(wage) ~ EDUC+EXPER+TENURE+FEDUC</td><td class="num">0.0646</td><td class="num">0.166</td><td>Only 741 rows survive; see round 5</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div class="note ikeep" style="max-width:74ch;margin-top:14px" hidden><span class="nt">Instructor</span><span id="o7note"></span></div>
 </section>
 </main>
 
 <footer class="foot"><div class="wrap">
   <span>Machine Learning I · IE University · Javier Muro</span>
-  <span>Simulated data throughout the labs. Wage figures computed from wage.xlsx (935 observations).</span>
+  <span>Simulated data throughout. Every regression is fitted live in your browser.</span>
 </div></footer>
 
 <script>
@@ -737,9 +706,11 @@ function note(o,text,color){const g=o.g;g.save();g.font="700 11px "+css("--ui");
 
 /* ---------- tabs ---------- */
 const tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+const TABNAME=["residuals","logs","heteroscedasticity","multicollinearity","autocorrelation","diagnose","flats"];
 function show(idx){
   tabs.forEach(function(t,i){const sel=i===idx;t.setAttribute("aria-selected",sel?"true":"false");t.tabIndex=sel?0:-1;
     document.getElementById(t.getAttribute("aria-controls")).hidden=!sel;});
+  try{history.replaceState(null,"","#"+TABNAME[idx]);}catch(e){/* sandboxed */}
   draw();
 }
 tabs.forEach(function(t,i){
@@ -760,7 +731,7 @@ function setV(id,txt){const e=$(id);if(e)e.textContent=txt;}
 function verdict(id,cls,html){const e=$(id);if(!e)return;e.className="verdict "+cls;e.innerHTML=html;}
 
 /* ============ LAB 1 ============ */
-const L1={seed:4,slope:2,int:10,squares:true,data:null,drag:-1};
+const L1={seed:4,slope:2,int:10,squares:true,data:null,drag:-1,o:null,yd:null};
 function l1data(){const r=rngFrom(L1.seed),xs=[],ys=[];
   for(let i=0;i<11;i++){const x=1+i*0.9+r()*0.35;xs.push(x);ys.push(8+3.1*x+gauss(r)*6);}
   L1.data={xs:xs,ys:ys};}
@@ -770,14 +741,15 @@ function l1(){
   const o=P("c1a");
   o.xd=nice(Math.min.apply(null,d.xs),Math.max.apply(null,d.xs));
   const all=d.ys.concat(d.xs.map(x=>L1.int+L1.slope*x));
-  o.yd=nice(Math.min.apply(null,all),Math.max.apply(null,all));
+  /* keep the axis still while a point is being dragged; it adapts again on release */
+  o.yd=L1.drag>=0&&L1.yd?L1.yd:nice(Math.min.apply(null,all),Math.max.apply(null,all));L1.yd=o.yd;L1.o=o;
   axes(o,"x","y");
   const g=o.g;
-  let ssr=0,sum=0;
+  let ssr=0,sum=0,abs=0;
   // squares, drawn in data->pixel space using the vertical residual for both sides
   o.clip();
   for(let i=0;i<d.xs.length;i++){
-    const yh=L1.int+L1.slope*d.xs[i],e=d.ys[i]-yh;ssr+=e*e;sum+=e;
+    const yh=L1.int+L1.slope*d.xs[i],e=d.ys[i]-yh;ssr+=e*e;sum+=e;abs+=Math.abs(e);
     const X=o.px(d.xs[i]),Y1=o.py(d.ys[i]),Y2=o.py(yh);
     if(L1.squares){const s=Math.abs(Y1-Y2);
       g.fillStyle=css("--s2");g.globalAlpha=.11;g.fillRect(X,Math.min(Y1,Y2),e>0?s:-s,Math.abs(Y1-Y2));
@@ -796,46 +768,44 @@ function l1(){
   o2.m.l=52;o2.xd=[-1,7];o2.yd=[0,Math.max.apply(null,ss)*1.08];
   axes(o2,"slope b₂","SSR",{nx:8,ny:3});
   poly(o2,sl,ss,css("--s1"),2.5);
-  if(f){seg(o2,f.beta[1],o2.yd[0],f.beta[1],o2.yd[1],css("--ink-3"),1.5,[4,4]);}
+  let sxy=0,sxx=0;for(let i=0;i<d.xs.length;i++){sxy+=d.xs[i]*(d.ys[i]-L1.int);sxx+=d.xs[i]*d.xs[i];}
+  seg(o2,sxy/sxx,o2.yd[0],sxy/sxx,o2.yd[1],css("--ink-3"),1.5,[4,4]);
   o2.clip();o2.g.fillStyle=css("--s2");o2.g.beginPath();o2.g.arc(o2.px(L1.slope),o2.py(ssr),5.5,0,6.283185307179586);o2.g.fill();o2.unclip();
 
   setV("o1ssr",Math.round(ssr).toLocaleString());
   setV("o1best",f?Math.round(f.ssr).toLocaleString():"—");
   let sst=0;const my=mean(d.ys);for(let i=0;i<d.ys.length;i++)sst+=(d.ys[i]-my)*(d.ys[i]-my);
   setV("o1r2",fmt(1-ssr/sst,3));
-  setV("o1sum",fmt(sum,1));
+  setV("o1sum",fmt(Math.abs(sum)<0.05?0:sum,1));setV("o1abs",fmt(abs,1));
   const gap=f?ssr/f.ssr:1;
   if(gap<1.001)verdict("o1v","ok","<b>This is the least-squares line.</b> No other straight line makes the squares smaller.");
   else if(gap<1.1)verdict("o1v","wa","Close. Your squares cover "+fmt((gap-1)*100,1)+"% more area than the best line.");
   else verdict("o1v","no","Your squares cover "+fmt((gap-1)*100,0)+"% more area than the best line. Keep going.");
 }
 on("s1slope","input",function(e){L1.slope=+e.target.value;setV("v1slope",fmt(L1.slope,2));l1();});
-on("s1int","input",function(e){L1.int=+e.target.value;setV("v1int",fmt(L1.int,1));l1();});
+on("s1int","input",function(e){L1.int=+e.target.value;setV("v1int",fmt(L1.int,2));l1();});
 on("b1fit","click",function(){const f=simple(L1.data.xs,L1.data.ys);
-  L1.slope=Math.round(f.beta[1]*20)/20;L1.int=Math.round(f.beta[0]*2)/2;
+  L1.slope=f.beta[1];L1.int=f.beta[0];
   $("s1slope").value=L1.slope;$("s1int").value=L1.int;
-  setV("v1slope",fmt(L1.slope,2));setV("v1int",fmt(L1.int,1));l1();});
+  setV("v1slope",fmt(L1.slope,2));setV("v1int",fmt(L1.int,2));l1();});
 on("b1new","click",function(){L1.seed=(L1.seed*7+13)%99991;l1data();l1();});
 on("b1sq","click",function(e){L1.squares=!L1.squares;e.target.textContent=(L1.squares?"Hide":"Show")+" squares";
   e.target.setAttribute("aria-pressed",L1.squares?"true":"false");l1();});
 // drag points
 (function(){const cv=$("c1a");if(!cv)return;
   function pos(ev){const r=cv.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;return {x:t.clientX-r.left,y:t.clientY-r.top};}
-  function near(p){const d=L1.data;const o={m:{l:46,r:12,t:12,b:30},w:cv.getBoundingClientRect().width,h:cv.height,
-      xd:nice(Math.min.apply(null,d.xs),Math.max.apply(null,d.xs))};
-    const all=d.ys.concat(d.xs.map(x=>L1.int+L1.slope*x));o.yd=nice(Math.min.apply(null,all),Math.max.apply(null,all));
-    const px=x=>o.m.l+(x-o.xd[0])/(o.xd[1]-o.xd[0])*(o.w-o.m.l-o.m.r);
-    const py=y=>o.h-o.m.b-(y-o.yd[0])/(o.yd[1]-o.yd[0])*(o.h-o.m.t-o.m.b);
-    let best=-1,bd=18;
-    for(let i=0;i<d.xs.length;i++){const dx=px(d.xs[i])-p.x,dy=py(d.ys[i])-p.y,dd=Math.sqrt(dx*dx+dy*dy);if(dd<bd){bd=dd;best=i;}}
-    return {i:best,o:o,py:py};}
-  function start(ev){const n=near(pos(ev));if(n.i>=0){L1.drag=n.i;ev.preventDefault();}}
-  function move(ev){if(L1.drag<0)return;const p=pos(ev);const n=near(p);const o=n.o;
-    const y=o.yd[0]+(o.h-o.m.b-p.y)/(o.h-o.m.t-o.m.b)*(o.yd[1]-o.yd[0]);
-    L1.data.ys[L1.drag]=y;l1();ev.preventDefault();}
-  function end(){L1.drag=-1;}
+  /* uses the scales of the last drawing, so a press lands on the point the student sees */
+  let grab=0;
+  function near(p){const d=L1.data,o=L1.o;let best=-1,bd=18;
+    for(let i=0;i<d.xs.length;i++){const dd=Math.hypot(o.px(d.xs[i])-p.x,o.py(d.ys[i])-p.y);if(dd<bd){bd=dd;best=i;}}
+    return best;}
+  function start(ev){const p=pos(ev),i=near(p);if(i>=0){L1.drag=i;grab=L1.o.py(L1.data.ys[i])-p.y;ev.preventDefault();}}
+  function move(ev){if(L1.drag<0)return;const p=pos(ev),o=L1.o;
+    L1.data.ys[L1.drag]=o.yd[0]+(o.h-o.m.b-(p.y+grab))/(o.h-o.m.t-o.m.b)*(o.yd[1]-o.yd[0]);
+    l1();ev.preventDefault();}
+  function end(){if(L1.drag<0)return;L1.drag=-1;l1();}
   cv.addEventListener("mousedown",start);window.addEventListener("mousemove",move);window.addEventListener("mouseup",end);
-  cv.addEventListener("touchstart",start,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",end);
+  cv.addEventListener("touchstart",start,{passive:false});cv.addEventListener("touchmove",move,{passive:false});cv.addEventListener("touchend",end);cv.addEventListener("touchcancel",end);
   cv.style.cursor="ns-resize";
 })();
 
@@ -887,12 +857,13 @@ function l2(){
   setV("o2fan",fmt(fan,2));setV("o2cv",fmt(curv,2));
   $("st2fan").className="stat "+(okFan?"ok":"no");
   $("st2cv").className="stat "+(okCur?"ok":"no");
-  const interp=L2.ly&&L2.lx?"1% more x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
+  const interp=L2.ly&&L2.lx?"1% more x → <b>"+fmt(f.beta[1],2)+"%</b> more y"
     :L2.ly?"1 more unit of x → <b>"+fmt(f.beta[1]*100,1)+"%</b> more y"
     :L2.lx?"1% more x → <b>"+fmt(f.beta[1]/100,2)+"</b> more units of y"
     :"1 more unit of x → <b>"+fmt(f.beta[1],2)+"</b> more units of y";
   let why;
-  if(good) why="Both diagnostics pass. b₂ estimates the true elasticity of "+fmt(L2.b,2)+" directly, and the residual band is even across the range.";
+  if(good&&!(L2.ly&&L2.lx)) why="Both diagnostics pass on this sample, but b₂ is not an elasticity on these axes: that reading needs both logs.";
+  else if(good) why="Both diagnostics pass. b₂ estimates the true elasticity of "+fmt(L2.b,2)+" directly, and the residual band is even across the range.";
   else if(!okFan&&!okCur) why="Both fail. The band is "+fmt(fan,1)+"× wider at one end than the other, and the middle of the residuals sits "+fmt(curv,2)+" SDs off the ends, so the cloud is still bent.";
   else if(!okFan) why="The cloud is straight enough, but the residual band is "+fmt(fan,1)+"× wider at one end than the other. The spread still depends on the level.";
   else why="The band is even, but the residuals bow by "+fmt(curv,2)+" SDs: a straight line is still the wrong shape for these axes.";
@@ -953,6 +924,7 @@ function l3(){
     else verdict("o3v","no","The estimate is still centred on the truth (bias "+fmt(bias*100,1)+"%), but the reported standard error is "+fmt(s.sd/s.se,1)+"× too small. Only "+fmt(s.cov*100,0)+" intervals in 100 contain the true slope instead of 95. Every p-value in that output is too optimistic.");
   }else{
     setV("o3mean","—");setV("o3sd","—");setV("o3se","—");setV("o3cov","—");
+    verdict("o3v","wa","Press <b>Run 600 samples</b> to test the interval at this setting."+(L3.lam<0.1?" With an even band it should do its job.":""));
   }
 }
 on("s3l","input",function(e){L3.lam=+e.target.value;setV("v3l",fmt(L3.lam,2));L3.sim=null;l3();});
@@ -1008,7 +980,7 @@ function l4(){
     verdict("o4v",vif>10?"no":(vif>4?"wa":"ok"),
       "VIF "+fmt(vif,1)+". Across "+L4.pairs.length+" honest samples, the estimate of b₁ wanders with a spread of ±"+fmt(s1,2)+
       " around its true value of 1, and b₁ and b₂ move against each other with correlation "+fmt(corr(L4.pairs.map(p=>p[0]),L4.pairs.map(p=>p[1])),2)+
-      ". R² stayed at "+fmt(f.r2,2)+": the model predicts fine. It just cannot tell you which of the two predictors deserves the credit.");
+      ". R² stayed at "+fmt(f.r2,2)+": the model predicts fine. "+(vif>4?"It just cannot tell you which of the two predictors deserves the credit.":vif>1.5?"The two predictors overlap a little, but their effects can still be told apart.":"The predictors barely overlap, so each coefficient is pinned down well."));
   }else verdict("o4v","wa","Set the correlation, then draw 300 samples.");
 }
 on("s4r","input",function(e){L4.rho=+e.target.value;setV("v4r",fmt(L4.rho,2));L4.pairs=[];L4.seed=(L4.seed*7+13)%99991;L4.last=l4sample(L4.seed,L4.rho);l4();});
@@ -1057,7 +1029,8 @@ function l5(){
       verdict("o5v","wa","Only "+fmt(s.fp*100,1)+"% of samples report a significant trend, far below the 5% the test promises. Negative autocorrelation makes the reported standard error "+fmt(1/ratio,1)+"× too <b>large</b>, so the test has turned over-cautious and would also miss a real trend. Autocorrelation does not only manufacture findings; it can hide them too.");
     else
       verdict("o5v","ok","About 1 series in 20 reports a 'significant' trend, which is exactly what a 5% test promises when the assumptions hold. The reported standard error "+fmt(s.se,4)+" matches the real spread "+fmt(s.sd,4)+".");
-  }else{setV("o5sd","—");setV("o5se","—");setV("o5fp","—");}
+  }else{setV("o5sd","—");setV("o5se","—");setV("o5fp","—");
+    verdict("o5v","wa",Math.abs(L5.rho)<0.001?"Run it at ρ = 0 first. You should get about 5% false alarms, which is what 5% significance means.":"Press <b>Run 600 series</b> to count the false alarms at ρ = "+fmt(L5.rho,2)+".");}
 }
 on("s5r","input",function(e){L5.rho=+e.target.value;setV("v5r",fmt(L5.rho,2));L5.sim=null;l5();});
 on("b5new","click",function(){L5.seed=(L5.seed*7+13)%99991;L5.sim=null;l5();});
@@ -1076,7 +1049,7 @@ on("b5run","click",function(e){
 const QD=[
  {k:"clean",lab:"Clean",seed:7,fb:"Nothing wrong. Read it left to right: the residuals flip sign constantly, keep an even width and drift nowhere. Plot 4 has these same axes and does not behave like this.",ans:"clean"},
  {k:"hetero",lab:"Fan",seed:12,fb:"Heteroscedasticity. The spread grows with the fitted value. The coefficients are still unbiased; the standard errors and every p-value built on them are not.",ans:"hetero"},
- {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. The residuals sit high at both ends and low in the middle — a smile — so the true relationship bends upwards and you fitted a straight line through it. Add a squared term. A log would be the wrong move here: it compresses large values, which is the cure for a frown, not a smile.",ans:"curve"},
+ {k:"curve",lab:"Curve",seed:19,fb:"Wrong functional form. The residuals sit high at both ends and low in the middle — a smile — so the true relationship bends upwards and you fitted a straight line through it. Add a squared term, or take the log of y if y grows by percentages. Taking the log of x would be the wrong move: it flattens the right-hand side, which is the cure for a frown, not a smile.",ans:"curve"},
  {k:"auto",lab:"Snake",seed:23,fb:"Autocorrelation. Read it left to right: the residuals travel in runs, staying above zero for a long stretch and then below, instead of flipping sign at random. Knowing one residual tells you the likely sign of the next, which is exactly what the assumption forbids. Plot 1 has the same axes and the same even width, and crosses zero constantly; that is the comparison to make. Only visible when the rows have an order, such as time.",ans:"auto"},
  {k:"outlier",lab:"Outlier",seed:29,fb:"An influential outlier. One point sits far from everything and drags the line towards itself. Check whether it is a data error before you delete it.",ans:"outlier"},
  {k:"hetero2",lab:"Funnel",seed:33,fb:"Heteroscedasticity again, pointing the other way: the spread shrinks as the fitted value grows. Same disease, mirrored. Averaged data often looks like this.",ans:"hetero"}
@@ -1123,7 +1096,7 @@ function qdata(q){
   });
 })();
 function scoreQuiz(){
-  const cards=[].slice.call(document.querySelectorAll(".qcard"));
+  const cards=[].slice.call(document.querySelectorAll("#quiz .qcard"));
   let done=0,right=0;
   cards.forEach(function(c){if(c.dataset.done){done++;if(!c.querySelector("button.wrong"))right++;}});
   setV("o6score","Score: "+right+" correct of "+done+" answered"+(done===cards.length?" — all six done":""));
@@ -1138,6 +1111,87 @@ function q6(){QD.forEach(function(q,i){
   if(d.line)poly(o,d.fit,d.res,css("--s1"),1.4);
   pts(o,d.fit,d.res,css("--s1"),3.2,.68);
 });}
+
+/* ============ LAB 7: what is a flat worth? ============ */
+/* Simulated. The seed is fixed, and chosen for a clear example, so every student sees the same numbers. Rent grows with size by an elasticity of
+   0.8, falls about 4% per km and has percentage noise. Rooms only repeat what size already says. */
+const L7={log:false,rooms:false,dist:false,data:null};
+function l7data(){const r=rngFrom(260),size=[],rooms=[],dist=[],rent=[];
+  for(let i=0;i<80;i++){const s=Math.round(28*Math.exp(r()*Math.log(5))),d=Math.round(r()*120)/10;
+    size.push(s);dist.push(d);rooms.push(Math.max(1,Math.round(s/27+gauss(r)*0.35)));
+    rent.push(Math.round(Math.exp(3.75+0.8*Math.log(s)-0.04*d+gauss(r)*0.13)/5)*5);}
+  L7.data={size:size,rooms:rooms,dist:dist,rent:rent};}
+function l7fit(log,rooms,dist){
+  if(!L7.data)l7data();const D=L7.data,cols=[{n:log?"log(size)":"size (m²)",v:log?D.size.map(Math.log):D.size}];
+  if(rooms)cols.push({n:"rooms",v:D.rooms});if(dist)cols.push({n:"distance (km)",v:D.dist});
+  const f=ols(D.size.map(function(_,i){return [1].concat(cols.map(c=>c.v[i]));}),log?D.rent.map(Math.log):D.rent);
+  cols.forEach(function(c,j){c.b=f.beta[j+1];c.se=f.se[j+1];
+    const rest=cols.filter((_,q)=>q!==j);
+    c.vif=rest.length?1/(1-ols(c.v.map((_,i)=>[1].concat(rest.map(q=>q.v[i]))),c.v).r2):1;});
+  const idx=f.fit.map((_,i)=>i).sort((a,b)=>f.fit[a]-f.fit[b]),t=Math.floor(idx.length/3);
+  f.fan=sd(idx.slice(-t).map(i=>f.res[i]))/sd(idx.slice(0,t).map(i=>f.res[i]));f.cols=cols;return f;}
+function l7(){
+  const f=l7fit(L7.log,L7.rooms,L7.dist),D=L7.data,only=!L7.rooms&&!L7.dist;
+  const X=L7.log?D.size.map(Math.log):D.size,Y=L7.log?D.rent.map(Math.log):D.rent;
+  $("h7a").textContent=L7.log?"log(rent) against log(size)":"Rent (€ per month) against size (m²)";
+  const o=P("c7a");o.xd=nice(Math.min.apply(null,X),Math.max.apply(null,X));o.yd=nice(Math.min.apply(null,Y),Math.max.apply(null,Y));
+  axes(o,L7.log?"log(size)":"size (m²)",L7.log?"log(rent)":"rent (€)");
+  if(only)seg(o,o.xd[0],f.beta[0]+f.beta[1]*o.xd[0],o.xd[1],f.beta[0]+f.beta[1]*o.xd[1],css("--s2"),2.5);
+  pts(o,X,Y,css("--s1"),4,.75);
+  if(!only)note(o,"with several predictors the model is no longer one line");
+  const o2=P("c7b"),m=Math.max.apply(null,f.res.map(Math.abs))*1.1;
+  o2.xd=nice(Math.min.apply(null,f.fit),Math.max.apply(null,f.fit));o2.yd=[-m,m];
+  axes(o2,L7.log?"fitted log(rent)":"fitted rent (€)","residual",{ny:2});
+  seg(o2,o2.xd[0],0,o2.xd[1],0,css("--ink-3"),1.5,[4,4]);pts(o2,f.fit,f.res,css("--s3"),3.8,.7);
+  const dg=L7.log?3:2;
+  $("o7eq").innerHTML="<b>"+(L7.log?"log(rent)":"rent")+"</b> = b₁ + "+f.cols.map((c,i)=>"b"+"₂₃₄"[i]+" · "+c.n).join(" + ");
+  $("o7t").innerHTML=f.cols.map(c=>"<tr><td>"+c.n+'</td><td class="num"><b>'+fmt(c.b,dg)+'</b></td><td class="num">'+fmt(c.se,dg)+'</td><td class="num">'+fmt(c.vif,1)+"</td></tr>").join("");
+  setV("o7r2",fmt(f.r2,2));setV("o7fan",fmt(f.fan,1)+"×");$("st7fan").className="stat "+(f.fan<1.5&&f.fan>0.67?"ok":"no");
+}
+[["b7log","log","Logs of rent and size: "],["b7rooms","rooms","rooms"],["b7dist","dist","distance"]].forEach(function(z){
+  L7["set_"+z[1]]=function(v){L7[z[1]]=v;const b=$(z[0]);b.setAttribute("aria-pressed",v?"true":"false");b.classList.toggle("alt",!v);
+    b.textContent=z[1]==="log"?z[2]+(v?"on":"off"):(v?"✓ ":"+ ")+z[2];};
+  on(z[0],"click",function(){L7["set_"+z[1]](!L7[z[1]]);l7();});
+});
+on("b7csv","click",function(){const D=L7.data,rows=["rent_eur,size_m2,rooms,distance_km"].concat(D.rent.map((v,i)=>[v,D.size[i],D.rooms[i],D.dist[i]].join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"}));a.download="flats.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+(function(){
+  const host=$("q7");if(!host)return;
+  const m1=l7fit(0,0,0),m2=l7fit(1,0,0),m3=l7fit(1,1,0),m4=l7fit(1,0,1);
+  const b=fmt(m1.cols[0].b,2),e=fmt(m2.cols[0].b,2),km=fmt(Math.abs(m4.cols[1].b)*100,1);
+  const Q=[
+   {set:[0,0,0],q:"Rent on size alone. The coefficient of size is "+b+". What does it say?",
+    o:["Each extra m² goes with about €"+b+" more rent per month","A flat of 1 m² costs €"+b+" per month","Each extra m² raises the rent by "+b+"%"],a:0,
+    fb:"Rent is in euros and size in m², so the coefficient is in euros per month for each extra m²."},
+   {set:[0,0,0],q:"Same model. Look at the residuals from left to right. What is wrong?",
+    o:["Nothing, the band is even","The band widens: heteroscedasticity","The residuals follow each other: autocorrelation"],a:1,
+    fb:"The errors are about "+fmt(m1.fan,1)+" times as wide for expensive flats as for cheap ones. That is the fan from Lab 3: the standard errors cannot be trusted."},
+   {set:[1,0,0],q:"Take logs of rent and size. The band is much more even, and the coefficient is "+e+". What does it say now?",
+    o:["Each extra m² goes with €"+e+" more rent","Each extra m² raises the rent by "+e+"%","A flat 1% larger costs about "+e+"% more"],a:2,
+    fb:"With logs on both sides the coefficient is an elasticity: % change in rent for a 1% change in size. It is below 1, so big flats are cheaper per m²."},
+   {set:[1,1,0],q:"Add the number of rooms. R² was "+fmt(m2.r2,3)+" and is now "+fmt(m3.r2,3)+", and the VIF is "+fmt(m3.cols[0].vif,1)+". What would you do?",
+    o:["Keep rooms: more predictors are always better","Leave rooms out: it mostly repeats size","Leave size out as well: neither matters"],a:1,
+    fb:"Big flats have more rooms, so the two carry the same information. The standard error of size grows from "+fmt(m2.cols[0].se,3)+" to "+fmt(m3.cols[0].se,3)+" and the model predicts no better. That is multicollinearity, from Lab 4."},
+   {set:[1,0,1],q:"Swap rooms for distance to the centre. R² rises to "+fmt(m4.r2,2)+". Its coefficient is −"+fmt(Math.abs(m4.cols[1].b),3)+". What does it say?",
+    o:["Each extra km lowers the rent by about "+km+"%, for the same size","Each extra km lowers the rent by €"+fmt(Math.abs(m4.cols[1].b),3),"Distance has almost no effect, because the number is small"],a:0,
+    fb:"Rent is in logs and distance in km, so multiply by 100 and read a percentage. Distance is worth adding: it brings new information (VIF "+fmt(m4.cols[1].vif,1)+") and R² goes up."}];
+  let done=0,right=0;
+  Q.forEach(function(q,i){
+    const card=document.createElement("div");card.className="qcard";
+    card.innerHTML='<span class="qn">Question '+(i+1)+'</span><p style="font-weight:700;font-size:14.5px;line-height:1.45">'+q.q+'</p><button class="b alt" type="button" style="align-self:flex-start">Show this model</button><div class="opts" role="group" aria-label="Answers to question '+(i+1)+'"></div>';
+    card.querySelector("button.b").addEventListener("click",function(){L7.set_log(!!q.set[0]);L7.set_rooms(!!q.set[1]);L7.set_dist(!!q.set[2]);l7();
+      const top=$("c7a").getBoundingClientRect().top;if(top<0||top>innerHeight-200)$("h7a").scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});});
+    const opts=card.querySelector(".opts");
+    q.o.forEach(function(t,j){const bt=document.createElement("button");bt.type="button";bt.textContent=t;
+      bt.addEventListener("click",function(){[].forEach.call(opts.children,function(c,k){c.disabled=true;if(k===q.a)c.classList.add("right");});
+        const ok=j===q.a;if(!ok)bt.classList.add("wrong");done++;if(ok)right++;
+        const p=document.createElement("p");p.className="fb";p.textContent=(ok?"Correct. ":"Not quite. ")+q.fb;card.appendChild(p);
+        setV("o7score",right+" correct of "+done+" answered"+(done===Q.length?" — all five done":""));});
+      opts.appendChild(bt);});
+    host.appendChild(card);
+  });
+  $("o7note").innerHTML="About 25 minutes in pairs: 15 for the questions, 10 to compare sentences. Each question uses one earlier lab (reading a slope, Lab 3, Lab 2, Lab 4).<br><br><b>Model answer.</b> log(rent) on log(size) and distance: a flat 10% larger costs about "+fmt((Math.pow(1.1,m4.cols[0].b)-1)*100,0)+"% more, and each extra km from the centre takes about "+km+"% off the rent for the same size (R² "+fmt(m4.r2,2)+").<br><br><b>Watch for</b> “rooms do not matter”. Alone, rooms predict rent well; they just add nothing once size is in the model. The data are simulated (elasticity 0.8, −4% per km), so you can tell students how close the estimates came. To do it in Python, use the CSV.";
+})();
 
 /* Instructor notes. There is a toggle on more than one tab, so every button
    reflects the same state and one click updates them all. */
@@ -1166,6 +1220,7 @@ function draw(){
     else if(i===3)l4();
     else if(i===4)l5();
     else if(i===5)q6();
+    else if(i===6)l7();
   }catch(err){/* keep the page usable if one panel fails */}
 }
 let rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(draw,140);});
@@ -1173,7 +1228,10 @@ const mq=window.matchMedia("(prefers-color-scheme: dark)");
 if(mq.addEventListener)mq.addEventListener("change",draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
-draw();
+/* open the tab named in the address (#logs, #flats…), so the hub can link straight to it */
+const fromHash=function(){const h=location.hash.slice(1),k=TABNAME.indexOf(h==="wage"?"flats":h); /* #wage: old name of the last tab */if(k>=0&&k!==active())show(k);else draw();};
+window.addEventListener("hashchange",fromHash);
+fromHash();
 })();
 </script>
 
