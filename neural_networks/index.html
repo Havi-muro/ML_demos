@@ -142,10 +142,14 @@
         <div class="plotcard">
           <h4>Dataset and current boundary · click to add a point</h4>
           <canvas id="pl_cv" class="hov" aria-label="Training points, the current decision boundary and the weight vector. Click to add a point."></canvas>
-          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>Class −1</span><span><i class="key tri"></i>Class +1</span><span><i class="key dash" style="color:var(--brand)"></i>Boundary</span><span><i class="key" style="background:var(--k3)"></i>Direction of w</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>Point just sampled</span></div>
+          <div class="legend"><span><i class="key dot" style="background:var(--s1)"></i>Class −1</span><span><i class="key tri"></i>Class +1</span><span><i class="key dash" style="color:var(--brand)"></i>Boundary</span><span><i class="key" style="background:var(--k3)"></i>Direction of w</span><span><i class="key dot" style="background:none;border:2px solid var(--ink)"></i>Point just sampled</span><span id="pl_movl" hidden><i class="key dot" style="background:none;border:2px dashed var(--ink-2)"></i>Moved point</span></div>
         </div>
       </div>
       <div class="panel">
+        <div class="ctl"><span class="lbl" id="pl_datal">Data</span>
+          <div class="seg" id="pl_data" role="group" aria-labelledby="pl_datal"><button type="button" data-v="sep" aria-pressed="true">Separable</button><button type="button" data-v="over" aria-pressed="false">Slight overlap</button></div>
+          <span class="hint" id="pl_datah"></span>
+        </div>
         <div id="pl_ctl"></div>
         <div class="btnrow">
           <button class="b" type="button" id="pl_step">Step</button>
@@ -169,8 +173,9 @@
       <ol>
         <li><b>False negative</b> (predicted −1, truly +1): add the point’s features to w and increase b.</li>
         <li><b>False positive</b> (predicted +1, truly −1): subtract the features and decrease b.</li>
-        <li><b>Correct</b>: no update. These data are linearly separable, so the rule is guaranteed to converge in the end; the epoch limit may stop a run before that.</li>
+        <li><b>Correct</b>: no update. If the data are linearly separable, the rule is guaranteed to converge in the end; the epoch limit may stop a run before that.</li>
         <li>Try a large η and a tiny η. Does it change <i>whether</i> the rule converges, or only <i>how</i> it gets there?</li>
+        <li>Switch the data to <b>Slight overlap</b>: one point moves into the edge of the other group. Set the delay to 0 and press <b>Run</b>. Does the boundary ever settle? Watch the accuracy, and compare the mistakes at the end with the fewest seen on the way.</li>
       </ol>
     </div>
   </div>
@@ -184,7 +189,7 @@
 <script>
 "use strict";
 {
-const { $, clamp, f2, pct, C, FONT, frame, line, vmark, mark, text, pos, sl, val, setVal, onSl, verdict } = Lab;
+const { $, clamp, f2, pct, C, FONT, frame, line, vmark, mark, text, pos, sl, val, setVal, onSl, seg, segVal, verdict } = Lab;
 const POS = () => C('--s2'), NEG = () => C('--s1');
 /* draw the line w1·x + w2·y + b = 0 inside the plot P */
 function boundary(x, P, w1, w2, b, col, lw = 2.5, dash) {
@@ -329,13 +334,41 @@ function sideLabels(x, P, w1, w2, b) {
     }
     return out;
   }
+  /* "Slight overlap": one point crosses the gap and stops just inside the edge of the other group.
+     A point inside the convex hull of the other class cannot be separated from it by any line. */
+  let moved = null, best = Infinity;   // moved = { i, x, y }: which point, and where it was
+  const overlap = () => segVal('pl_data') === 'over';
+  function hull(pts) {
+    const q = [...pts].sort((a, c) => a.x - c.x || a.y - c.y), cr = (o, a, c) => (a.x - o.x) * (c.y - o.y) - (a.y - o.y) * (c.x - o.x);
+    const half = L => { const H = []; for (const p of L) { while (H.length > 1 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+    return half(q).concat(half(q.reverse()));   // counter-clockwise
+  }
+  const depth = (H, p) => Math.min(...H.map((a, i) => { const c = H[(i + 1) % H.length]; return ((c.x - a.x) * (p.y - a.y) - (c.y - a.y) * (p.x - a.x)) / Math.hypot(c.x - a.x, c.y - a.y); }));
+  function movePoint() {
+    const h = Math.hypot(1, SLOPE), first = Math.random() < .5 ? 1 : -1;
+    for (const [lo, hi, clear] of [[3, 7.5, .35], [1, 9.5, 0]]) for (const s of [first, -first]) {
+      const other = data.filter(p => p.label !== s), H = hull(other); let pick = null;
+      data.forEach((p, i) => {
+        if (p.label !== s) return;
+        const g = gapTo(p.x, p.y), t = p.x + g * SLOPE / h; if (t < lo || t > hi) return;
+        for (let d = MARGIN; d < 2; d += .04) {
+          const q = { x: t + s * d * SLOPE / h, y: SLOPE * t - s * d / h };
+          if (depth(H, q) < .15 || other.some(o => Math.hypot(o.x - q.x, o.y - q.y) < clear)) continue;
+          if (!pick || d < pick.d) pick = { i, d, q }; break;
+        }
+      });
+      if (pick) { const p = data[pick.i]; moved = { i: pick.i, x: p.x, y: p.y }; p.x = pick.q.x; p.y = pick.q.y; return; }
+    }
+  }
+  function putBack() { if (moved) { data[moved.i].x = moved.x; data[moved.i].y = moved.y; moved = null; } }
+  function applyMode() { putBack(); if (overlap()) movePoint(); $('#pl_movl').hidden = !moved; $('#pl_datah').textContent = moved ? 'One point sits just inside the other group, so every line gets at least one point wrong.' : 'A straight line can separate the two groups perfectly.'; }
   const score = p => w.x * p.x + w.y * p.y + b;
   const mistakes = () => data.reduce((m, p) => m + ((score(p) > 0 ? 1 : score(p) < 0 ? -1 : 0) !== p.label), 0);
   function status(cls, html) { verdict('pl_status', cls, html); }
   function stats() {
-    const m = mistakes(), n = data.length;
+    const m = mistakes(), n = data.length; if (epoch || stepsIn) best = Math.min(best, m);
     $('#pl_w').textContent = `(${w.x.toFixed(2)}, ${w.y.toFixed(2)})`; $('#pl_n').textContent = `‖w‖ = ${Math.hypot(w.x, w.y).toFixed(2)}`;
-    $('#pl_b').textContent = b.toFixed(2); $('#pl_acc').textContent = pct(n ? (n - m) / n : 0); $('#pl_mis').textContent = `${m} of ${n} misclassified`; $('#pl_ep').textContent = epoch;
+    $('#pl_b').textContent = b.toFixed(2); $('#pl_acc').textContent = pct(n ? (n - m) / n : 0); $('#pl_mis').textContent = `${m} of ${n} misclassified` + (moved && best < Infinity ? ` · fewest so far: ${best}` : ''); $('#pl_ep').textContent = epoch;
   }
   function log(txt, mut) { const el = document.createElement('div'); if (mut) el.className = 'mut'; el.textContent = txt; const L = $('#pl_log'); L.prepend(el); while (L.children.length > 80) L.lastChild.remove(); }
   function draw() {
@@ -345,6 +378,7 @@ function sideLabels(x, P, w1, w2, b) {
     if (Math.hypot(w.x, w.y) > 1e-9) { regions(x, P, w.x, w.y, b); boundary(x, P, w.x, w.y, b, C('--brand'), 2.5, [7, 5]); { weightArrow(x, P, w.x, w.y, b, 5, 5.5, 1.6); } }
     data.forEach((p, i) => {
       x.lineWidth = 1; mark(x, P.X(p.x), P.Y(p.y), p.label > 0 ? 'tri' : 'dot', p.label > 0 ? POS() : NEG(), 5, C('--surface'));
+      if (moved && i === moved.i) { x.save(); x.setLineDash([4, 3]); x.lineWidth = 2; x.strokeStyle = C('--ink-2'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 14, 0, 7); x.stroke(); x.restore(); }
       if (i === curIdx) { x.lineWidth = 2.5; x.strokeStyle = C('--ink'); x.beginPath(); x.arc(P.X(p.x), P.Y(p.y), 10, 0, 7); x.stroke(); }
     });
     stats();
@@ -378,24 +412,25 @@ function sideLabels(x, P, w1, w2, b) {
     while (id === runId) {
       stepOnce();
       if (!mistakes()) { done(); stopRun(); break; }
-      if (epoch - start >= maxE) { log(`Stopped after ${maxE} epochs.`, true); status('wa', `<span class="ic">⚠ Stopped at the limit</span> of ${maxE} epochs with ${mistakes()} point${mistakes() === 1 ? '' : 's'} still wrong. The data are separable, so it would get there: press Run again.`); stopRun(); break; }
+      if (epoch - start >= maxE) { log(`Stopped after ${maxE} epochs.`, true); status('wa', `<span class="ic">⚠ Stopped at the limit</span> of ${maxE} epochs with ${mistakes()} point${mistakes() === 1 ? '' : 's'} still wrong. ` + (moved ? `The fewest at any step was ${best}. No line can reach zero here, so the rule never settles: each mistake moves the boundary again. In practice you would keep the best weights seen.` : 'The data are separable, so it would get there: press Run again.')); stopRun(); break; }
       await sleep(val('pl_delay'));
     }
   }
-  function resetW(msg) { stopRun(); w = { x: 0, y: 0 }; b = 0; curIdx = -1; epoch = 0; stepsIn = 0; acc0 = resetAcc(); $('#pl_log').innerHTML = ''; status('in', msg || 'Weights reset to w = (0, 0), b = 0. Press <b>Step</b> to sample one point.'); draw(); }
+  function resetW(msg) { stopRun(); w = { x: 0, y: 0 }; b = 0; curIdx = -1; epoch = 0; stepsIn = 0; best = Infinity; acc0 = resetAcc(); $('#pl_log').innerHTML = ''; status('in', msg || 'Weights reset to w = (0, 0), b = 0. Press <b>Step</b> to sample one point.'); draw(); }
   $('#pl_step').onclick = () => { stopRun(); stepOnce(); };
   $('#pl_run').onclick = run;
   $('#pl_reset').onclick = () => resetW();
-  $('#pl_rand').onclick = () => { data = makeData(); resetW('New linearly separable dataset. Weights reset to zero.'); };
+  $('#pl_rand').onclick = () => { moved = null; data = makeData(); applyMode(); resetW(moved ? 'New dataset with one point inside the other group. Weights reset to zero.' : 'New linearly separable dataset. Weights reset to zero.'); };
+  seg('pl_data', () => { applyMode(); resetW(moved ? 'Same data, but the point in the dashed circle has crossed into the other group. Weights reset to zero.' : 'The moved point is back in its own group. Weights reset to zero.'); });
   $('#pl_cv').addEventListener('click', e => {
     if (!P) return; const [px, py] = pos(e, P.c), xv = P.iX(px), yv = P.iY(py);
     if (xv < XR[0] || xv > XR[1] || yv < YR[0] || yv > YR[1]) return;
     const g = gapTo(xv, yv), lbl = g > 0 ? 1 : -1;
-    if (Math.abs(g) < MARGIN) { status('wa', '<span class="ic">⚠ Too close.</span> A point there could make the classes impossible to separate with a line. Click further from the gap between them.'); return; }
-    data.push({ x: xv, y: yv, label: lbl });
+    if (Math.abs(g) < MARGIN) { status('wa', '<span class="ic">⚠ Too close.</span> ' + (moved ? 'Only the moved point should overlap here.' : 'A point there could make the classes impossible to separate with a line.') + ' Click further from the gap between them.'); return; }
+    data.push({ x: xv, y: yv, label: lbl }); best = Infinity;
     status('in', `Added a point at (${xv.toFixed(2)}, ${yv.toFixed(2)}) with label ${lbl > 0 ? '+1' : '−1'}.`); draw();
   });
-  Lab.demo('learning', { init() { data = makeData(); resetW('Ready. Initial w = (0, 0), b = 0. Each step samples one point at random.'); }, render: draw, leave: stopRun });
+  Lab.demo('learning', { init() { data = makeData(); applyMode(); resetW('Ready. Initial w = (0, 0), b = 0. Each step samples one point at random.'); }, render: draw, leave: stopRun });
 }
 
 Lab.start();
